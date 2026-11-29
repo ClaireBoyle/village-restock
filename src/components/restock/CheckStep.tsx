@@ -612,6 +612,23 @@ export function CheckStep({ ctx, phase = 'all' }: { ctx: RestockCtx; phase?: 'fo
         </section>
       </div>
       </main>
+      {byArea && standBy5 ? (
+        <div className="dock">
+          <div className="wrap" style={{ paddingBlock: 12 }}>
+            <button type="button" className="btn primary big" style={{ width: '100%' }} onClick={() => {
+              if (nextSide) {
+                pickSide(cur.area.id, nextSide.area.id);
+                document.getElementById('stand-side-switch')?.scrollIntoView({ block: 'center' });
+              } else {
+                ctx.go(lines.length ? 'collect' : 'finish');
+              }
+            }}>
+              {nextSide ? `Continue to ${secName(nextSide.area.name)}` : lines.length ? 'Continue to collection list' : 'Nothing needed? Finish check'}
+              <Icon name="next" />
+            </button>
+          </div>
+        </div>
+      ) : (
       <Dock icon="list" progress={all.req ? all.counted / all.req : undefined}
         above={review && lines.length ? (
           <div className="entered" id="entered-list">
@@ -630,9 +647,7 @@ export function CheckStep({ ctx, phase = 'all' }: { ctx: RestockCtx; phase?: 'fo
             {lines.length ? `${lines.length} to collect` : 'Nothing added to the collection list'}{lines.length ? <Icon name={review ? 'down' : 'up'} /> : null}</button></>}
         sub={walk ? undefined : next && st === 'complete' ? `Next area: ${next.area.name}` : byArea && !lines.length ? 'Tap + Add on anything that needs topping up' : undefined}>
         {byArea ? <button className="linkbtn" onClick={ctx.saveAndExit}>Pause</button> : <button className="btn save-exit" onClick={ctx.saveAndExit} aria-label="Save and exit"><Icon name="save" /><span className="lg">Save and exit</span><span className="sm">Save &amp; exit</span></button>}
-        {byArea && nextSide ? (
-          <button className="btn primary big" onClick={() => { pickSide(cur.area.id, nextSide.area.id); document.getElementById("stand-side-switch")?.scrollIntoView({ block: "center" }); }}>Next: {nextSide.area.name}<Icon name="next" /></button>
-        ) : byArea && lines.length > 0 ? (
+        {byArea && lines.length > 0 ? (
           <button className="btn primary big" onClick={() => ctx.go("collect")}>Start collecting<Icon name="next" /></button>
         ) : isDefrost && !flow ? (
           // Defrost: carry on to the next area (Defrost counts as done); the collection list is there but secondary.
@@ -662,6 +677,7 @@ export function CheckStep({ ctx, phase = 'all' }: { ctx: RestockCtx; phase?: 'fo
           ? <button className="btn primary big" onClick={() => ctx.go('finish')}><span className="lg">Nothing needed: finish</span><span className="sm">Finish</span><Icon name="next" /></button>
           : <button className="btn primary big" onClick={() => ctx.go('collect')}><span className="lg">Collection list</span><span className="sm">Collect</span><Icon name="next" /></button>}
       </Dock>
+      )}
     </>
   );
 }
