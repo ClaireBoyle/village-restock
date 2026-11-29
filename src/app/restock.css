@@ -1799,3 +1799,9 @@ button.room-h,button.lgrp-h{scroll-margin-top:calc(env(safe-area-inset-top,0px) 
 .one-chip.on{border:2px solid var(--d-accent);padding:5px 9px;background:color-mix(in srgb,var(--d-accent) 18%,transparent)}
 .one-chip.on .one-i{border:0;background:var(--d-accent);color:#1d1300}
 .one-chip:active{transform:scale(.97)}
+/* Collection list: tap the name to see where it's going (one place only). */
+.l-nm-btn{display:inline-flex;align-items:center;gap:6px;padding:4px 0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;min-height:36px}
+.l-nm-btn b{overflow-wrap:break-word}
+.l-nm-btn .ic{width:16px;height:16px;flex:none;color:var(--ink-2);opacity:.75}
+.l-nm-btn[aria-expanded="true"] .ic{color:var(--d-accent);opacity:1}
+.l-for{color:var(--d-accent)!important}

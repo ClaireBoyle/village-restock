@@ -53,7 +53,10 @@ async function quick(P, dept, picks) {
   ok(spirits.length === 2 && spirits.includes('Grey Goose') && spirits.includes('Patron Silver'), 'Bar: Grey Goose (Vodka) and Patron (Tequila) together under Spirits: ' + spirits.join(', '));
   ok(spirits[0] === 'Grey Goose', 'Bar: vodka before tequila (category order)');
   ok(store[1].find(([g]) => g === 'Wine')[1].join() === 'Red Claw Shiraz', 'Bar: Red Claw Shiraz under Wine');
-  ok((await text(P, `${line('Grey Goose')}`)).includes('For '), 'Bar: each line still says where it goes');
+  ok(!(await text(P, line('Grey Goose'))).includes('For ') && await P.locator(`${line('Grey Goose')} .l-nm-btn`).count() === 1, 'Bar: one place only, the "For …" line is tucked away');
+  await P.click(`${line('Grey Goose')} .l-nm-btn`);
+  ok((await text(P, line('Grey Goose'))).includes('For '), 'Bar: tap the name: it says where it goes');
+  await P.click(`${line('Grey Goose')} .l-nm-btn`);
   ok((await text(P, `.lgrp[data-group="Spirits"] .lgrp-h`)).endsWith('0 of 2'), 'Bar: "Spirits 0 of 2"');
   await P.click(`${line('Grey Goose')} .l-all`); await P.click(`${line('Patron Silver')} .l-all`); await P.waitForTimeout(300);
   ok(await P.locator('.lgrp[data-group="Spirits"] .lgrp-h small .ic').count() === 1, 'Bar: both collected: the group shows a tick');
