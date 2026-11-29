@@ -1802,33 +1802,34 @@ button.room-h,button.lgrp-h{scroll-margin-top:calc(env(safe-area-inset-top,0px) 
 .l-for{color:var(--d-accent)!important}
 
 
-/* Mobile collection: square photo beside the name and quantity, actions underneath. */
+/* Compact collection rows: original quantity, photo and actions, with room for the name. */
+.lrow .l-title{display:flex;align-items:center;gap:3px;min-width:0}
+.lrow .l-title>b{font-size:16px;font-weight:600;line-height:1.25;overflow-wrap:normal;word-break:normal;min-width:0}
+.lrow .l-location-info{flex:none;display:grid;place-items:center;width:28px;height:36px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--ink-2);cursor:pointer}
+.lrow .l-location-info .ic{width:17px;height:17px}
+.lrow .l-location-info[aria-expanded="true"]{color:var(--d-accent)}
+.lrow .l-location-info:focus-visible{outline:2px solid var(--d-accent)}
+.line .lrow .l-btns{display:flex;flex:none;align-items:center;gap:6px}
+.line .lrow .l-tick{flex:none;width:48px;height:48px;min-height:48px;border-radius:50%;padding:0}
 @media (max-width:640px){
-  .line .lrow{display:grid;grid-template-columns:56px minmax(0,1fr);grid-template-rows:auto auto auto;gap:4px 10px;align-items:center}
-  .line:has(.lrow){padding:10px;border-radius:12px}
-  .lrow .l-photo{grid-column:1;grid-row:1 / 3;width:56px;height:56px;aspect-ratio:1;align-self:center}
-  .lrow .l-nm{grid-column:2;grid-row:1;min-width:0;gap:3px}
-  .lrow .l-nm>b,.lrow .l-nm-btn b{font-size:15px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal;min-width:0}
-  .lrow .l-nm-btn{display:flex;justify-content:flex-start;min-width:0;max-width:100%;min-height:24px;padding:0;gap:5px}
-  .lrow .l-amt{grid-column:2;grid-row:2;justify-self:start;flex-direction:row;gap:5px;min-width:0;width:auto;height:auto;padding:0;background:transparent;border-radius:0}
-  .lrow .l-amt b{font-size:20px}
-  .lrow .l-amt small{font-size:13px;margin:0}
-  .lrow:not(:has(.l-photo)) .l-nm,.lrow:not(:has(.l-photo)) .l-amt{grid-column:1 / -1}
-  .lrow>.l-btns,.lrow>.l-tick,.lrow>.l-link{grid-column:1 / -1;grid-row:3;justify-self:end;margin-top:4px}
-  .lrow>.l-btns{display:flex;justify-content:flex-end;width:auto;gap:10px}
-  .lrow .l-tick{width:48px;height:48px;min-height:48px;border-radius:50%}
-  .lrow .l-btns .l-tick{width:52px;height:52px;min-height:52px;border-radius:50%;background:color-mix(in srgb,var(--ok) 12%,transparent)}
-  .lrow .btn.l-few{min-height:44px;padding:0 12px;font-size:13px;justify-content:center;font-weight:500}
-  .lgrp .line+.line{margin-top:6px}
-}
-
-
-/* Destination details: quiet, independent action to the left of collection controls. */
-.lrow>.l-location-info{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--ink-2);cursor:pointer}
-.lrow>.l-location-info .ic{width:21px;height:21px}
-.lrow>.l-location-info[aria-expanded="true"]{color:var(--d-accent);background:var(--surface-2)}
-.lrow>.l-location-info:focus-visible{outline:2px solid var(--d-accent);outline-offset:2px}
-@media (max-width:640px){
-  .lrow>.l-location-info{grid-column:1;grid-row:3;justify-self:start;align-self:center;margin-top:4px;z-index:1}
-  .lrow:has(>.l-location-info)>.l-btns{grid-column:2;grid-row:3}
+  .line .lrow{display:grid;grid-template-columns:44px 34px minmax(0,1fr) auto;gap:6px;align-items:center}
+  .line .lrow .l-amt{grid-column:1;min-width:0;width:44px;height:48px;padding:0 2px}
+  .line .lrow .l-amt b{font-size:22px}
+  .line .lrow .l-amt small{font-size:10px}
+  .line .lrow .l-photo{grid-column:2;width:34px;height:34px}
+  .line .lrow .l-nm{grid-column:3;min-width:0}
+  .line .lrow:not(:has(.l-photo)) .l-nm{grid-column:2 / 4}
+  .line .lrow>.l-btns,.line .lrow>.l-tick{grid-column:4;justify-self:end}
+  .line .lrow .l-title{flex-wrap:wrap;gap:0 3px}
+  .line .lrow .l-title>b{font-size:14px;line-height:1.25;overflow-wrap:normal;word-break:normal}
+  .line .lrow .l-location-info{width:24px;height:28px}
+  .line .lrow .btn.l-few{padding:0 7px;font-size:12px;min-height:44px}
+  .line .lrow .l-tick{width:44px;height:44px;min-height:44px}
+  /* For narrow cards, let the title span the card rather than breaking words. */
+  .line .lrow:has(.l-btns){grid-template-rows:auto auto}
+  .line .lrow:has(.l-btns) .l-nm{grid-column:1 / -1;grid-row:1}
+  .line .lrow:has(.l-btns) .l-amt,.line .lrow:has(.l-btns) .l-photo,.line .lrow:has(.l-btns)>.l-btns{grid-row:2}
+  .line .lrow:has(.l-btns) .l-title{flex-wrap:nowrap}
+  .line .lrow:has(.l-btns) .l-title>b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .line .lrow:has(.l-btns) .l-location-info{width:28px;height:28px}
 }
