@@ -29,6 +29,17 @@ export function CollectStep({ ctx }: { ctx: RestockCtx }) {
   // What to take down (e.g. tubs and boxes for the burger patties), above the first storeroom.
   const reminders = collectReminders(lines, items);
   const handled = lines.filter((l) => ['done', 'short'].includes(lineState(l, items))).length;
+  const allCollected = lines.length > 0 && handled === lines.length;
+  const lastCheck = useRef({ sessionId: session.id, allCollected });
+  useEffect(() => {
+    const previous = lastCheck.current;
+    lastCheck.current = { sessionId: session.id, allCollected };
+    if (view.department.name === 'Candy Bar' && session.kind === 'area' &&
+        previous.sessionId === session.id && !previous.allCollected && allCollected) {
+      ctx.go('finish');
+    }
+  }, [allCollected, ctx, session.id, session.kind, view.department.name]);
+
   const shorts = lines.filter((l) => lineState(l, items) === 'short' && lineInfo(l, items).reason === 'insufficient').length;
   // Only missing target counts: a blank "staff enter" product just didn't need anything.
   const unchecked = covered.filter((p) => isRequired(p) && !isChecked(p, items.get(p.placementId) ?? EMPTY_ITEM));
