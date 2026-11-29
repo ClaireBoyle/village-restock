@@ -79,7 +79,7 @@ const hasText = (p, sel, t, timeout = 10000) => p.locator(sel).filter({ hasText:
   await A.fill(`.line[data-line="Tomatoes"] .fewer .qty-input`, String(Number(await A.textContent(`.line[data-line="Tomatoes"] .l-amt b`)) - 1));
   await A.click('.line[data-line="Tomatoes"] .fw-ok');
   while (await A.$('.line.todo button.l-all')) { await A.click('.line.todo button.l-all >> nth=0'); await A.waitForTimeout(150); }
-  await A.click('.dock button:has-text("Review and finish")'); await A.click('.dock button:has-text("Finish with exceptions")');
+  await A.click('.dock button:text-matches("Review|All done")'); await A.click('.dock button:has-text("Finish with exceptions")');
   await A.click('#expanel .chip:has-text("Ran out of time before close")'); await A.click('button:has-text("Confirm finish with exceptions")');
   await waitDb(() => sql`select status from restock_sessions where kind = 'full'`, (r) => r[0]?.status === 'finished_exceptions', 30000);
   await waitSynced(A);

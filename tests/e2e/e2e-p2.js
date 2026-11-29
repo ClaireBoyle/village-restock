@@ -123,7 +123,7 @@ const waitSynced = (p) => p.waitForSelector('.pill.ok:has-text("All changes sync
   ok(!(await A.$('.line.todo')), 'everything else collected');
 
   // ---------- Finish ----------
-  await A.click('.dock button:has-text("Review and finish")'); await A.waitForSelector('text=Still to do');
+  await A.click('.dock button:text-matches("Review|All done")'); await A.waitForSelector('text=Still to do');
   ok(await A.isDisabled('.dock button:has-text("Finish restock")'), 'Finish restock is locked while an area is skipped');
   await A.click('.dock button:has-text("Finish with exceptions")'); await A.waitForSelector('#expanel');
   ok(await A.isDisabled('button:has-text("Confirm finish with exceptions")'), 'exception finish needs a reason');
@@ -152,7 +152,7 @@ const waitSynced = (p) => p.waitForSelector('.pill.ok:has-text("All changes sync
   await A.click('.dock button:has-text("Collection list")'); await A.waitForSelector('.line:has-text("Large cups")');
   ok(await hasText(A, '.line[data-line="Large cups"] .l-qty', '3'), 'quick restock: 3 sleeves needed -> collect 3');
   await A.click('.line:has-text("Large cups") button.l-all');
-  await A.click('.dock button:has-text("Review and finish")'); await A.waitForSelector('.finish-title');
+  await A.click('.dock button:text-matches("Review|All done")'); await A.waitForSelector('.finish-title');
   await A.click('.dock button:has-text("Finish restock")'); await A.waitForSelector('text=Restock complete'); await waitSynced(A);
   const [quick] = await sql`select status from restock_sessions where kind = 'quick'`;
   ok(quick.status === 'finished', 'scenario 9: quick restock finished without a full inspection');

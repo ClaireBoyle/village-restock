@@ -121,10 +121,11 @@ const card = (name) => `article.card:has(h3:text-is("${name}"))`;
   const loaded = await P.locator(`${card('Tomatoes')} .pphoto img`).evaluate((i) => i.complete && i.naturalWidth > 0);
   ok(loaded, 'product photo shows offline');
   await P.click(`${card('Tomatoes')} .pphoto`);
-  await P.waitForSelector('.photo-zoom img');
+  const pop = '[role="region"][aria-label="Photo of Tomatoes"]';
+  await P.waitForSelector(`${pop} img`);
   await P.screenshot({ path: out + 'p4-zoom.png' });
-  await P.click('.photo-zoom'); 
-  ok(await P.locator('.photo-zoom').count() === 0, 'photo opens full screen and closes with a tap');
+  await P.click(`${pop} button`); await P.waitForTimeout(200);
+  ok(await P.locator(pop).count() === 0, 'photo preview opens and closes with a tap');
   ok(await P.locator(`${card('Lemons')}`).count() === 0 && await P.locator(card('Cherry tomatoes')).count() === 1, 'imported changes reached the device');
   // the area guide is open by default now
   await P.waitForSelector('.ag-photo img');

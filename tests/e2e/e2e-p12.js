@@ -115,12 +115,14 @@ const contrast = (P, sel) => P.$eval(sel, (el) => {
   await P.click(`${line('Heineken')} .fw-more`); await P.click(`${line('Heineken')} .chip:has-text("Interrupted")`); await P.click(`${line('Heineken')} .fw-ok`);
   const h = await reasonOf('Heineken', (x) => !!x.shortfallReason);
   ok(h.shortfallReason === 'time' && Number(h.collectedQty) === 0, '8. Interrupted / ran out of time recorded (0 collected)');
-  // 9. Change an existing result: amount and reason
+  // 9. Change an existing result: amount and reason. (A storeroom folds up once everything in it is done: open it.)
+  const unfold = async () => { await P.waitForTimeout(1300); for (const h of await P.locator('.room-h[aria-expanded="false"]').all()) await h.click(); };
+  await unfold();
   await P.click(`${line('Kirin Ichiban')} .linkbtn:has-text("Change")`); await P.click(`${line('Kirin Ichiban')} button[aria-label="One less"]`);
   await P.click(`${line('Kirin Ichiban')} .fw-more`); await P.click(`${line('Kirin Ichiban')} .flag`); await P.click(`${line('Kirin Ichiban')} .fw-ok`);
   k = await reasonOf('Kirin Ichiban', (x) => x.flagged && Number(x.collectedQty) === 1);
   ok(Number(k.collectedQty) === 1 && k.shortfallReason === 'insufficient' && k.flagged, '9. changed Kirin to 1 collected, still "not enough", flagged for a manager');
-  await P.click(`${line('Guinness')} .linkbtn:has-text("Change")`); await P.click(`${line('Guinness')} .fw-more`);
+  await unfold(); await P.click(`${line('Guinness')} .linkbtn:has-text("Change")`); await P.click(`${line('Guinness')} .fw-more`);
   await P.click(`${line('Guinness')} .chip:has-text("Interrupted")`); await P.click(`${line('Guinness')} .fw-ok`);
   ok((await reasonOf('Guinness', (x) => x.shortfallReason === 'time')).shortfallReason === 'time', '9. changed Guinness reason to Interrupted');
   // 10. Progress wording

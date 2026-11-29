@@ -14,7 +14,7 @@ const ALLOW = [
   // Opening a restock to look at it (one that hasn't started yet isn't created: see RestockApp)
   '.type-full .btn.primary', '.type-quick .actions .btn', '.acard .ac-acts .btn', '.quick-link',
   '.dcard2', '.area-btn', '.stage', '.side-switch button', '.q-sides button', '.pcl-steps button', '.fill-btns button',
-  '.pthumb', '.photo-zoom', '.ag-photo', '.ag-text', '.l-nm-btn', '.phead.fold', '.psec-h', '.room-h', '.lgrp-h', '.ln-h',
+  '.pthumb', '.photo-zoom', '[role="region"][aria-label^="Photo of"]', '.ag-photo', '.ag-text', '.l-nm-btn', '.phead.fold', '.psec-h', '.room-h', '.lgrp-h', '.ln-h',
   '.sum-details summary', '.sync-btn', '.dock-2', '.prep-card .pc-head',
 ].join(', ');
 /** Things that change a restock if used. */

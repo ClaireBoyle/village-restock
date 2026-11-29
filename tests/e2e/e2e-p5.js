@@ -111,11 +111,12 @@ const FRIDGE = ['Fuze Peach Iced Tea', 'Monster Original', 'Monster White', 'Mon
   ok(await P.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'no sideways scrolling on a phone (collect)');
   await P.screenshot({ path: out + 'p5-collect.png' });
   await P.waitForTimeout(1600);
-  ok(await P.locator('.room:has(.room-h:has-text("Candy Bar BOH")) .line').count() === 0, 'everything collected: the storeroom folds up by itself');
+  // Candy Bar keeps its storerooms open when everything's collected; the heading still folds one by hand.
+  ok(await P.locator('.room:has(.room-h:has-text("Candy Bar BOH")) .line').count() > 0, 'everything collected: Candy Bar keeps the storeroom open');
   await P.click('.room-h:has-text("Candy Bar BOH")');
-  ok(await P.locator('.room:has(.room-h:has-text("Candy Bar BOH")) .line').count() > 0, 'tap its heading: open again');
+  ok(await P.locator('.room:has(.room-h:has-text("Candy Bar BOH")) .line').count() === 0, 'tap its heading: folded away');
   await P.click('.room-h:has-text("Candy Bar BOH")');
-  ok(await P.locator('.room:has(.room-h:has-text("Candy Bar BOH")) .line').count() === 0, 'and folded away again');
+  ok(await P.locator('.room:has(.room-h:has-text("Candy Bar BOH")) .line').count() > 0, 'and open again');
   await P.click('.dock button:text-matches("Review|All done")'); await P.click('.dock button:has-text("Finish restock")');
   await P.waitForSelector('.finish-hero'); await waitSynced(P);
   const [sh] = await sql`select product_name, shortfall_qty, flagged from shortages`;
