@@ -49,8 +49,9 @@ const fewer = async (P, n, total, got) => {
   // Leaving the run in progress keeps an edited name.
   await P.fill('#completed-by', 'Mia R'); await P.waitForTimeout(600);
   await P.click('.top button[aria-label="Back to choosing an area"]'); await P.waitForSelector('.acard'); // no Save & exit: it saves as you go
-  await P.click(`${card('Confection stand')} button:has-text("Resume")`); await P.waitForSelector('article.prow');
-  await P.click('.rbar .stage:has-text("Finish")'); await P.waitForSelector('.finish-title');
+  // Resume carries on at the step it was left on (here, Finish).
+  await P.click(`${card('Confection stand')} button:has-text("Resume")`); await P.waitForSelector('article.prow, .finish-title');
+  if (!(await P.locator('.finish-title').count())) { await P.click('.rbar .stage:has-text("Finish")'); await P.waitForSelector('.finish-title'); }
   ok(await P.inputValue('#completed-by') === 'Mia R', 'left in progress and resumed: the edited name is kept');
   await P.screenshot({ path: `${OUT}/p16-completed-by.png` });
   await P.click('.dock button.good'); await P.waitForSelector('.finish-hero');

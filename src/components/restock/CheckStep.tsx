@@ -88,6 +88,34 @@ export function CheckStep({ ctx, phase = 'all' }: { ctx: RestockCtx; phase?: 'fo
   const undoTimer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(undoTimer.current), []);
   const goArea = (id: string) => { setSkipOpen(false); void updateLocalSession(session.id, { curAreaId: id }); window.scrollTo({ top: 0 }); };
+  // Working drawers and tubs (Freezer 2): once every drawer is answered (✓ or Need stock), the section folds away
+  // a moment later. On opening a screen where they're all answered already, it starts folded.
+  const drawersDone = new Set((cur?.sections ?? []).filter((x) => {
+    const d = x.placements.filter((y) => y.refillSource && !y.prepTaskId);
+    return d.length > 0 && x.placements.filter((y) => !y.prepTaskId).every(chk);
+  }).map((x) => x.area.id));
+  const doneKey = [...drawersDone].sort().join(',');
+  const wasDone = useRef<{ area: string; ids: Set<string> } | null>(null);
+  useEffect(() => {
+    const area = cur?.area.id ?? '';
+    const now = new Set(doneKey ? doneKey.split(',') : []);
+    const prev = wasDone.current;
+    wasDone.current = { area, ids: now };
+    if (!prev || prev.area !== area) return;
+    const undone = [...prev.ids].filter((id) => !now.has(id));
+    if (undone.length) setOpenSecs((o) => ({ ...o, ...Object.fromEntries(undone.map((id) => [id, true])) }));
+    const fresh = [...now].filter((id) => !prev.ids.has(id));
+    if (!fresh.length) return;
+    const t = window.setTimeout(() => {
+      setOpenSecs((o) => ({ ...o, ...Object.fromEntries(fresh.map((id) => [id, false])) }));
+      // Folding can leave its heading above the screen: bring it back so the next section follows straight on.
+      requestAnimationFrame(() => {
+        const h = document.querySelector(`[data-sec="${fresh[0]}"] .psec-h`);
+        if (h && h.getBoundingClientRect().top < 0) h.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      });
+    }, 1100);
+    return () => window.clearTimeout(t);
+  }, [doneKey, cur?.area.id]);
   if (!cur) return <main className="wrap restock-main">{ctx.header}<div className="banner s-none"><Icon name="info" /><div><b>This department has no areas yet</b><p>An admin can add them in Admin.</p></div></div></main>;
 
   // Stay on this area after completing or skipping it, so staff see the confirmation and choose where to go next.
@@ -576,9 +604,10 @@ export function CheckStep({ ctx, phase = 'all' }: { ctx: RestockCtx; phase?: 'fo
             const enteredHere = sec.placements.filter(chk).length;
             // Working drawers and tubs (e.g. Freezer 2): "3 of 11 checked" (portioning checks aren't drawers).
             const drawers = sec.placements.some((x) => x.refillSource && !x.prepTaskId) ? sec.placements.filter((x) => !x.prepTaskId) : null;
-            const open = openSecs[sec.area.id] ?? (sec.mode === 'open' || enteredHere > 0);
+            // Every drawer answered: folded (a moment after the last one; tap the heading to open it again).
+            const open = openSecs[sec.area.id] ?? (drawersDone.has(sec.area.id) ? false : (sec.mode === 'open' || enteredHere > 0));
             return (
-              <section key={sec.area.id} className={`psec ${sec.mode} ${open ? 'open' : ''}`}>
+              <section key={sec.area.id} data-sec={sec.area.id} className={`psec ${sec.mode} ${open ? 'open' : ''}`}>
                 <button type="button" className="psec-h" onClick={() => setOpenSecs((o) => ({ ...o, [sec.area.id]: !open }))} aria-expanded={open}>
                   <span className="psec-t"><b>{secName(sec.area.name)}</b>{sec.mode === 'optional' ? <span className="psec-tag">Optional</span> : null}</span>
                   <small>{drawers ? `${drawers.filter(chk).length} of ${drawers.length} checked`
@@ -587,7 +616,7 @@ export function CheckStep({ ctx, phase = 'all' }: { ctx: RestockCtx; phase?: 'fo
                 </button>
                 {open ? (
                   <>
-                    {drawers ? <p className="psec-hint rr-hint"><Icon name="info" /><span>Refill from upstairs first. Tap ✓ if the drawer is full, or Need stock if it&rsquo;s still short.</span></p>
+                    {drawers ? null
                       : sec.mode === 'optional' ? <p className="psec-hint"><Icon name="info" /><span>{ctx.refill ? <>What was taken for front of house is already suggested. Add anything else that looks low.</> : <>Only add <b>extra</b> stock this needs from downstairs. Anything already entered above is already on the collection list.</>}</span></p>
                       : sec.area.guideText ? <p className="psec-hint"><Icon name="info" /><span>{sec.area.guideText}</span></p> : null}
                     <div className="prows">{renderList(rest(sec.placements))}{taken.length && !rest(sec.placements).length ? <p className="meta">All suggested above (Replace what you {ctx.refill ? 'grabbed' : 'pulled'}).</p> : null}</div>
