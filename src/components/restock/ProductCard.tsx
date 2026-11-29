@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from '@/components/Icon';
 import { cardState, isRequired, needOf, type ItemState, type PlacementView } from '@/lib/restock-logic';
@@ -208,40 +208,64 @@ export function ProductRow({ p, item, onChange, showArea, onRemove, note, sugges
   );
 }
 
-/**
- * Full-screen photo: fills the screen, nothing else on it but the name. One tap anywhere (or Escape) and it goes
- * away. Drawn over the whole page, so nothing on the
- * screen behind it can clip it.
- */
-export function PhotoZoom({ src, title, onClose, credit }: { src: string; title: string; onClose: () => void; credit?: string | null }) {
-  useEffect(() => {
-    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', k);
-    // The page behind doesn't scroll while the photo is up.
-    const { overflow } = document.body.style; document.body.style.overflow = 'hidden';
-    return () => { window.removeEventListener('keydown', k); document.body.style.overflow = overflow; };
-  }, [onClose]);
+/** A compact, non-modal preview. Outside controls remain usable on the first tap. */
+export function PhotoZoom({ src, title, onClose, credit, anchor }: { src: string; title: string; onClose: () => void; credit?: string | null; anchor?: HTMLElement | null }) {
+  const panel = useRef<HTMLDivElement>(null);
+  const close = useRef(onClose);
+  useEffect(() => { close.current = onClose; }, [onClose]);
+  useLayoutEffect(() => {
+    const el = panel.current;
+    if (!el) return;
+    const trigger = anchor ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+    const rect = trigger && trigger !== document.body ? trigger.getBoundingClientRect() : null;
+    const margin = 8;
+    const below = rect ? rect.bottom + margin : (window.innerHeight - el.offsetHeight) / 2;
+    const top = rect && below + el.offsetHeight > window.innerHeight - margin ? rect.top - el.offsetHeight - margin : below;
+    el.style.top = Math.max(margin, Math.min(top, window.innerHeight - el.offsetHeight - margin)) + 'px';
+    el.style.left = Math.max(margin, Math.min(rect?.left ?? (window.innerWidth - el.offsetWidth) / 2, window.innerWidth - el.offsetWidth - margin)) + 'px';
+    const dismiss = () => close.current();
+    const outside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !el.contains(event.target) && !anchor?.contains(event.target)) dismiss();
+    };
+    const key = (event: KeyboardEvent) => { if (event.key === 'Escape') dismiss(); };
+    const scroll = (event: Event) => { if (!(event.target instanceof Node && el.contains(event.target))) dismiss(); };
+    document.addEventListener('pointerdown', outside, true);
+    document.addEventListener('keydown', key);
+    window.addEventListener('scroll', scroll, true);
+    window.addEventListener('resize', dismiss);
+    return () => {
+      document.removeEventListener('pointerdown', outside, true);
+      document.removeEventListener('keydown', key);
+      window.removeEventListener('scroll', scroll, true);
+      window.removeEventListener('resize', dismiss);
+    };
+  }, [anchor]);
   return createPortal(
-    <div className="photo-zoom" role="dialog" aria-modal="true" aria-label={`${title} (tap to close)`} onClick={(e) => { e.stopPropagation(); onClose(); }}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} alt={title} />
-      <p className="pz-cap"><b>{title}</b>{credit ? <small className="pz-credit">{credit}</small> : null}</p>
-    </div>,
-    document.body,
+    <div ref={panel} role="region" aria-label={`Photo of ${title}`} onClick={(e) => e.stopPropagation()}
+      style={{ position: 'fixed', zIndex: 1000, boxSizing: 'border-box', width: 'min(220px, calc(100vw - 16px))', maxHeight: 'calc(100dvh - 16px)', overflow: 'auto', padding: 8, borderRadius: 14, background: '#fff', color: '#182036', boxShadow: '0 4px 24px #0006' }}>
+      <button type="button" aria-label={`Close photo of ${title}`} onClick={() => { anchor?.focus({ preventScroll: true }); onClose(); }}
+        style={{ display: 'block', width: '100%', padding: 0, border: 0, background: 'white', color: 'inherit', cursor: 'pointer' }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={src} alt={title} style={{ width: '100%', height: 'min(170px, 30dvh)', display: 'block', objectFit: 'contain' }} />
+        <span aria-hidden="true" style={{ position: 'absolute', right: 6, top: 6, borderRadius: 20, padding: '2px 8px', background: '#eef0f4', fontSize: 20 }}>×</span>
+      </button>
+      <b style={{ display: 'block', marginTop: 4 }}>{title}</b>
+      {credit ? <small style={{ display: 'block' }}>{credit}</small> : null}
+    </div>, document.body,
   );
 }
 
-/** A product photo thumbnail; tap to see it full screen. Renders nothing if there's no photo. */
 export function ProductThumb({ src, name, className = '', credit }: { src: string | null | undefined; name: string; className?: string; credit?: string | null }) {
   const [zoom, setZoom] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
   if (!src) return null;
   return (
     <>
-      <button type="button" className={`pthumb ${className}`} onClick={(e) => { e.stopPropagation(); setZoom(true); }} aria-label={`Show photo of ${name}`}>
+      <button ref={trigger} type="button" aria-expanded={zoom} className={`pthumb ${className}`} onClick={(e) => { e.stopPropagation(); setZoom(!zoom); }} aria-label={`Show photo of ${name}`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={src} alt="" loading="lazy" decoding="async" />
       </button>
-      {zoom ? <PhotoZoom src={src} title={name} credit={credit} onClose={() => setZoom(false)} /> : null}
+      {zoom ? <PhotoZoom anchor={trigger.current} src={src} title={name} credit={credit} onClose={() => setZoom(false)} /> : null}
     </>
   );
 }
