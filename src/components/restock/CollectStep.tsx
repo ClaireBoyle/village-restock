@@ -301,7 +301,7 @@ export function Line({ line, items, write, oneArea, tickOnly = false, displayRul
   const split = line.kind === 'qty' && line.parts.some((p) => p.label);
   // Going to one place only: the "For …" line stays out of the way (tap the name to see it). Split between places
   // (e.g. "For Confection stand 3, FOH drinks fridge 5"), it's always shown.
-  const tapFor = !tickOnly && line.kind === 'qty' && line.parts.length === 1 && inGroup === null && !!sub && sub.startsWith('For ');
+  const tapFor = line.kind === 'qty' && line.parts.length === 1 && inGroup === null && !!sub && sub.startsWith('For ');
 
   return (
     <div ref={rowRef} tabIndex={-1} className={`line ${st === 'done' ? 'done' : st === 'short' ? (info.reason === 'insufficient' ? 'short' : 'short op') : 'todo'} ${open ? 'editing' : ''}`} data-line={line.productName}>
@@ -313,10 +313,10 @@ export function Line({ line, items, write, oneArea, tickOnly = false, displayRul
         ) : <span className="l-amt task" aria-hidden="true"><Icon name="task" /></span>}
         <ProductThumb src={line.photoPath} name={line.productName} credit={line.photoCredit} className="l-photo" />
         <div className="l-nm">
-          {tapFor && st !== 'done' && st !== 'short' && !open ? (
-            <button type="button" className="l-nm-btn" aria-expanded={showFor} onClick={() => setShowFor(!showFor)}
-              aria-label={`${line.productName}: ${showFor ? 'hide' : 'show'} where it's going`}><b>{line.productName}</b><Icon name="info" /></button>
-          ) : <b>{line.productName}</b>}
+          <div className="l-title"><b>{line.productName}</b>{tapFor && st !== 'done' && st !== 'short' && !open ? (
+              <button type="button" className="l-location-info" aria-expanded={showFor} onClick={() => setShowFor(!showFor)}
+                aria-label={`${line.productName}: ${showFor ? 'hide' : 'show'} where it's going`}><Icon name="info" /></button>
+            ) : null}</div>
           {isSideLine(line) && !open ? (
             // A stand filled side by side: the split stays in view (also once collected).
             <span className="l-sides">
@@ -336,6 +336,7 @@ export function Line({ line, items, write, oneArea, tickOnly = false, displayRul
             <span className="l-split">{line.parts.map((p) => <small key={p.placementId}><b>{round2(p.need)}</b> {p.label}</small>)}</span>
           ) : sub && (!tapFor || showFor) ? <small className={tapFor ? 'l-for' : undefined}><span>{sub}</span></small> : null}
         </div>
+
         {act}
       </div>
       {st !== 'done' && split && line.grabNote && !sameText(line.grabNote, storeLabel(line.locationName)) ? (

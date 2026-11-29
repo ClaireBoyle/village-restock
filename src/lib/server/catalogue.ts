@@ -37,7 +37,7 @@ export async function loadCatalogue(): Promise<Catalogue> {
     const [{ hasPhotos }] = await tx`select to_regclass('public.photos') is not null as has_photos`;
     const products = await tx`
       select p.id, p.department_id, p.category_id, p.name, p.unit_singular, p.unit_plural, p.method,
-             p.allow_decimal, p.instructions, p.default_location_id, p.sort_order, p.photo_path,
+             p.allow_decimal, p.instructions, p.default_location_id, p.sort_order, case when p.name ~* '(tea[[:space:]-]*bags?|earl grey|english breakfast|peppermint tea|chamomile tea|green tea)' then null else p.photo_path end as photo_path,
              -- read via jsonb so the app still works before migration 003 adds the column
              coalesce(to_jsonb(p)->'affects', '[]'::jsonb) as affects,
              -- Collection reminder (migration 024)
