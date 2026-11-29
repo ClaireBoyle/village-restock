@@ -16,14 +16,14 @@ declare
   stand uuid; sa uuid; sb uuid; i int; pl uuid; k int; done uuid[]; gone int;
   -- Side A: product, heading ('' = none)
   a text[][] := array[
-    ['Cookie Time Strawberries & Cream', 'By the water stand'], ['Snickers Pods', ''], ['Mars Pods', ''], ['Maltesers', ''], ['Milk M&Ms', ''],
+    ['Cookie Time Strawberries & Cream', '1 · Pods, Maltesers & M&M''s'], ['Snickers Pods', ''], ['Mars Pods', ''], ['Maltesers', ''], ['Milk M&Ms', ''],
     ['Peanut M&Ms', ''], ['Crispy M&Ms', ''], ['Maltesers Duos White & Milk Choc', ''], ['Parlour Lane Popcorn Sweet & Salty', ''],
     ['Parlour Lane Popcorn Caramel', ''], ['Parlour Lane Popcorn New York Cheese', ''], ['Parlour Lane Popcorn Spicy Nacho', ''], ['Twisties', ''],
-    ['Maltesers Duos Strawberry', 'Middle'], ['Skittles Jellies Pandas', ''], ['Skittles Jellies Kittens', ''], ['Skittles Giants Filled', ''],
+    ['Maltesers Duos Strawberry', '2 · Skittles, Reese''s & lollies'], ['Skittles Jellies Pandas', ''], ['Skittles Jellies Kittens', ''], ['Skittles Giants Filled', ''],
     ['Sour Skittles', ''], ['Sour Patch Kids', ''], ['Reese''s Pieces', ''], ['Allen''s Party Mix', ''], ['Skittles', ''], ['Reese''s Minis', ''],
     ['Allen''s Snakes', ''], ['Kit kat', ''], ['Nerds Gummy Clusters', ''], ['Berry Nerds Gummy Clusters', ''],
-    ['Snickers Bar', 'Far end'], ['Mars Bar', ''], ['Fairy Floss', ''],
-    ['Pringles Original', 'Side panel'], ['Pringles Sour Cream & Onion', ''], ['Thins Light & Tangy', ''], ['Thins Original', '']
+    ['Snickers Bar', '3 · Bars & fairy floss'], ['Mars Bar', ''], ['Fairy Floss', ''],
+    ['Pringles Original', '4 · Pringles & Thins (side panel)'], ['Pringles Sour Cream & Onion', ''], ['Thins Light & Tangy', ''], ['Thins Original', '']
   ];
   -- Side B: what's on that side, left to right.
   b text[][] := array[
