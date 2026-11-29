@@ -1,17 +1,19 @@
--- Candy Bar confection stand Side A, walked from the water stand: hang bags, then the bottom shelf, then the side
--- panel (the Pringles tower) last. Safe to run more than once. Only touches Side A. Side B is unchanged.
+-- Candy Bar confection stand Side A, in one walk from the water stand: section by section, top to bottom (the hang
+-- bags, then the shelf under them), so nobody walks the stand twice. Each product is listed in the first section it's
+-- seen in (e.g. Maltesers hang in all three: they're in the first). Sections: By the water stand · Middle · Far end ·
+-- Side panel (the Pringles tower, last). Safe to run more than once. Only touches Side A. Side B is unchanged.
 do $$
 declare
   dept uuid := (select id from departments where lower(name) = 'candy bar');
   stand uuid; sa uuid; i int; pl uuid; k int := 0; done uuid[] := '{}';
   a text[][] := array[
-    ['Snickers Pods', 'Hang bags (from the water stand)'], ['Mars Pods', ''], ['Maltesers', ''], ['Milk M&Ms', ''], ['Peanut M&Ms', ''],
-    ['Crispy M&Ms', ''], ['Maltesers Duos White & Milk Choc', ''], ['Maltesers Duos Strawberry', ''], ['Skittles Jellies Pandas', ''],
-    ['Skittles Jellies Kittens', ''], ['Skittles Giants Filled', ''], ['Cookie Time Strawberries & Cream', ''], ['Sour Skittles', ''],
-    ['Sour Patch Kids', ''], ['Reese''s Pieces', ''], ['Allen''s Party Mix', ''], ['Skittles', ''], ['Reese''s Minis', ''], ['Allen''s Snakes', ''],
-    ['Parlour Lane Popcorn Sweet & Salty', 'Bottom shelf (from the water stand)'], ['Parlour Lane Popcorn Caramel', ''],
-    ['Parlour Lane Popcorn New York Cheese', ''], ['Parlour Lane Popcorn Spicy Nacho', ''], ['Twisties', ''], ['Kit kat', ''],
-    ['Nerds Gummy Clusters', ''], ['Berry Nerds Gummy Clusters', ''], ['Snickers Bar', ''], ['Mars Bar', ''], ['Fairy Floss', ''],
+    ['Cookie Time Strawberries & Cream', 'By the water stand'], ['Snickers Pods', ''], ['Mars Pods', ''], ['Maltesers', ''], ['Milk M&Ms', ''],
+    ['Peanut M&Ms', ''], ['Crispy M&Ms', ''], ['Maltesers Duos White & Milk Choc', ''], ['Parlour Lane Popcorn Sweet & Salty', ''],
+    ['Parlour Lane Popcorn Caramel', ''], ['Parlour Lane Popcorn New York Cheese', ''], ['Parlour Lane Popcorn Spicy Nacho', ''], ['Twisties', ''],
+    ['Maltesers Duos Strawberry', 'Middle'], ['Skittles Jellies Pandas', ''], ['Skittles Jellies Kittens', ''], ['Skittles Giants Filled', ''],
+    ['Sour Skittles', ''], ['Sour Patch Kids', ''], ['Reese''s Pieces', ''], ['Allen''s Party Mix', ''], ['Skittles', ''], ['Reese''s Minis', ''],
+    ['Allen''s Snakes', ''], ['Kit kat', ''], ['Nerds Gummy Clusters', ''], ['Berry Nerds Gummy Clusters', ''],
+    ['Snickers Bar', 'Far end'], ['Mars Bar', ''], ['Fairy Floss', ''],
     ['Pringles Original', 'Side panel'], ['Pringles Sour Cream & Onion', ''], ['Thins Light & Tangy', ''], ['Thins Original', '']
   ];
 begin
