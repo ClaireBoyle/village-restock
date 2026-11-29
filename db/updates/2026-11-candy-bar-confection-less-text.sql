@@ -14,7 +14,8 @@ begin
 
   update check_areas set guide_text = ''
     where (id = stand or parent_area_id = stand) and guide_text in ('Enter what this side needs.', 'Enter what each side needs.');
-  update product_placements set instructions = null
+  -- Empty, not null: null would fall back to the water's own note (about the FOH drinks fridge).
+  update product_placements set instructions = ''
     where check_area_id = stand and instructions ilike 'The water stand next to the confection stand%';
 
   raise notice 'Confection stand: note "%", water stand note "%"',
