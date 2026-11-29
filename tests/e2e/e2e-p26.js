@@ -83,10 +83,13 @@ const PIZZA = 'Pizza cheese (portioned bags)';
   ok(await P.locator('.take-down').count() === 0, 'Freezer 1 had enough patties: no container reminder');
   const rooms = await P.$$eval('.room', (els) => els.map((r) => [r.querySelector('h3').textContent, [...r.querySelectorAll('.line')].map((l) => l.dataset.line)]));
   const roomOf = (n) => rooms.find(([, ls]) => ls.includes(n))?.[0];
-  ok(roomOf('Avocado (frozen)') === 'Walk in freezer(Downstairs)' && (await text(P, line('Avocado (frozen)'))).includes('For Freezer 1'), 'Avocado: 1 pack from the downstairs walk-in freezer, "For Freezer 1"');
+  // Going to one place: "For Freezer 1" shows on a tap of the name.
+  if (await P.locator(`${line('Avocado (frozen)')} .l-nm-btn`).count()) await P.click(`${line('Avocado (frozen)')} .l-nm-btn`);
+  ok(roomOf('Avocado (frozen)') === 'Walk in freezer(Downstairs)' && (await text(P, line('Avocado (frozen)'))).includes('For Freezer 1'),'Avocado: 1 pack from the downstairs walk-in freezer, "For Freezer 1"');
   ok(roomOf('Sopressa') === 'Walk in fridge(Downstairs)' && (await text(P, `${line('Sopressa')} .l-qty b`)) === '2', 'Sopressa: 2 from the downstairs walk-in fridge');
   ok(roomOf(PIZZA) === 'Freezer 2' && await P.locator(line(PIZZA)).count() === 1 && (await text(P, `${line(PIZZA)} .l-qty`)) === '3 bags', 'pizza cheese: one pickup, 3 bags from Freezer 2 (the prep check isn\'t collected)');
-  ok((await text(P, `${line(PIZZA)} .l-where`)) === 'Lower-right compartment, beside the zucchini wedges' && (await text(P, line(PIZZA))).includes('For Walk in fridge · Fourth shelf'),
+  if (await P.locator(`${line(PIZZA)} .l-nm-btn`).count()) await P.click(`${line(PIZZA)} .l-nm-btn`);
+  ok((await text(P, `${line(PIZZA)} .l-where`)) ==='Lower-right compartment, beside the zucchini wedges' && (await text(P, line(PIZZA))).includes('For Walk in fridge · Fourth shelf'),
     'pizza cheese: "Lower-right compartment, beside the zucchini wedges", for the fridge');
   await P.screenshot({ path: `${OUT}/p26-collect.png`, fullPage: true });
   await P.click(`${line(PIZZA)} .l-all`); await P.waitForSelector(`${line(PIZZA)}.done`);

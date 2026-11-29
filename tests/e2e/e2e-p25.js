@@ -81,7 +81,7 @@ const toCollect = async (P) => {
   ok((await txt(P, `${line('Kit Kat')} .l-split-sides`)) === 'Side B · 1' && await sees(P, line('Kit Kat'), 'Collected'), 'after Got all: still "Side B · 1"');
   // Got fewer: 4 of 5, staff choose where they go.
   await P.click(`${line('Snickers')} .l-few`); await P.fill(`${line('Snickers')} .qty-input`, '4');
-  ok(await sees(P, `${line('Snickers')} .fw-sides`, 'Where do the 4 go?'), 'fewer: "Where do the 4 go?"');
+  ok(await sees(P, `${line('Snickers')} .fw-sides`, 'Split between sides'), 'fewer: "Split between sides"');
   const n = async (s) => (await P.locator(`${line('Snickers')} .fw-side:has(b:text-is("${s}")) .fw-n`).innerText()).trim();
   ok(await n('Side A') === '3' && await n('Side B') === '1', 'default: Side A 3, Side B 1');
   await P.click(`${line('Snickers')} button[aria-label="One more for Side B"]`);
