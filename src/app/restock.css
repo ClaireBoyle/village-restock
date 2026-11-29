@@ -1815,9 +1815,9 @@ button.room-h,button.lgrp-h{scroll-margin-top:calc(env(safe-area-inset-top,0px) 
   .lrow .l-amt small{font-size:13px;margin:0}
   .lrow:not(:has(.l-photo)) .l-nm,.lrow:not(:has(.l-photo)) .l-amt{grid-column:1 / -1}
   .lrow>.l-btns,.lrow>.l-tick,.lrow>.l-link{grid-column:1 / -1;grid-row:3;justify-self:end;margin-top:4px}
-  .lrow>.l-btns{display:grid;grid-template-columns:1fr 1fr;width:100%;gap:8px}
-  .lrow .l-tick{width:44px;height:44px;min-height:44px}
-  .lrow .l-btns .l-tick{width:100%;border-radius:10px}
-  .lrow .btn.l-few{min-height:44px;padding:0 9px;font-size:13px;justify-content:center}
+  .lrow>.l-btns{display:flex;justify-content:flex-end;width:auto;gap:10px}
+  .lrow .l-tick{width:48px;height:48px;min-height:48px;border-radius:50%}
+  .lrow .l-btns .l-tick{width:52px;height:52px;min-height:52px;border-radius:50%;background:color-mix(in srgb,var(--ok) 12%,transparent)}
+  .lrow .btn.l-few{min-height:44px;padding:0 12px;font-size:13px;justify-content:center;font-weight:500}
   .lgrp .line+.line{margin-top:6px}
 }
