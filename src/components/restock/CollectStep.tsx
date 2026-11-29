@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/Icon';
 import {
   EMPTY_ITEM, SHORT_REASONS, activePlacements, clearCollectedUpdates, collectPlacements, refillLines, collectionLines, gotAllUpdates, gotFewerUpdates,
-  collectReminders, groupByStoreroom, isChecked, lineGroups, isRequired, isSideLine, lineGot, lineInfo, lineState, pendingRefills, sideShares, storeLabel, upstairsDetail, upstairsStatus, gotFewerSplitUpdates,
+  collectReminders, drawerStockRow, groupByStoreroom, isChecked, lineGroups, isRequired, isSideLine, lineGot, lineInfo, lineState, pendingRefills, sideShares, storeLabel, upstairsDetail, upstairsStatus, gotFewerSplitUpdates,
   type CollectionLine, type ItemState, type LineGroup, type ShortReason, type UpstairsCheck,
 } from '@/lib/restock-logic';
 import { formatQty, round2 } from '@/lib/restock-math';
@@ -50,7 +50,9 @@ export function CollectStep({ ctx }: { ctx: RestockCtx }) {
   const oneArea = view.areas.length === 1 ? view.areas[0].area.name : null;
   const write = (ups: { placementId: string; fields: Partial<ItemState> }[]) => void setItems(session.id, ups, who);
   // Kitchen: drawers answered "Needs stock", to fill once the stock is up.
-  const refills = pendingRefills(session.kind, placements, recorded, items);
+  // Drawers left short whose stock row is on the same screen (Kitchen, Freezer 2): their stock is that row's line on
+  // this list, entered once, so they don't get a second entry here.
+  const refills = pendingRefills(session.kind, placements, recorded, items).filter((d) => !drawerStockRow(d, view.placements));
   // Gold Class Bar: what the Bar and Upstairs checks said ("None left here"), for each line's label.
   const up = view.department.noneLeftCheck ? upstairsDetail(session.kind, placements, recorded, items, view.department.name === 'Gold Class Bar' ? view.bohScreenIds : undefined) : null;
   const checkOf = up ? (l: CollectionLine) => up.get(view.byId.get(l.parts[0].placementId)?.productId ?? '') ?? { check: 'unknown' as const, where: null } : undefined;

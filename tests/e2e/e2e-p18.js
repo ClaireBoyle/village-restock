@@ -185,14 +185,16 @@ const waitDb = async (q, check, ms = 20000) => { const end = Date.now() + ms; fo
   await checklist.close();
   const [{ n: noItem }] = await sql`select count(*)::int as n from session_items i join product_placements x on x.id = i.placement_id join products q on q.id = x.product_id where q.name = 'Portioned Lamb'`;
   ok(noItem === 0, 'the tick only updates the handover (nothing in the restock)');
-  ok(await P.locator(`${R('Arancini')} button.padd`).count() === 0 && (await P.locator(`${R('Arancini')} .rr-b`).allInnerTexts()).join('|') === 'Stocked|Needs stock', 'drawer: just Stocked · Needs stock (no Add)');
+  ok(await P.locator(`${R('Arancini')} button.padd`).count() === 0 && await P.locator(`${R('Arancini')} .rr-acts button`).count() === 2
+    && await P.locator(`${R('Arancini')} button.rr-tick[aria-label="Arancini: drawer full"]`).count() === 1 && (await P.locator(`${R('Arancini')} button.rr-ns`).innerText()).trim() === 'Need stock', 'drawer: just ✓ (full) · Need stock (no Add)');
   const refillSec = '.psec:has(.psec-t b:text-is("Refill working drawers and tubs"))';
   const nDrawers = await P.locator(`${refillSec} article.rrow`).count();
-  ok(await P.locator(`${refillSec} .rr-b.on`).count() === 0 && (await P.locator(`${refillSec} .psec-h small`).innerText()) === `0 of ${nDrawers} checked`, `starts unselected: "0 of ${nDrawers} checked"`);
-  ok(await P.locator(`${refillSec} article.rrow .rr-src, ${refillSec} article.rrow .rr-note, ${refillSec} > .psec-hint`).count() === 0, 'no subtext: just each drawer\'s name, Stocked and Needs stock');
-  await P.click(`${R('Arancini')} .rr-b.k-stocked`); await P.click(`${R('Nuggets')} .rr-b.k-stocked`); await P.click(`${R('Chicken tenders')} .rr-b.k-needs_stock`);
-  await P.waitForSelector(`${R('Chicken tenders')} .rr-b.k-needs_stock.on`); await P.waitForSelector(`${R('Nuggets')} .rr-b.k-stocked.on`);
-  ok(await P.locator(`${R('Arancini')} .rr-b.k-stocked.on`).count() === 1 && await P.locator(`${R('Chicken tenders')} .rr-b.k-needs_stock.on`).count() === 1 && await P.locator(`${R('Arancini')} .rr-need`).count() === 0, 'one tap each');
+  ok(await P.locator(`${refillSec} .rr-acts .on`).count() === 0 && (await P.locator(`${refillSec} .psec-h small`).innerText()) === `0 of ${nDrawers} checked`, `starts unselected: "0 of ${nDrawers} checked"`);
+  ok(await P.locator(`${refillSec} article.rrow .rr-src, ${refillSec} article.rrow .rr-note`).count() === 0 && await P.locator(`${refillSec} > .psec-hint`).count() === 1
+    && await sees(P, `${refillSec} > .psec-hint`, 'Refill from upstairs first. Tap ✓ if the drawer is full, or Need stock if it’s still short.'), 'no subtext on the drawers: the one instruction under the heading');
+  await P.click(`${R('Arancini')} .k-stocked`); await P.click(`${R('Nuggets')} .k-stocked`); await P.click(`${R('Chicken tenders')} .k-needs_stock`);
+  await P.waitForSelector(`${R('Chicken tenders')} .k-needs_stock.on`); await P.waitForSelector(`${R('Nuggets')} .k-stocked.on`);
+  ok(await P.locator(`${R('Arancini')} .k-stocked.on`).count() === 1 && await P.locator(`${R('Chicken tenders')} .k-needs_stock.on`).count() === 1 && await P.locator(`${R('Arancini')} .rr-need`).count() === 0, 'one tap each');
   ok((await P.locator(`${refillSec} .psec-h small`).innerText()) === `3 of ${nDrawers} checked`, `"3 of ${nDrawers} checked"`);
   ok(await P.locator(`${R('Chicken tenders')} .qty-input, ${R('Chicken tenders')} .rr-note`).count() === 0, 'Needs stock: just the answer (no amount, no extra text)');
   // 5c. Then the spare stock: the total needed from downstairs, entered once.
@@ -217,7 +219,8 @@ const waitDb = async (q, check, ms = 20000) => { const end = Date.now() + ms; fo
   ok(await sees(P, line('Sticky Date'), '2') && await P.locator(line('Sticky Date')).count() === 1 && await sees(P, `${line('Sticky Date')} .dr-dest`, 'Upstairs walk-in fridge'), 'sticky date: one line of 2, from Defrost (not doubled)');
   ok(await sees(P, `.room:has(h3:text-is("Walk in freezer(Downstairs)")) ${line('Cauliflower Popcorn')}`, '1'), 'cauliflower popcorn: on the downstairs list (walk-in freezer)');
   ok(await sees(P, line('Arancini'), '1') && await P.locator(line('Chicken tenders')).count() === 0 && await P.locator(line('Nuggets')).count() === 0, 'drawers add nothing: only the spare stock amount (arancini 1)');
-  ok(await sees(P, '.rr-pending', 'Chicken tenders') && await sees(P, '.rr-pending', 'Tender box in Freezer 2, lower left'), 'after collecting: "Back upstairs: refill" lists the tenders drawer');
+  // The tenders drawer has its stock row in Freezer 2 (highlighted "Drawer short" there): no second entry on Collect.
+  ok(await P.locator('.rr-pending [data-refill="Chicken tenders"]').count() === 0, 'Collect: no separate "Back upstairs: refill" entry for the tenders drawer (its stock row covers it)');
   ok(await P.locator(line('Bao Buns')).count() === 0, 'bao buns removed on Freezer 1: not on the list');
   await P.screenshot({ path: `${OUT}/p18-defrost-collect.png`, fullPage: true });
   ok(await P.locator(line('Grilled Chicken')).count() === 1 && await P.locator(line('Pulled Beef (Bao)')).count() === 1, 'one line each (not a defrost line and a freezer line)');

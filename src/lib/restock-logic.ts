@@ -729,6 +729,26 @@ export const usesRefill = (kind: SessionKind, view: DepartmentView) => kind === 
 export const isPickup = (kind: SessionKind, p: PlacementView) => kind === 'full' && !!p.pickupAreaId;
 
 /** Refills answered "Needs stock": still to do (e.g. once the stock is up from downstairs). Never a shortage by itself. */
+/**
+ * A working drawer's stock row: the same product checked further down the same screen (e.g. Freezer 2's
+ * "Check remaining spare stock" under its drawers). Its amount is entered there, once.
+ */
+export function drawerStockRow(drawer: PlacementView, placements: PlacementView[]): PlacementView | undefined {
+  if (!drawer.refillSource) return undefined;
+  return placements.find((x) => x.productId === drawer.productId && x.screenAreaId === drawer.screenAreaId && !x.refillSource && x.placementId !== drawer.placementId);
+}
+
+/** Stock rows whose drawer is still short ("Need stock"): highlighted with "Drawer short". Placement ids. */
+export function drawerShortRows(placements: PlacementView[], items: Map<string, ItemState>): Set<string> {
+  const out = new Set<string>();
+  for (const d of placements) {
+    if (!d.refillSource || items.get(d.placementId)?.refillStatus !== 'needs_stock') continue;
+    const row = drawerStockRow(d, placements);
+    if (row) out.add(row.placementId);
+  }
+  return out;
+}
+
 export function pendingRefills(kind: SessionKind, placements: PlacementView[], recordedAreas: Map<string, AreaStatus>, items: Map<string, ItemState>) {
   return activePlacements(kind, placements, recordedAreas).filter((p) => p.refillSource && items.get(p.placementId)?.refillStatus === 'needs_stock');
 }

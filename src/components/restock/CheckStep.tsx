@@ -5,7 +5,7 @@ import { Icon } from '@/components/Icon';
 import {
   areaReminders,
   EMPTY_ITEM, SKIP_REASONS, type ItemState, activePlacements, areaNotes, areaStatus, collectPlacements, collectionLines, isChecked, isRequired, needOf,
-  defrostSource, phaseAreas, refillLines, groupByStoreroom, lineState, usesAdmits, prepFromStock, prepNeedText, pullState, type CollectionLine,
+  defrostSource, drawerShortRows, phaseAreas, refillLines, groupByStoreroom, lineState, usesAdmits, prepFromStock, prepNeedText, pullState, type CollectionLine,
 } from '@/lib/restock-logic';
 import { applyStockPrep, tickPrep } from '@/lib/client/prep-store';
 import { defrostRowInfo } from '@/lib/defrost-rows';
@@ -18,6 +18,7 @@ import { round2 } from '@/lib/restock-math';
 import { setAdmits, setArea, setItems, updateLocalSession } from '@/lib/client/restock-store';
 import { localDb } from '@/lib/client/local-db';
 import { OneEachChip, PhotoZoom, ProductRow, ProductThumb } from './ProductCard';
+import { useProductPhotos } from './product-photos';
 import { AREA_BADGE, Badge, Dock, Ring, timeOf } from './shared';
 import type { RestockCtx } from './RestockApp';
 
@@ -40,6 +41,7 @@ export function CheckStep({ ctx, phase = 'all' }: { ctx: RestockCtx; phase?: 'fo
   const view = { ...whole, areas: phaseAreas(whole, phase) };
   const [skipOpen, setSkipOpen] = useState(false);
   const [zoom, setZoom] = useState(false);
+  const photos = useProductPhotos();
   const [review, setReview] = useState(false);
   // Defrost: the rows "Mark remaining items not needed" marked, so they can be undone.
   const [bulk, setBulk] = useState<string[] | null>(null);
@@ -278,7 +280,10 @@ export function CheckStep({ ctx, phase = 'all' }: { ctx: RestockCtx; phase?: 'fo
   };
   // A compartment named after its freezer ("Freezer 1 · Upper left") reads as just "Upper left" on that freezer's screen.
   const secName = (n: string) => (n.startsWith(`${cur.area.name} · `) ? n.slice(cur.area.name.length + 3) : n);
-  const photoOf = (p: (typeof cur.placements)[number]) => (p.photoPath ? <ProductThumb src={p.photoPath} name={p.productName} credit={p.photoCredit} className="pphoto" /> : <span className="pphoto ph" aria-hidden="true"><Icon name="box" /></span>);
+  // Kitchen shows no product photos (nor an empty slot): the name gets the width.
+  const photoOf = (p: (typeof cur.placements)[number]) => (!photos ? null : p.photoPath ? <ProductThumb src={p.photoPath} name={p.productName} credit={p.photoCredit} className="pphoto" /> : <span className="pphoto ph" aria-hidden="true"><Icon name="box" /></span>);
+  // A working drawer left short ("Need stock"): its stock row further down is highlighted "Drawer short".
+  const shortRows = drawerShortRows(cur.placements, items);
   const linkedTo = (p: (typeof cur.placements)[number]) => (p.linkedPlacementId ? whole.byId.get(p.linkedPlacementId) : undefined);
   const portionTask = (p: (typeof cur.placements)[number]) => (p.refillSource && p.prepTaskId && session.kind === 'full' ? ctx.prepTasks.find((t) => t.id === p.prepTaskId) : undefined);
   const stockRow = (p: (typeof cur.placements)[number], showArea = false, compact = false) => portionTask(p) ? (
@@ -304,7 +309,7 @@ export function CheckStep({ ctx, phase = 'all' }: { ctx: RestockCtx; phase?: 'fo
       onChange={(fields, resolve) => void onItem(p, fields, resolve)} />
   ) : (
     <ProductRow key={p.placementId} p={p} showArea={showArea} item={items.get(p.placementId) ?? EMPTY_ITEM} note={alsoEntered(p) ?? fromCupboard(p) ?? notes.own.get(p.placementId)}
-      suggestedQty={ctx.suggested.get(p.placementId)?.qty} noneLeft={noneLeftOn} by5={standBy5}
+      suggestedQty={ctx.suggested.get(p.placementId)?.qty} noneLeft={noneLeftOn} by5={standBy5} drawerShort={shortRows.has(p.placementId)}
       onChange={(fields, resolve) => void onItem(p, fields, resolve)} />
   );
   // A stand checked side by side (the Candy Bar confection stand, its water stand too): counted in fives.
@@ -582,7 +587,8 @@ export function CheckStep({ ctx, phase = 'all' }: { ctx: RestockCtx; phase?: 'fo
                 </button>
                 {open ? (
                   <>
-                    {sec.mode === 'optional' ? <p className="psec-hint"><Icon name="info" /><span>{ctx.refill ? <>What was taken for front of house is already suggested. Add anything else that looks low.</> : <>Only add <b>extra</b> stock this needs from downstairs. Anything already entered above is already on the collection list.</>}</span></p>
+                    {drawers ? <p className="psec-hint rr-hint"><Icon name="info" /><span>Refill from upstairs first. Tap ✓ if the drawer is full, or Need stock if it&rsquo;s still short.</span></p>
+                      : sec.mode === 'optional' ? <p className="psec-hint"><Icon name="info" /><span>{ctx.refill ? <>What was taken for front of house is already suggested. Add anything else that looks low.</> : <>Only add <b>extra</b> stock this needs from downstairs. Anything already entered above is already on the collection list.</>}</span></p>
                       : sec.area.guideText ? <p className="psec-hint"><Icon name="info" /><span>{sec.area.guideText}</span></p> : null}
                     <div className="prows">{renderList(rest(sec.placements))}{taken.length && !rest(sec.placements).length ? <p className="meta">All suggested above (Replace what you {ctx.refill ? 'grabbed' : 'pulled'}).</p> : null}</div>
                   </>

@@ -1,8 +1,8 @@
 'use client';
 // Gold Class Kitchen rows that aren't a plain "how many to collect":
-// * RefillRow: a working drawer or tub refilled from stock already upstairs. One tap: Stocked (enough for
-//   service, already full or topped up) or Needs stock (couldn't fill it: e.g. the box under it was used up).
-//   Just the answer: what's needed from downstairs is entered under the spare stock, below.
+// * RefillRow: a working drawer or tub refilled from stock already upstairs. One tap: ✓ (full) or Need stock
+//   (still short: e.g. the box under it was used up). Just the answer: what's needed from downstairs is
+//   entered on the product's stock row below, which is highlighted "Drawer short".
 // * LinkedRow: the same item elsewhere (e.g. a dessert on the walk-in's dessert shelf) showing the
 //   requirement already planned in Defrost, and editing that one total.
 // * PendingRefills: refills still to do ("Needs stock"), shown after collecting and before finishing.
@@ -12,23 +12,25 @@ import { formatQty, round2 } from '@/lib/restock-math';
 import { NumberBox } from './DefrostParts';
 
 /**
- * A working drawer or tub: Stocked or Needs stock, nothing else (starts unanswered, so staff see what's checked).
- * Tap the chosen one again to undo.
+ * A working drawer or tub, one compact row: the name, a big round ✓ (the drawer is full) and a smaller
+ * "Need stock" (still short after refilling from upstairs). Starts unanswered; tap the chosen one again to undo,
+ * or the other one to switch. Need stock only flags the drawer: the amount is entered once, on the product's
+ * stock row further down (highlighted "Drawer short"), which is what goes on the collection list.
  */
 export function RefillRow({ p, item, onChange, photo }: { p: PlacementView; item: ItemState; onChange: (f: Partial<ItemState>) => void; photo: React.ReactNode }) {
   const v = item.refillStatus ?? null;
   const stocked = v === 'refilled' || v === 'full';
   const needs = v === 'needs_stock';
   return (
-    <article className={`prow card rrow s-${needs ? 'warn' : stocked ? 'ok' : 'none'} ${v ? '' : 'quiet'}`} data-placement={p.placementId}>
+    <article className={`prow card rrow rr2 s-${needs ? 'warn' : stocked ? 'ok' : 'none'} ${v ? '' : 'quiet'}`} data-placement={p.placementId}>
       {photo}
       <div className="pt"><h3>{p.productName}</h3>
-        <p className="ps sr-only" id={`s-${p.placementId}`}>{stocked ? 'Stocked' : needs ? 'Needs stock' : 'Not checked yet'}</p></div>
+        <p className="ps sr-only" id={`s-${p.placementId}`}>{stocked ? 'Drawer full' : needs ? 'Drawer short: need stock' : 'Not checked yet'}</p></div>
       <div className="pc rr-acts" role="group" aria-label={`${p.productName}: drawer`}>
-        <button type="button" className={`rr-b k-stocked ${stocked ? 'on' : ''}`} aria-pressed={stocked}
-          onClick={() => onChange({ refillStatus: stocked ? null : 'refilled' })}>{stocked ? <Icon name="check" /> : null}Stocked</button>
-        <button type="button" className={`rr-b k-needs_stock ${needs ? 'on' : ''}`} aria-pressed={needs}
-          onClick={() => onChange({ refillStatus: needs ? null : 'needs_stock' })}>{needs ? <Icon name="check" /> : null}Needs stock</button>
+        <button type="button" className={`rr-tick k-stocked ${stocked ? 'on' : ''}`} aria-pressed={stocked} aria-describedby={`s-${p.placementId}`}
+          aria-label={`${p.productName}: drawer full`} onClick={() => onChange({ refillStatus: stocked ? null : 'refilled' })}><Icon name="check" /></button>
+        <button type="button" className={`rr-ns k-needs_stock ${needs ? 'on' : ''}`} aria-pressed={needs}
+          aria-label={`${p.productName}: need stock`} onClick={() => onChange({ refillStatus: needs ? null : 'needs_stock' })}>Need stock</button>
       </div>
     </article>
   );

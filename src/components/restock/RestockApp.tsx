@@ -1,5 +1,6 @@
 'use client';
 import { JustLookingToggle } from '@/components/JustLooking';
+import { ProductPhotos } from './product-photos';
 import { JustLookingError, noteJustLooking } from '@/lib/client/just-looking';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -294,13 +295,17 @@ export function RestockApp({ departmentId, isAdmin = false }: { departmentId: st
     doneLabel: byArea ? `Back to ${view.department.shortName}` : 'Back to home',
   };
 
+  // Gold Class Kitchen: no product photos anywhere in its restock (names read faster on a phone mid-shift).
+  const kitchen = view.department.name === 'Gold Class Kitchen';
   return (
-    <div className={themeCls}>
+    <ProductPhotos.Provider value={!kitchen}>
+    <div className={`${themeCls} ${kitchen ? 'no-photos' : ''}`}>
       {top}
       {shownStep === 'check' ? (session.kind !== 'quick' ? <CheckStep key="foh" ctx={ctx} phase={refill ? 'foh' : 'all'} /> : <QuickStep ctx={ctx} />)
         : shownStep === 'boh' ? <CheckStep key="boh" ctx={ctx} phase="boh" />
         : shownStep === 'fill' ? <StandFillStep key={session.id} ctx={ctx} />
         : shownStep === 'collect' ? <CollectStep ctx={ctx} /> : <FinishStep ctx={ctx} />}
     </div>
+    </ProductPhotos.Provider>
   );
 }

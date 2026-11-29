@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Catalogue } from './catalogue-types';
-import { collectPlacements, collectionLines, defrostSource, departmentView, exceptions, isChecked, pendingRefills, stockOutcomes, storeLabel, summaryText, withSuggestions, EMPTY_ITEM, type ItemState } from './restock-logic';
+import { collectPlacements, collectionLines, defrostSource, departmentView, drawerShortRows, drawerStockRow, exceptions, isChecked, pendingRefills, stockOutcomes, storeLabel, summaryText, withSuggestions, EMPTY_ITEM, type ItemState } from './restock-logic';
 
 // Freezer 2's arancini drawer (a refill) and its spare stock; a dessert on Defrost and on the walk-in's shelf.
 const cat: Catalogue = {
@@ -29,6 +29,27 @@ const view = departmentView(cat, 'k')!;
 const items = (o: Record<string, Partial<ItemState>>) => new Map(Object.entries(o).map(([k, v]) => [k, { ...EMPTY_ITEM, ...v }]));
 const none = new Map();
 const list = (m: Map<string, ItemState>) => collectionLines(collectPlacements('full', view.placements, none), m).map((l) => `${l.productName} ${l.total}`);
+
+describe('a drawer and its stock row (Freezer 2)', () => {
+  it('the drawer finds the same product checked further down the same screen', () => {
+    expect(drawerStockRow(view.byId.get('drawer')!, view.placements)?.placementId).toBe('spare');
+    expect(drawerStockRow(view.byId.get('spare')!, view.placements)).toBeUndefined(); // a stock row isn't a drawer
+  });
+  it('Need stock highlights the stock row; ✓ or unanswered does not', () => {
+    expect([...drawerShortRows(view.placements, items({ drawer: { refillStatus: 'needs_stock' } }))]).toEqual(['spare']);
+    expect(drawerShortRows(view.placements, items({ drawer: { refillStatus: 'refilled' } })).size).toBe(0);
+    expect(drawerShortRows(view.placements, items({})).size).toBe(0);
+  });
+  it('Drawer short alone puts nothing on the collection list or the stock status; the amount entered once is one line', () => {
+    expect(list(items({ drawer: { refillStatus: 'needs_stock' } }))).toEqual([]);
+    const m = items({ drawer: { refillStatus: 'needs_stock' } });
+    // Not low or out of stock either: the flag is about the drawer, not the product's stock.
+    expect(stockOutcomes(collectionLines(collectPlacements('full', view.placements, none), m), m, view.byId).filter((o) => o.status === 'low' || o.status === 'out')).toEqual([]);
+    expect(list(items({ drawer: { refillStatus: 'needs_stock' }, spare: { requestedQty: 3 } }))).toEqual(['Arancini 3']);
+    // Switching to ✓ keeps the amount already entered.
+    expect(list(items({ drawer: { refillStatus: 'refilled' }, spare: { requestedQty: 3 } }))).toEqual(['Arancini 3']);
+  });
+});
 
 describe('refill tasks', () => {
   it('Stocked or Needs stock records the drawer only: nothing collected, nothing assumed used', () => {

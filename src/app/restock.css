@@ -1834,3 +1834,58 @@ button.room-h,button.lgrp-h{scroll-margin-top:calc(env(safe-area-inset-top,0px) 
   .line .lrow:has(>.l-btns):not(:has(>.l-photo))>.l-nm,.line .lrow:has(>.l-btns):not(:has(>.l-photo)) .btn.l-few{grid-column:2 / 4}
   .line .lrow:has(>.l-btns):not(:has(.l-few))>.l-nm{grid-row:1 / 3;align-self:center}
 }
+
+/* =============================================================================
+   Gold Class Kitchen (.no-photos): no product photos. Names start at one left edge and use the width, each row
+   has room above and below, and sections are further apart than products.
+   ============================================================================= */
+.no-photos .card.prow,.no-photos.theme-navy .card.prow{grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:12px 10px 12px 14px;min-height:60px}
+.no-photos .card.prow>.pt{grid-column:1}
+.no-photos .card.prow>.pc{grid-column:2}
+.no-photos .card.prow .pt h3{font-size:16px;line-height:1.3;overflow-wrap:normal;word-break:normal;hyphens:manual}
+.no-photos .prows{gap:8px}
+.no-photos .prows>.phead{margin-top:22px}
+.no-photos .prows>.phead:first-child{margin-top:0}
+.no-photos .psec{margin-top:24px}
+.no-photos .psec+.psec{margin-top:28px}
+.no-photos .psec .prows{padding:0 6px}
+.no-photos .lrow .l-nm>b{font-size:16px}
+.no-photos .line .lrow{padding-block:4px}
+@media (max-width:640px){
+  .no-photos .card.prow,.no-photos.theme-navy .card.prow{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:12px 8px 12px 12px;min-height:58px}
+  .no-photos .card.prow .pt h3{font-size:15.5px}
+}
+@media (max-width:359px){
+  .no-photos .card.prow,.no-photos.theme-navy .card.prow{grid-template-columns:minmax(0,1fr)}
+  .no-photos .card.prow>.pt{grid-row:1;grid-column:1}
+  .no-photos .card.prow>.pc{grid-row:2;grid-column:1;justify-content:flex-start}
+}
+
+/* Freezer 2 → Refill working drawers and tubs: one compact row each. Name · round ✓ (full) · Need stock.
+   The controls line up down the list; ✓ turns green, Need stock amber. */
+.card.prow.rrow.rr2,.theme-navy .card.prow.rrow.rr2{grid-template-columns:minmax(0,1fr) auto}
+.card.prow.rrow.rr2>.pt{grid-column:1;grid-row:1}
+.card.prow.rrow.rr2>.pc.rr-acts{grid-column:2;grid-row:1;display:flex;align-items:center;gap:10px;width:auto}
+.rr2 .rr-tick{flex:none;width:52px;height:52px;padding:0;border-radius:50%;display:grid;place-items:center;border:2px solid var(--ok);background:transparent;color:var(--ok);transition:background .15s,transform .1s}
+.rr2 .rr-tick .ic{width:26px;height:26px;stroke-width:2.6}
+.rr2 .rr-tick:active,.rr2 .rr-ns:active{transform:scale(.94)}
+.rr2 .rr-tick.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.theme-navy .rr2 .rr-tick.on{background:#2E9E68;border-color:#2E9E68}
+.rr2 .rr-ns{flex:none;width:98px;min-height:44px;padding:0 8px;border-radius:12px;border:1px solid var(--hair);background:var(--surface-2);color:var(--ink-2);font-weight:600;font-size:13.5px;white-space:nowrap}
+.theme-navy .rr2 .rr-ns{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.16);color:rgba(255,255,255,.82)}
+.rr2 .rr-ns.on,.theme-navy .rr2 .rr-ns.on{background:var(--warn-fill);border-color:var(--warn-fill);color:#1b1205}
+.card.prow.rrow.rr2.s-ok{box-shadow:none}
+@media (max-width:640px){
+  .card.prow.rrow.rr2,.theme-navy .card.prow.rrow.rr2{grid-template-columns:minmax(0,1fr) auto}
+  .card.prow.rrow.rr2>.pt{grid-column:1}
+  .card.prow.rrow.rr2>.pc.rr-acts{grid-column:2;grid-row:1;width:auto;display:flex;gap:8px}
+  .rr2 .rr-tick{width:48px;height:48px}
+  .rr2 .rr-ns{width:90px;font-size:13px}
+}
+@media (max-width:359px){.rr2 .rr-ns{width:80px;font-size:12.5px;padding:0 4px}}
+.psec-hint.rr-hint{margin-bottom:4px}
+
+/* A stock row whose drawer was left short: highlighted, with a small amber "Drawer short". */
+.card.prow.drawer-short,.theme-navy .card.prow.drawer-short{border-color:var(--warn-fill);box-shadow:inset 4px 0 0 var(--warn-fill);background:color-mix(in srgb,var(--warn-bg) 45%,var(--surface))}
+.theme-navy .card.prow.drawer-short{background:rgba(242,180,81,.10)}
+.dshort-tag{display:block;width:fit-content;margin:3px 0 2px;padding:1px 8px;border-radius:999px;background:var(--warn-fill);color:#1b1205;font-size:11.5px;font-weight:700;line-height:1.5;letter-spacing:.01em;white-space:nowrap}

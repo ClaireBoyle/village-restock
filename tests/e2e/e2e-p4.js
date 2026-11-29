@@ -118,14 +118,8 @@ const card = (name) => `article.card:has(h3:text-is("${name}"))`;
   await P.click('text=/Start (full|closing) restock/');
   await P.waitForSelector(card('Tomatoes'));
   ok(true, 'a department opens and a restock starts with no connection');
-  const loaded = await P.locator(`${card('Tomatoes')} .pphoto img`).evaluate((i) => i.complete && i.naturalWidth > 0);
-  ok(loaded, 'product photo shows offline');
-  await P.click(`${card('Tomatoes')} .pphoto`);
-  const pop = '[role="region"][aria-label="Photo of Tomatoes"]';
-  await P.waitForSelector(`${pop} img`);
-  await P.screenshot({ path: out + 'p4-zoom.png' });
-  await P.click(`${pop} button`); await P.waitForTimeout(200);
-  ok(await P.locator(pop).count() === 0, 'photo preview opens and closes with a tap');
+  // Gold Class Kitchen shows no product photos (nor an empty slot), even for a product that has one.
+  ok(await P.locator(`${card('Tomatoes')} .pphoto, ${card('Tomatoes')} .pthumb`).count() === 0, 'Kitchen: no product photo on the card (Kitchen hides them)');
   ok(await P.locator(`${card('Lemons')}`).count() === 0 && await P.locator(card('Cherry tomatoes')).count() === 1, 'imported changes reached the device');
   // the area guide is open by default now
   await P.waitForSelector('.ag-photo img');

@@ -5,6 +5,7 @@ import { EMPTY_ITEM, areaNotes, collectionLines, isQuickPick, quickNeed, type It
 import { formatQty, parseQuantity, round2 } from '@/lib/restock-math';
 import { setItems, updateLocalSession } from '@/lib/client/restock-store';
 import { ProductThumb } from './ProductCard';
+import { useProductPhotos } from './product-photos';
 import { Dock, initials } from './shared';
 import type { RestockCtx } from './RestockApp';
 
@@ -118,6 +119,7 @@ function focusNext(from: HTMLInputElement) {
 function QuickRow({ p, item, onChange, showArea, note, onRemove }: {
   p: PlacementView; item: ItemState; onChange: (f: Partial<ItemState>) => void; showArea: boolean; note?: string; onRemove?: () => void;
 }) {
+  const photos = useProductPhotos();
   const value = quickNeed(p, item);
   const [text, setText] = useState(value ? String(round2(value)) : '');
   const [err, setErr] = useState('');
@@ -141,7 +143,7 @@ function QuickRow({ p, item, onChange, showArea, note, onRemove }: {
 
   return (
     <div className={`qrow ${on ? 'on' : ''}`} data-placement={p.placementId}>
-      {p.photoPath ? <ProductThumb src={p.photoPath} name={p.productName} credit={p.photoCredit} className="q-photo" /> : <div className="thumb" aria-hidden="true">{initials(p.productName)}</div>}
+      {!photos ? null : p.photoPath ? <ProductThumb src={p.photoPath} name={p.productName} credit={p.photoCredit} className="q-photo" /> : <div className="thumb" aria-hidden="true">{initials(p.productName)}</div>}
       <div className="t">
         <b>{p.productName}</b>
         {sub ? <small>{sub}</small> : null}

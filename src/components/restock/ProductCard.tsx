@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { Icon } from '@/components/Icon';
 import { cardState, isRequired, needOf, type ItemState, type PlacementView } from '@/lib/restock-logic';
 import { formatQty, parseQuantity, round2 } from '@/lib/restock-math';
+import { useProductPhotos } from './product-photos';
 
 const fmt = (n: number | null) => (n === null ? '' : String(round2(n)));
 const unit = (p: PlacementView, n: number | null) => (n === 1 ? p.unitSingular : p.unitPlural);
@@ -20,7 +21,7 @@ function focusNext(from: HTMLInputElement) {
  * its restock method. Blank = not checked yet; 0 = checked, nothing needed.
  * Typing is kept as text until it's a valid number, so a half-typed "2." is never lost.
  */
-export function ProductRow({ p, item, onChange, showArea, onRemove, note, suggestedQty, noneLeft = false, by5 = false }: {
+export function ProductRow({ p, item, onChange, showArea, onRemove, note, suggestedQty, noneLeft = false, by5 = false, drawerShort = false }: {
   p: PlacementView; item: ItemState; onChange: (fields: Partial<ItemState>, resolve?: boolean) => void;
   showArea?: boolean; onRemove?: () => void;
   /** Refill FOH: the amount suggested from what was grabbed for front of house (staff can change or remove it). */
@@ -31,7 +32,10 @@ export function ProductRow({ p, item, onChange, showArea, onRemove, note, sugges
   noneLeft?: boolean;
   /** Counted in fives (the Candy Bar confection stand): a "+5" button beside the stepper. */
   by5?: boolean;
+  /** Kitchen: this product's working drawer was left short ("Need stock"), so its amount is entered here. */
+  drawerShort?: boolean;
 }) {
+  const photos = useProductPhotos();
   const st = cardState(p, item);
   // Refilled from stock elsewhere: from an upstairs cupboard (the sugar), or from another area here (the malt powder).
   const refillTask = p.method === 'routine' && (!!p.pickupAreaId || !!p.remindAreaId);
@@ -180,12 +184,13 @@ export function ProductRow({ p, item, onChange, showArea, onRemove, note, sugges
   // Gold Class Bar: added to collect, so say if this spot is empty (off by default; an open bottle still in use is stock).
   const showNone = noneLeft && progressive && !c && (need ?? 0) > 0 && !p.prepTaskId;
   return (
-    <article className={`prow card s-${st} m-${p.method} ${quiet ? 'quiet' : ''} ${sug ? 'suggested' : ''}`} data-placement={p.placementId}>
-      {/* A fixed photo slot, so adding a photo never moves anything. */}
-      {p.photoPath ? <ProductThumb src={p.photoPath} name={p.productName} credit={p.photoCredit} className="pphoto" />
+    <article className={`prow card s-${st} m-${p.method} ${quiet ? 'quiet' : ''} ${sug ? 'suggested' : ''} ${drawerShort ? 'drawer-short' : ''}`} data-placement={p.placementId}>
+      {/* A fixed photo slot, so adding a photo never moves anything (none at all where photos are off: Kitchen). */}
+      {!photos ? null : p.photoPath ? <ProductThumb src={p.photoPath} name={p.productName} credit={p.photoCredit} className="pphoto" />
         : <span className="pphoto ph" aria-hidden="true"><Icon name="box" /></span>}
       <div className="pt">
         <h3>{p.productName}</h3>
+        {drawerShort ? <span className="dshort-tag">Drawer short</span> : null}
         {quiet && !showArea ? <p className="ps" id={`s-${p.placementId}`}>{status}</p>
           : <p className="ps" id={`s-${p.placementId}`}>{showArea ? <span className="parea">{p.areaName}{quiet ? '' : ' · '}</span> : null}{status}</p>}
         {showNone ? (
@@ -258,7 +263,8 @@ export function PhotoZoom({ src, title, onClose, credit, anchor }: { src: string
 export function ProductThumb({ src, name, className = '', credit }: { src: string | null | undefined; name: string; className?: string; credit?: string | null }) {
   const [zoom, setZoom] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
-  if (!src) return null;
+  const photos = useProductPhotos();
+  if (!src || !photos) return null;
   return (
     <>
       <button ref={trigger} type="button" aria-expanded={zoom} className={`pthumb ${className}`} onClick={(e) => { e.stopPropagation(); setZoom(!zoom); }} aria-label={`Show photo of ${name}`}>
