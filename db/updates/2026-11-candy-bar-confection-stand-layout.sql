@@ -1,11 +1,11 @@
 -- Candy Bar confection stand, as it's laid out (from the photos), left to right as you face each side.
 -- Safe to run more than once. Only touches the Candy Bar's Confection stand Side A and Side B.
 --
--- Side A (the Maltesers wall, the water stand at its right end):
---   Pringles tower (left end)   Pringles Original, Pringles Sour Cream & Onion, Thins Light & Tangy, Thins Original
---   Hang bags                   Maltesers, Pods, M&M's, Skittles, Reese's, Allen's, Sour Patch, Giants, Cookie Time,
---                               Jellies, Maltesers Duos (left to right, top to bottom)
---   Bottom shelf                Fairy Floss, Snickers / Mars bars, Nerds, Twisties, Kit Kat, Parlour Lane popcorn
+-- Side A (the Maltesers wall), walked from the water stand end:
+--   Hang bags (from the water stand)     Pods, Maltesers, M&M's, Maltesers Duos, Jellies, Giants, Cookie Time, Sour
+--                                        Skittles, Sour Patch, Reese's, Allen's, Skittles
+--   Bottom shelf (from the water stand)  Parlour Lane popcorn, Twisties, Kit Kat, Nerds, Snickers / Mars bars, Fairy Floss
+--   Side panel (last)                    Pringles Original, Pringles Sour Cream & Onion, Thins Light & Tangy, Thins Original
 -- Side B (the M&M's wall): hang bags only, 14 products. Everything else is taken off Side B (it isn't on that side);
 --   the product itself stays (on Side A). A product taken off keeps its past entries in Admin → Restocks.
 -- Matched by product name (ignoring case). Anything not in a list keeps its order at the end of that side.
@@ -15,40 +15,40 @@ declare
   stand uuid; sa uuid; sb uuid; i int; pl uuid; k int; done uuid[]; gone int;
   -- Side A: product, heading ('' = none)
   a text[][] := array[
-    ['Pringles Original', 'Pringles tower (left end)'],
-    ['Pringles Sour Cream & Onion', ''],
-    ['Thins Light & Tangy', ''],
-    ['Thins Original', ''],
-    ['Maltesers', 'Hang bags'],
-    ['Snickers Pods', ''],
+    ['Snickers Pods', 'Hang bags (from the water stand)'],
     ['Mars Pods', ''],
+    ['Maltesers', ''],
     ['Milk M&Ms', ''],
     ['Peanut M&Ms', ''],
     ['Crispy M&Ms', ''],
-    ['Skittles', ''],
-    ['Reese''s Minis', ''],
-    ['Allen''s Snakes', ''],
+    ['Maltesers Duos White & Milk Choc', ''],
+    ['Maltesers Duos Strawberry', ''],
+    ['Skittles Jellies Pandas', ''],
+    ['Skittles Jellies Kittens', ''],
+    ['Skittles Giants Filled', ''],
+    ['Cookie Time Strawberries & Cream', ''],
     ['Sour Skittles', ''],
     ['Sour Patch Kids', ''],
     ['Reese''s Pieces', ''],
     ['Allen''s Party Mix', ''],
-    ['Skittles Giants Filled', ''],
-    ['Cookie Time Strawberries & Cream', ''],
-    ['Skittles Jellies Kittens', ''],
-    ['Skittles Jellies Pandas', ''],
-    ['Maltesers Duos Strawberry', ''],
-    ['Maltesers Duos White & Milk Choc', ''],
-    ['Fairy Floss', 'Bottom shelf'],
-    ['Snickers Bar', ''],
-    ['Mars Bar', ''],
-    ['Nerds Gummy Clusters', ''],
-    ['Berry Nerds Gummy Clusters', ''],
-    ['Twisties', ''],
-    ['Kit kat', ''],
-    ['Parlour Lane Popcorn Sweet & Salty', ''],
+    ['Skittles', ''],
+    ['Reese''s Minis', ''],
+    ['Allen''s Snakes', ''],
+    ['Parlour Lane Popcorn Sweet & Salty', 'Bottom shelf (from the water stand)'],
     ['Parlour Lane Popcorn Caramel', ''],
     ['Parlour Lane Popcorn New York Cheese', ''],
-    ['Parlour Lane Popcorn Spicy Nacho', '']
+    ['Parlour Lane Popcorn Spicy Nacho', ''],
+    ['Twisties', ''],
+    ['Kit kat', ''],
+    ['Nerds Gummy Clusters', ''],
+    ['Berry Nerds Gummy Clusters', ''],
+    ['Snickers Bar', ''],
+    ['Mars Bar', ''],
+    ['Fairy Floss', ''],
+    ['Pringles Original', 'Side panel'],
+    ['Pringles Sour Cream & Onion', ''],
+    ['Thins Light & Tangy', ''],
+    ['Thins Original', '']
   ];
   -- Side B: what's on that side, left to right.
   b text[][] := array[
