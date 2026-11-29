@@ -269,3 +269,36 @@ export function ProductThumb({ src, name, className = '', credit }: { src: strin
     </>
   );
 }
+
+/**
+ * One of each (e.g. a bottle per spot on the Gold Class Bar's back shelves): the product as a chip. Tap = needs 1
+ * (it goes on the list), tap again = not needed. A small photo when there is one.
+ */
+export function OneEachChip({ p, item, onChange, noneLeft = false }: {
+  p: PlacementView; item: ItemState; onChange: (fields: Partial<ItemState>) => void;
+  /** Gold Class Bar: a tapped bottle counts as "some left" (still on the shelf), like a typed amount. */
+  noneLeft?: boolean;
+}) {
+  const on = (item.requestedQty ?? 0) > 0;
+  // Quick taps: from the last tap, not the saved state (it can lag a tap behind).
+  const last = useRef(on);
+  useEffect(() => { last.current = on; }, [on]);
+  const tap = () => {
+    const next = !last.current; last.current = next;
+    onChange(next ? { requestedQty: 1, ...(noneLeft && !item.leftHere && !item.noneLeftHere ? { leftHere: 'some' as const, noneLeftHere: false } : {}) }
+      : { requestedQty: null, ...(noneLeft ? { leftHere: null, noneLeftHere: false } : {}) });
+  };
+  return (
+    <button type="button" className={`one-chip ${on ? 'on' : ''}`} aria-pressed={on} data-product={p.productName} id={`q-${p.placementId}`}
+      aria-label={`${p.productName}: ${on ? 'needs 1 (tap to undo)' : 'tap if it needs 1'}`} onClick={tap}>
+      {p.photoPath ? (
+        <span className="one-ph" aria-hidden="true">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={p.photoPath} alt="" loading="lazy" />
+        </span>
+      ) : null}
+      <span className="one-n">{p.productName}</span>
+      <span className="one-i" aria-hidden="true">{on ? <><Icon name="check" />1</> : null}</span>
+    </button>
+  );
+}

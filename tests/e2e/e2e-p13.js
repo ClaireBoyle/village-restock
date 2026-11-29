@@ -126,7 +126,7 @@ const rooms = (P) => P.$$eval('.room', (els) => els.map((r) => [r.querySelector(
   await P.screenshot({ path: `${OUT}/p13-collect.png`, fullPage: true });
 
   // Finish
-  await P.click('.dock .dock-acts button:has-text("Review")'); await P.waitForSelector('.finish-title');
+  await P.click('.dock .dock-acts button:text-matches("Review|All done")'); await P.waitForSelector('.finish-title');
   await P.click('.dock button.good:has-text("Finish restock")'); await P.waitForSelector('.finish-hero');
   const [s] = await waitDb(() => sql`select status, exception_reason from restock_sessions where kind = 'full'`, (r) => r[0]?.status !== 'open');
   ok(s.status === 'finished', 'finished cleanly');

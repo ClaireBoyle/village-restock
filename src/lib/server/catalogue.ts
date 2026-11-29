@@ -23,7 +23,9 @@ export async function loadCatalogue(): Promise<Catalogue> {
       from departments d where d.active order by d.sort_order, d.name`;
     const areas = await tx`
       select a.id, a.department_id, a.name, a.guide_text, a.guide_photo_path, a.sort_order,
-             (to_jsonb(a)->>'parent_area_id') as parent_area_id, coalesce(to_jsonb(a)->>'section_mode', 'open') as section_mode
+             (to_jsonb(a)->>'parent_area_id') as parent_area_id, coalesce(to_jsonb(a)->>'section_mode', 'open') as section_mode,
+             -- One of each (migration 027): a tap per product, needs 1 or not.
+             coalesce((to_jsonb(a)->>'one_each')::boolean, false) as one_each
       from check_areas a join departments d on d.id = a.department_id and d.active
       where a.active order by a.sort_order, a.name`;
     const locations = await tx`select l.id, l.name, l.sort_order, coalesce(to_jsonb(l)->>'collect_note', '') as collect_note

@@ -223,7 +223,7 @@ const waitDb = async (q, check, ms = 20000) => { const end = Date.now() + ms; fo
   for (const n of ['Grilled Chicken', 'Pulled Beef (Bao)', '9" Pizza Bases', 'Sticky Date', 'Arancini', 'Vegetarian Spring Rolls', 'Cauliflower Popcorn']) {
     for (let k = 0; k < 3 && await P.locator(`${line(n)} button.l-all`).count(); k++) { await P.locator(`${line(n)} button.l-all`).first().click(); await P.waitForTimeout(400); }
   }
-  await P.click('.dock .dock-acts button:has-text("Review")'); await P.waitForSelector('.finish-title');
+  await P.click('.dock .dock-acts button:text-matches("Review|All done")'); await P.waitForSelector('.finish-title');
   // Still to refill: shown before finishing, one tap.
   ok(await sees(P, '.rr-pending', 'Chicken tenders'), 'Finish: the tenders refill still shown');
   await P.click('.rr-pending [data-refill="Chicken tenders"] button');

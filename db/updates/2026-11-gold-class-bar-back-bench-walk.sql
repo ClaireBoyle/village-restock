@@ -217,9 +217,9 @@ begin
     end if;
   end if;
 
-  -- 4. A one-line route (only replaces the earlier wording).
-  update check_areas set guide_text = 'From the sink to the milkshake machine, left to right. Add only what needs topping up.'
-    where id = bench and (trim(coalesce(guide_text, '')) = '' or guide_text like 'Grab from the upstairs cupboards%' or guide_text like 'Use the upstairs cupboards first%');
+  -- 4. No route note on the bench (the earlier wording is cleared; one a manager wrote is kept).
+  update check_areas set guide_text = ''
+    where id = bench and (guide_text like 'Grab from the upstairs cupboards%' or guide_text like 'Use the upstairs cupboards first%' or guide_text like 'From the sink%');
   raise notice 'Back bench: % products in walking order; Coffee cupboard: % products', k,
     (select count(*) from product_placements where check_area_id = coffee);
 end $$;

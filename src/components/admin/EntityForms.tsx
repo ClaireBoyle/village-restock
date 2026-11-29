@@ -59,7 +59,7 @@ export function DepartmentForm({ d }: { d?: DepartmentRow }) {
 
 export function AreaForm({ departmentId, a, parents = [] }: {
   departmentId: string;
-  a?: { id: string; name: string; guideText: string; active: boolean; parentAreaId?: string | null; sectionMode?: string };
+  a?: { id: string; name: string; guideText: string; active: boolean; parentAreaId?: string | null; sectionMode?: string; oneEach?: boolean };
   /** Areas this one could be shown inside (top-level areas of the department, not itself). */
   parents?: { id: string; name: string }[];
 }) {
@@ -87,6 +87,7 @@ export function AreaForm({ departmentId, a, parents = [] }: {
             </select></div>
         </div>
       ) : null}
+      <label className="check"><input type="checkbox" name="oneEach" defaultChecked={!!a?.oneEach} />One of each: staff tap a product if it needs 1 (e.g. one bottle per spot on a back shelf), instead of entering an amount</label>
       {a ? <label className="check"><input type="checkbox" name="active" defaultChecked={a.active} />Show to staff</label> : <input type="hidden" name="active" value="on" />}
       <div><SubmitButton>{a ? 'Save area' : 'Add area'}</SubmitButton></div>
     </ActionForm>

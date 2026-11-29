@@ -22,6 +22,16 @@ const setQty = async (P, n, v) => {
 };
 const txt = async (P, sel) => (await P.locator(sel).first().innerText()).replace(/\s+/g, ' ').trim();
 
+// The stand's one full-width next step: through any side not seen yet, then to the collection list.
+const toCollect = async (P) => {
+  for (let i = 0; i < 4; i++) {
+    const btn = P.locator('.dock .btn.primary').first();
+    const t = (await btn.innerText()).replace(/\s+/g, ' ').trim();
+    await btn.click(); await P.waitForTimeout(300);
+    if (!/^Continue to Side/i.test(t)) return;
+  }
+};
+
 (async () => {
   require('fs').mkdirSync(OUT, { recursive: true });
   await sql.file('db/updates/2026-11-candy-bar-confection-sides.sql'); await sql.file('db/updates/2026-11-candy-bar-confection-sides.sql');
@@ -62,7 +72,7 @@ const txt = async (P, sel) => (await P.locator(sel).first().innerText()).replace
   ok(await P.locator('.side-switch button.on:has-text("Side B")').count() === 1, 'the chosen side stays on (remembered on this device)');
 
   // 2. Collect: each product once, the total first, the split underneath.
-  await P.click('.dock .dock-acts .btn.primary'); await P.waitForSelector(line('Snickers'));
+  await toCollect(P); await P.waitForSelector(line('Snickers'));
   ok(await P.locator(line('Snickers')).count() === 1 && (await txt(P, `${line('Snickers')} .l-qty b`)) === '5', 'Snickers: one line, collect 5');
   ok((await txt(P, `${line('Snickers')} .l-split-sides`)) === 'Side A · 3 Side B · 2', 'split underneath: "Side A · 3  Side B · 2"');
   ok((await txt(P, `${line('Kit Kat')} .l-split-sides`)) === 'Side B · 1', 'Kit Kat: "Side B · 1"');

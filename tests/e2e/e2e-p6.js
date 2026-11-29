@@ -78,7 +78,7 @@ const prow = (n) => `article.prow:has(h3:text-is("${n}"))`;
   await fillQty(P, `${prow(first)}`, '2');
   ok(await P.locator('.area-end:has-text("still needed")').count() === 0, 'no "still to check" demand for blank staff-entered products');
   await P.click('.dock .dock-acts button:has-text("Collect")'); await P.waitForSelector('.line');
-  await P.click('.line .l-all'); await P.click('.dock button:has-text("Review")');
+  await P.click('.line .l-all'); await P.click('.dock button:text-matches("Review|All done")');
   await P.waitForSelector('.dock button:has-text("Finish restock"):not([disabled])');
   await P.click('.dock button:has-text("Finish restock")'); await P.waitForSelector('.finish-hero');
   const [cs] = await waitDb(() => sql`select s.status from restock_sessions s join departments d on d.id = s.department_id where d.name = 'Candy Bar'`, (r) => r[0]?.status === 'finished');
