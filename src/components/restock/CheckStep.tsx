@@ -522,11 +522,10 @@ export function CheckStep({ ctx, phase = 'all' }: { ctx: RestockCtx; phase?: 'fo
           {backShelves && <style>{`
             .prows.shelf-bottles { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
             @media (min-width: 720px) { .prows.shelf-bottles { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 20px; } }
-            .shelf-bottles .one-chip { display: grid; grid-template-columns: minmax(0, 1fr) auto; width: 100%; min-height: 54px; align-items: center; gap: 10px; padding: 7px 10px; margin: 0; border: 0; border-bottom: 1px solid #ffffff26; border-radius: 0; background: transparent; }
-            .shelf-bottles .one-chip:has(.one-ph) { grid-template-columns: 34px minmax(0, 1fr) auto; }
-            .shelf-bottles .one-ph { width: 34px; height: 38px; }
-            .shelf-bottles .one-n { text-align: left; line-height: 1.25; }
-            .shelf-bottles .one-i { width: auto; min-width: 52px; height: 30px; padding: 0 8px; border: 1px solid #dfc79a66; border-radius: 8px; color: #ecd6ad; font-size: .85rem; }
+            .shelf-bottles .one-chip { display: grid; grid-template-columns: minmax(0, 1fr) 28px auto; grid-template-rows: auto; width: 100%; min-height: 46px; align-items: center; gap: 8px; padding: 5px 6px; margin: 0; border: 0; border-bottom: 1px solid #ffffff20; border-radius: 0; background: transparent; }
+            .shelf-bottles .one-n { grid-column: 1; grid-row: 1; text-align: left; line-height: 1.2; }
+            .shelf-bottles .one-ph { grid-column: 2; grid-row: 1; width: 28px; height: 34px; }
+            .shelf-bottles .one-i { grid-column: 3; grid-row: 1; width: 50px; height: 28px; border: 0; border-radius: 6px; color: #ecd6ad; font-size: .85rem; }
             .shelf-bottles .one-chip:not(.on) .one-i::after { content: '+ Add'; }
             .shelf-bottles .one-chip.on { background: #dfbd7620; }
             .shelf-bottles .one-chip.on .one-i { background: #e8cf9f; color: #322611; border-color: transparent; }
