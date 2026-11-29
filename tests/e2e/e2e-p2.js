@@ -54,8 +54,8 @@ const waitSynced = (p) => p.waitForSelector('.pill.ok:has-text("All changes sync
   ok(await A.inputValue(`${card('Tomatoes')} .qty-input`) === '2', 'scenario 12: refresh keeps the entered quantity');
   ok(await A.isVisible('.area-btn:has-text("Fridge 1") >> text=Checked'), 'scenario 4: completed fridge still complete after refresh');
 
-  // Save and exit
-  await A.click('button:has-text("Save and exit")'); await A.waitForSelector('text=Saved. Anyone can carry on');
+  // Leave (no Save & exit: everything saves as you go)
+  await A.waitForTimeout(800); await A.goto(B + '/'); await A.waitForSelector('.lane');
   ok(await hasText(A, '.lane:nth-child(2)', '1 of 4 areas'), 'home shows Kitchen in progress, 1 of 4 areas');
 
   // ---------- Device B: Jess continues on another iPad (scenario 5) ----------

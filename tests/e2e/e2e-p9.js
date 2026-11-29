@@ -55,8 +55,8 @@ const card = (n) => `.acard:has(h2:text-is("${n}"))`;
   ok(items.find((x) => x.productName === 'Skittles')?.requestedQty !== null && Number(items.find((x) => x.productName === 'Skittles').requestedQty) === 0 && items.find((x) => x.productName === 'Twix')?.requestedQty === null,
     'server keeps 0 (Skittles) apart from cleared/untouched (Twix)');
 
-  // Save and exit, then resume: nothing lost
-  await P.click('.dock button[aria-label="Save and exit"]'); await P.waitForSelector('.acard');
+  // Leave, then resume: nothing lost
+  await P.click('.top button[aria-label="Back to choosing an area"]'); await P.waitForSelector('.acard'); // no Save & exit: it saves as you go
   ok(await has(P, card('Confection stand'), 'In progress') && await has(P, card('Confection stand'), '2 to collect'), 'picker shows the confection stand in progress (2 to collect)');
   await P.click(`${card('Confection stand')} button:has-text("Resume")`); await P.waitForSelector('article.prow');
   ok(await P.inputValue(`${row('Kit Kat')} .qty-input`) === '4' && await P.inputValue(`${row('Maltesers')} .qty-input`) === '2', 'resumed with every amount kept');

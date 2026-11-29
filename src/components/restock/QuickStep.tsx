@@ -98,7 +98,6 @@ export function QuickStep({ ctx }: { ctx: RestockCtx }) {
         </div>
       </main>
       <Dock icon="list" title={`${placements.length} on your list · ${lines.length} to collect`} sub={placements.length ? 'Ready to collect' : 'Enter what you need to start'}>
-        <button className="btn save-exit" onClick={ctx.saveAndExit} aria-label="Save and exit"><Icon name="save" /><span className="lg">Save and exit</span><span className="sm">Save &amp; exit</span></button>
         <button className="btn primary big" onClick={() => ctx.go('collect')} disabled={!lines.length}><span className="lg">Collection list</span><span className="sm">Collect</span><Icon name="next" /></button>
       </Dock>
     </>

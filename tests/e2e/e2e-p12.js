@@ -142,7 +142,7 @@ const contrast = (P, sel) => P.$eval(sel, (el) => {
     const r = await contrast(P, s); ok(r >= 4.5, `14. readable text (${s}): contrast ${r.toFixed(1)}:1`);
   }
   ok(await P.getAttribute('#finish-note', 'placeholder') === 'Anything managers should know?' && !main.includes('For example'), 'comments: just "Anything managers should know?"');
-  ok(await P.isEnabled('.dock button.good:has-text("Finish restock")') && await P.locator('.dock .save-exit').count() === 1, 'Finish restock prominent; Save & exit kept');
+  ok(await P.isEnabled('.dock button.good:has-text("Finish restock")') && await P.locator('.dock .save-exit').count() === 0, 'Finish restock prominent; no Save & exit (saves as you go)');
   await P.screenshot({ path: `${OUT}/p12-finish.png`, fullPage: true });
   await P.click('.dock button.good:has-text("Finish restock")'); await P.waitForSelector('.finish-hero');
   const [s] = await waitDb(() => sql`select status, exception_reason from restock_sessions where kind = 'full'`, (r) => r[0]?.status !== 'open');

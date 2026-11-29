@@ -43,7 +43,6 @@ export interface RestockCtx {
   who: string;
   header: React.ReactNode;
   go: (s: Step) => void;
-  saveAndExit: () => void;
   done: () => void;
   /** Gold Class Kitchen: show the optional Defrost Planner reminder. */
   hasDefrost: boolean;
@@ -285,7 +284,6 @@ export function RestockApp({ departmentId, isAdmin = false }: { departmentId: st
     // Restock screens: one slim step bar, no banner, so products start near the top of the screen.
     header: <div className="rbar"><Stages kind={session.kind} current={shownStep} onGo={go} refill={refill} fill={standFill} /></div>,
     // Area restocks go back to choosing an area, where this one shows as saved (or done).
-    saveAndExit: byArea ? toChooser : () => router.push('/?saved=1'),
     done: byArea ? toChooser : () => router.push('/'),
     doneLabel: byArea ? `Back to ${view.department.shortName}` : 'Back to home',
   };

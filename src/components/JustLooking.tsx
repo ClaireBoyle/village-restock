@@ -15,7 +15,7 @@ const ALLOW = [
   '.type-full .btn.primary', '.type-quick .actions .btn', '.acard .ac-acts .btn', '.quick-link',
   '.dcard2', '.area-btn', '.stage', '.side-switch button', '.q-sides button', '.pcl-steps button', '.fill-btns button',
   '.pthumb', '.photo-zoom', '.ag-photo', '.ag-text', '.l-nm-btn', '.phead.fold', '.psec-h', '.room-h', '.lgrp-h', '.ln-h',
-  '.sum-details summary', '.sync-btn', '.dock-2', '.save-exit', '.prep-card .pc-head',
+  '.sum-details summary', '.sync-btn', '.dock-2', '.prep-card .pc-head',
 ].join(', ');
 /** Things that change a restock if used. */
 const ACT = 'button, input, select, textarea, label, [role="button"], [role="menuitem"], [role="tab"], summary';
@@ -65,7 +65,7 @@ export function JustLooking() {
     <>
       <style>{GREY}</style>
       <div className="jl-bar" role="status">
-        <Icon name="lock" /><span><b>Just looking</b> &middot; nothing you tap changes a restock</span>
+        <Icon name="lock" /><span><b>Just looking</b> &middot; <span className="jl-long">nothing you tap changes a restock</span><span className="jl-short">view only</span></span>
         <button type="button" className="btn small" onClick={() => setJustLooking(false)}>Turn off</button>
       </div>
       {note ? <div className="jl-note" role="alert"><Icon name="lock" />{note}</div> : null}

@@ -78,7 +78,7 @@ const toFinish = async (P) => { await P.click('.dock .dock-acts .btn.primary'); 
   await P.click('.ln-h'); ok(await P.locator('.ln-list').count() === 0, 'tap again: folded');
 
   // Candy Bar: not shown (even with shortages the night before).
-  await P.click('.dock .save-exit'); await P.waitForTimeout(500);
+  await P.waitForTimeout(500);
   await quick(P, 'Candy Bar', [['Maltesers', 2]]);
   await P.click(`${line('Maltesers')} .l-all`); await toFinish(P);
   ok(await P.locator('.lastnight').count() === 0, 'Candy Bar: no "Short last night"');

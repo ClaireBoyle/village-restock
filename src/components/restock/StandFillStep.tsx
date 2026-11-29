@@ -69,7 +69,6 @@ export function StandFillStep({ ctx }: { ctx: RestockCtx }) {
       `}</style>
     </main>
     <Dock icon="list" title="">
-      <button className="btn" onClick={ctx.saveAndExit}>Save &amp; exit</button>
       <button className="btn primary big" onClick={() => ctx.go('finish')}>Review and finish<Icon name="next" /></button>
     </Dock>
   </>;

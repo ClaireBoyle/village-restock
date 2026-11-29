@@ -82,9 +82,9 @@ const FRIDGE = ['Fuze Peach Iced Tea', 'Monster Original', 'Monster White', 'Mon
   await P.screenshot({ path: out + 'p5-fridge.png' });
 
   // ---- Leave and resume keeps everything ----
-  await P.click('.dock .save-exit'); await P.waitForSelector('.dcard2');
+  await P.waitForTimeout(800); await P.goto(B + '/'); await P.waitForSelector('.dcard2'); // no Save & exit: it saves as you go
   await P.click('.dcard2:has-text("Candy")'); await P.click('text=/Resume (full|closing) restock/'); await P.waitForSelector('article.prow');
-  ok(await val(P, `${row('Mount Franklin Still Water')} .qty-input`, '12'), 'Save and exit, then resume: entries and area kept');
+  ok(await val(P, `${row('Mount Franklin Still Water')} .qty-input`, '12'), 'leave, then resume: entries and area kept');
 
   // ---- Picking list ----
   await P.click('.dock button:has-text("Collection list")'); await P.waitForSelector('.room-h');

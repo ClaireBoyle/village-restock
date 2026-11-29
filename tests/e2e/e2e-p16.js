@@ -39,7 +39,7 @@ const fewer = async (P, n, total, got) => {
   ok(await P.locator('.sreport').count() === 0 && await P.inputValue('#completed-by') === 'Mia', 'no shortages: "Completed by" still shown, prefilled with "Mia"');
   // Leaving the run in progress keeps an edited name.
   await P.fill('#completed-by', 'Mia R'); await P.waitForTimeout(600);
-  await P.click('.dock button[aria-label="Save and exit"]'); await P.waitForSelector('.acard');
+  await P.click('.top button[aria-label="Back to choosing an area"]'); await P.waitForSelector('.acard'); // no Save & exit: it saves as you go
   await P.click(`${card('Confection stand')} button:has-text("Resume")`); await P.waitForSelector('article.prow');
   await P.click('.rbar .stage:has-text("Finish")'); await P.waitForSelector('.finish-title');
   ok(await P.inputValue('#completed-by') === 'Mia R', 'left in progress and resumed: the edited name is kept');

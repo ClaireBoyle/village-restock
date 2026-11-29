@@ -83,7 +83,6 @@ export function CollectStep({ ctx }: { ctx: RestockCtx }) {
       </main>
       <Dock icon={handled === lines.length ? 'check' : 'list'} progress={lines.length ? handled / lines.length : 1}
         title={lines.length ? <>{handled} of {lines.length} resolved{shorts ? <span className="short-tag">{plural(shorts, 'shortage')}</span> : null}</> : 'Nothing to collect'}>
-        {!candyBar && <button className="btn save-exit" onClick={ctx.saveAndExit} aria-label="Save and exit"><Icon name="save" /><span className="lg">Save and exit</span><span className="sm">Save &amp; exit</span></button>}
         <button className="btn primary big" onClick={() => ctx.go(fillNext ? 'fill' : 'finish')}>{fillNext ? 'Fill the stand' : handled === lines.length ? 'All done → Finish' : <><span className="lg">Review and finish</span><span className="sm">{lines.length ? 'Review' : 'Finish'}</span></>}<Icon name="next" /></button>
       </Dock>
     </>
@@ -445,7 +444,6 @@ export function RefillStep({ ctx }: { ctx: RestockCtx }) {
       </main>
       <Dock icon={grabbed === lines.length ? 'check' : 'list'} progress={lines.length ? grabbed / lines.length : 1}
         title={lines.length ? `${grabbed} of ${lines.length} grabbed` : 'Nothing to grab'}>
-        <button className="btn save-exit" onClick={ctx.saveAndExit} aria-label="Save and exit"><Icon name="save" /><span className="lg">Save and exit</span><span className="sm">Save &amp; exit</span></button>
         <button className="btn primary big" onClick={() => ctx.go('boh')}><span className="lg">Next: Top up BOH</span><span className="sm">Top up BOH</span><Icon name="next" /></button>
       </Dock>
     </>

@@ -49,6 +49,7 @@ Access:
 
 1. Open `https://<your-app>.vercel.app/admin/setup`, enter the `ADMIN_SETUP_CODE` and create your admin account. This page stops working once an admin exists.
 2. On each iPad, open the app's address in **Safari**, then tap **Share > Add to Home Screen**. Then work through `docs/ipad-checklist.md` (about 10 minutes per device).
+3. **Just looking (view only):** signed in as admin, tap **Just looking** on the home screen (or in a restock's top bar) to open any restock mid-shift without changing it. While it's on, a banner shows, buttons that would change a restock are greyed out and ignored, and the device queues nothing for the server. It's kept on that device until you tap **Turn off**. Admin pages aren't affected.
 
 ## Local development
 
@@ -90,7 +91,7 @@ src/components/       Shared interface pieces
 ## Build phases
 
 - [x] **Phase 1 – Foundation**: database, staff and admin access, home screen, admin catalogue management, product data cached on the device.
-- [x] **Phase 2 – Core restocking**: Full and Stock Top-up, area checking, collection list grouped by storeroom, shortages, Save and exit / Finish / Finish with exceptions, offline-first saving with an outbox, shared restocks across devices.
+- [x] **Phase 2 – Core restocking**: Full and Stock Top-up, area checking, collection list grouped by storeroom, shortages, Finish / Finish with exceptions (no Save and exit: everything saves as you tap), offline-first saving with an outbox, shared restocks across devices.
 - [x] **Phase 3 – Reliability**: clashing counts from two devices are kept and resolved by a person, supervisor Restocks and Shortages screens (resolve with a note, copyable low-stock list), restocks left open past the cut-off marked Unfinished.
 - [x] **Extras**: menu items to mark sold out per product; finished screen shows Out of stock / Running low; automatic manager email after each finished full restock, with optional staff comments.
 - [x] **Simpler shortages**: Got fewer → set the amount → Confirm records "not enough in storeroom" (out of stock / running low) automatically; *Other reason* (couldn't access stock, interrupted, other) is recorded as Collection incomplete, never as a stock shortage. Footer counts lines *resolved*. Finish screen lists Stock shortages and Collection incomplete as compact rows. Admins can delete a product (history keeps it).

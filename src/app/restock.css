@@ -394,11 +394,6 @@ button.pill:hover{background:var(--surface-2)}
   .exlist li>span{flex:1 1 auto}
   .exlist li .linkbtn{flex:none;white-space:nowrap}
 }
-@media (max-width:380px){
-  /* Narrowest phones: save button shows just its icon so the buttons fit on one row */
-  .dock-acts .save-exit .sm{display:none!important}
-  .dock-acts .save-exit{padding-inline:14px}
-}
 
 /* =============================================================================
    Redesign: compact checking rows, area guide, compact area list

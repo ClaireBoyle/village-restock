@@ -228,7 +228,6 @@ export function FinishStep({ ctx }: { ctx: RestockCtx }) {
         </Dock>
       ) : (
         <Dock icon={ex.length || prepMissing ? 'warn' : 'check'} title={ex.length ? `${plural(ex.length, 'thing')} still to do` : prepMissing ? <button type="button" className="dock-2 linkbtn" onClick={goPrep}>Answer Morning prep first</button> : ''}>
-          <button className="btn save-exit" onClick={ctx.saveAndExit} aria-label="Save and exit"><Icon name="save" /><span className="lg">Save and exit</span><span className="sm">Save &amp; exit</span></button>
           {ex.length ? <button className="btn caution big" disabled={prepMissing} onClick={() => { setExOpen(true); window.setTimeout(() => document.getElementById('expanel')?.scrollIntoView({ block: 'start' }), 50); }}><span className="lg">Finish with exceptions&hellip;</span><span className="sm">With exceptions&hellip;</span></button> : null}
           <button className="btn good big" disabled={ex.length > 0 || prepMissing} onClick={() => void finish(finishReason(null))}><Icon name="check" />{areaName ? 'Finish' : 'Finish restock'}</button>
         </Dock>
