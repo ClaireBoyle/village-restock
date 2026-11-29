@@ -118,7 +118,10 @@ export function RestockApp({ departmentId, isAdmin = false }: { departmentId: st
     if (m) { p.set('mode', m); p.set('step', s); if (m !== 'full' && q) p.set('s', q); if (m === 'area' && a) p.set('a', a); }
     window.history.replaceState(null, '', `${window.location.pathname}${m ? `?${p}` : ''}`);
   }, []);
-  const go = useCallback((s: Step) => { setStep(s); setUrl(mode, s, quickId, areaId); window.scrollTo({ top: 0 }); }, [mode, setUrl, quickId, areaId]);
+  // Keep the navigation checkpoint separate from stock data and sync operations.
+  const rememberStep = (id: string, s: Step) => { try { localStorage.setItem(`vr-resume:${id}`, s); } catch { /* storage unavailable */ } };
+  const savedStep = (id: string): Step | null => { try { const s = localStorage.getItem(`vr-resume:${id}`); return s === 'check' || s === 'boh' || s === 'refill' || s === 'collect' || s === 'fill' || s === 'finish' ? s : null; } catch { return null; } };
+  const go = useCallback((s: Step) => { if (session?.id) rememberStep(session.id, s); setStep(s); setUrl(mode, s, quickId, areaId); window.scrollTo({ top: 0 }); }, [mode, setUrl, quickId, areaId, session?.id]);
 
   /** `keep`: the step from the address after a refresh, so it doesn't jump back to the start. */
   const begin = async (m: Mode, keep?: Step, area?: string | null) => {
@@ -130,12 +133,15 @@ export function RestockApp({ departmentId, isAdmin = false }: { departmentId: st
       if (m === 'full') {
         const s = await openFullSession(departmentId, today, who);
         if (s.status === 'finished' || s.status === 'finished_exceptions') first = 'finish'; // already done: show its summary
+        else first = keep ?? savedStep(s.id) ?? 'check';
       } else if (m === 'area') {
         if (!area) return;
         q = (await openAreaSession(departmentId, area, today, who)).id;
+        first = keep ?? savedStep(q) ?? 'check';
         setQuickId(q); setAreaId(area);
       } else {
         q = ((await findOpenQuickSession(departmentId)) ?? (await startSession(departmentId, 'quick', today, who))).id;
+        first = keep ?? savedStep(q) ?? 'check';
         setQuickId(q);
       }
       setMode(m); setStep(first); setUrl(m, first, q, m === 'area' ? area ?? null : null); window.scrollTo({ top: 0 });
@@ -239,7 +245,7 @@ export function RestockApp({ departmentId, isAdmin = false }: { departmentId: st
     return (
       <div className={themeCls}>{top}
         <AreaPicker view={view} remote={remote} quickSession={quickSession} today={today!} opening={opening}
-          onStart={(a) => void begin('area', 'check', a)} onSummary={showAreaSummary} onQuick={() => void begin('quick')}
+          onStart={(a) => void begin('area', undefined, a)} onSummary={showAreaSummary} onQuick={() => void begin('quick')}
           onReset={isAdmin ? (r) => void startReset(r) : undefined} />
         {resetSheet}{toastEl}
       </div>
