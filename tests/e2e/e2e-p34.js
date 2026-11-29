@@ -1,6 +1,6 @@
-// Collection list, less to look at: a storeroom folds up a moment after its last item is ticked (tap its heading to
-// open it again; it opens by itself if something in it goes back to "to collect"), then "Fill the stand" is the next
-// step. Candy Bar confection stand, phone.
+// Collection list, Candy Bar confection stand: storerooms stay open as things are ticked (a heading folds one by hand),
+// and once the last one is ticked the stand moves on to "Fill the stand" by itself. Back on Collect, nothing has
+// moved. Phone.
 // Before running: reset the test database, then load candy-fixture.sql and candy-area-fixture.sql.
 const { chromium, devices } = require('playwright');
 const postgres = require('postgres');
@@ -41,23 +41,22 @@ const toCollect = async (P) => {
   ok(await P.locator(`${R} ${line('Kit Kat')}`).count() === 1, `Snickers and Kit Kat both from ${name}`);
   await P.click(`${line('Snickers')} .l-all`); await P.waitForTimeout(1600);
   ok(await P.locator(`${R} .line`).count() === 2, 'one of two ticked: the storeroom stays open');
-  await P.click(`${line('Kit Kat')} .l-all`); await P.waitForTimeout(300);
-  ok(await P.locator(`${R} .line`).count() === 2 && await P.locator(`${line('Kit Kat')}.done`).count() === 1, 'last one ticked: still open for a moment (the tick shows, Undo is there)');
-  await P.waitForTimeout(1500);
-  ok(await P.locator(`${R} .line`).count() === 0 && await P.locator(`${R} .room-h[aria-expanded="false"]`).count() === 1, 'then the storeroom folds up');
-  ok((await P.locator(`${R} .room-n`).innerText()).trim() === '2 of 2', 'its heading still says "2 of 2"');
-  await P.screenshot({ path: `${OUT}/p34-folded.png`, fullPage: true });
-  // Opened again by hand: stays open (no snapping shut).
-  await P.click(`${R} .room-h`); await P.waitForTimeout(1600);
-  ok(await P.locator(`${R} .line`).count() === 2, 'tap the heading: open again, and it stays open');
-  // Undo one: still open; fold it, then a line back to "to collect" opens it by itself.
-  await P.click(`${line('Kit Kat')} .l-link:has-text("Undo")`); await P.waitForTimeout(300);
-  ok(await P.locator(`${line('Kit Kat')}.done`).count() === 0, 'Undo: Kit Kat back to collect');
-  await P.click(`${line('Kit Kat')} .l-all`); await P.waitForTimeout(1700);
-  ok(await P.locator(`${R} .line`).count() === 0, 'ticked again: folds up again');
-
-  // Fill the stand: its own step now (not on the collection list).
-  ok(await P.locator('.fill-sides').count() === 0 && await P.locator('.dock .btn.primary:has-text("Fill the stand")').count() === 1, 'Collect: "Fill the stand" is the next step');
+  // Undo works while there's still something to collect.
+  await P.click(`${line('Snickers')} .l-link:has-text("Undo")`); await P.waitForTimeout(300);
+  ok(await P.locator(`${line('Snickers')}.done`).count() === 0, 'Undo: Snickers back to collect');
+  await P.click(`${line('Snickers')} .l-all`); await P.waitForTimeout(300);
+  await P.screenshot({ path: `${OUT}/p34-collect.png`, fullPage: true });
+  // The last one ticked: the stand moves on to "Fill the stand" by itself (Candy Bar storerooms don't fold up).
+  await P.click(`${line('Kit Kat')} .l-all`);
+  ok(await P.locator('.rooms').waitFor({ state: 'detached', timeout: 5000 }).then(() => true, () => false), 'last one ticked: moves on from the collection list by itself');
+  ok(await P.locator('.dock .btn.primary:has-text("Review and finish")').count() === 1, 'now on Fill the stand (next: Review and finish)');
+  // Back to Collect: everything still there, open, and it doesn't jump away again.
+  await P.click('.stage:has-text("Collect")'); await P.waitForSelector('.rooms'); await P.waitForTimeout(1600);
+  ok(await P.locator(`${R} .line`).count() === 2 && await P.locator(`${R} .line.done`).count() === 2, 'back on Collect: both ticked, storeroom open');
+  ok((await P.locator(`${R} .room-n`).innerText()).trim() === '2 of 2', 'its heading says "2 of 2"');
+  await P.click(`${R} .room-h`); await P.waitForTimeout(300);
+  ok(await P.locator(`${R} .line`).count() === 0, 'tap the heading: folds it by hand');
+  ok(await P.locator('.dock .btn.primary:has-text("Fill the stand")').count() === 1, 'Collect: "Fill the stand" is the next step');
   ok(await P.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'phone: no sideways scrolling');
   ok(!errs.length, 'no page errors ' + errs.join(' | '));
   await b.close(); await sql.end();

@@ -116,7 +116,7 @@ const waitSynced = (p) => p.waitForSelector('.pill.ok:has-text("All changes sync
   await A.fill(`.line[data-line="Tomatoes"] .fewer .qty-input`, String(Number(await A.textContent(`.line[data-line="Tomatoes"] .l-amt b`)) - 1));
   ok(await hasText(A, '.line[data-line="Tomatoes"] .short-txt', 'Short 1'), 'scenario 7: collected fewer than requested, shortfall shown');
   await A.click('.line:has-text("Tomatoes") .fw-ok'); // Confirm: "not enough in storeroom" by default
-  ok(await hasText(A, '.line[data-line="Tomatoes"] .l-why', 'Running low'), 'confirmed without choosing a reason: recorded as running low');
+  ok(await hasText(A, '.line[data-line="Tomatoes"] .l-why', 'Low stock'), 'confirmed without choosing a reason: recorded as low stock');
   for (const l of await A.$$('.line.todo button.l-all')) await l.click().catch(() => {});
   await A.waitForTimeout(500);
   while (await A.$('.line.todo button.l-all')) { await A.click('.line.todo button.l-all >> nth=0'); await A.waitForTimeout(150); }
@@ -135,11 +135,11 @@ const waitSynced = (p) => p.waitForSelector('.pill.ok:has-text("All changes sync
   const shorts = await sql`select product_name, shortfall_qty, reason from shortages`;
   ok(shorts.length === 1 && shorts[0].productName === 'Tomatoes' && Number(shorts[0].shortfallQty) === 1 && shorts[0].reason === 'insufficient',
     'scenario 8: confirmed shortage recorded for supervisors: ' + JSON.stringify(shorts));
-  ok(await A.isVisible('.sr-row.k-low:has-text("Tomatoes")') && await A.isVisible('.sr-row.k-low:has-text("Running low")'), 'finished screen lists Tomatoes as Running low');
+  ok(await A.isVisible('.sr-row.k-low:has-text("Tomatoes")') && await A.isVisible('.sr-row.k-low:has-text("Low stock")'), 'finished screen lists Tomatoes as Low stock');
   ok(!(await A.isVisible('text=Copy for managers')), 'no copy section on the finished screen');
   const emails = await (async () => { for (let k = 0; k < 40; k++) { const r = await sql`select status, recipient, subject, body_text from email_outbox`; if (r.length && r[0].status === 'sent') return r; await new Promise((res) => setTimeout(res, 300)); } return sql`select status, recipient, subject, body_text from email_outbox`; })();
   ok(emails.length === 1 && emails[0].status === 'sent' && emails[0].recipient === 'managers@example.com', 'manager email sent automatically, once: ' + (emails[0] && emails[0].subject));
-  ok(emails[0].bodyText.includes('RUNNING LOW (1)') && emails[0].bodyText.includes('Tomatoes'), 'email lists Tomatoes under RUNNING LOW');
+  ok(/(RUNNING LOW|LOW STOCK[^\n]*) \(1\)/.test(emails[0].bodyText) && emails[0].bodyText.includes('Tomatoes'), 'email lists Tomatoes under LOW STOCK');
   await A.screenshot({ path: out + 'p2-summary.png', fullPage: true });
 
   // ---------- Quick restock in Candy Bar (scenario 9) ----------

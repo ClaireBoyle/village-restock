@@ -8,7 +8,14 @@ const OUT = process.env.E2E_OUT || 'tests/e2e/out';
 const sql = postgres(process.env.E2E_DATABASE_URL || 'postgres://vr:vr@localhost:5432/village_restock', { onnotice: () => {}, transform: postgres.camel });
 const ok = (c, m) => { if (!c) throw new Error('FAIL: ' + m); console.log('PASS:', m); };
 // Collect → (the stand: Fill the stand →) Review: the dock's main button until the Finish screen shows.
-const toFinishScreen = async (P) => { for (let i = 0; i < 3 && !(await P.locator('.finish-title').count()); i++) { await P.click('.dock .dock-acts .btn.primary'); await P.waitForTimeout(400); } };
+const toFinishScreen = async (P) => {
+  for (let i = 0; i < 4; i++) {
+    // The stand moves on by itself once everything is collected: give it a moment first.
+    if (await P.locator('.finish-title').waitFor({ timeout: 900 }).then(() => true, () => false)) return;
+    const next = P.locator('.dock .btn.primary').first();
+    if (await next.count()) await next.click({ timeout: 3000 }).catch(() => {});
+  }
+};
 const sees = (P, sel, t, ms = 6000) => P.locator(sel).filter({ hasText: t }).first().waitFor({ timeout: ms }).then(() => true, () => false);
 const gone = (P, sel, ms = 6000) => P.locator(sel).first().waitFor({ state: 'detached', timeout: ms }).then(() => true, () => false);
 const waitDb = async (q, check, ms = 20000) => { const end = Date.now() + ms; for (;;) { const r = await q(); if (check(r)) return r; if (Date.now() > end) return r; await new Promise((res) => setTimeout(res, 300)); } };
@@ -37,7 +44,7 @@ const fewer = async (P, n, total, got) => {
   await P.click('.dcard2:has-text("Candy Bar")'); await P.waitForSelector('.acard');
   await P.click(`${card('Confection stand')} button:has-text("Start")`); await P.waitForSelector('article.prow');
   await add(P, 'Maltesers', 4); await add(P, 'Kit Kat', 3); await add(P, 'Twix', 2);
-  await P.click('.dock .dock-acts button:has-text("Collect")'); await P.waitForSelector('.line');
+  await P.click('.dock button.primary:text-matches("Collect|collection list", "i")'); await P.waitForSelector('.line');
   ok(JSON.stringify(await P.$$eval('.room-h h3', (e) => e.map((x) => x.textContent))) === JSON.stringify(['Dry storage'])
     && await sees(P, '.room-note', 'Use stock from the open-box shelf first. Only open a new box if you still need more.'), 'confection collected from Dry storage, with the open-box reminder once');
   // An accidental tap on Got fewer: Cancel, nothing saved, same row.
@@ -67,6 +74,9 @@ const fewer = async (P, n, total, got) => {
   const db1 = await waitDb(() => sql`select none_on_display from session_items where product_name = 'Maltesers'`, (r) => r[0]?.noneOnDisplay === true);
   ok(db1[0]?.noneOnDisplay === true, 'saved on the server');
   await P.click(`${line('Twix')} button.l-all`);
+  // Everything collected: the stand moves on by itself. Back to Collect to change things.
+  await P.waitForTimeout(600);
+  if (!(await P.locator('.rooms').count())) { await P.click('.stage:has-text("Collect")'); await P.waitForSelector('.rooms'); }
   await P.screenshot({ path: `${OUT}/p14-out.png`, fullPage: true });
 
   // Changing the amount clears it (only means something at zero)
@@ -97,7 +107,7 @@ const fewer = async (P, n, total, got) => {
   await P.click(`${card('FOH drinks fridge')} button:has-text("Start")`); await P.waitForSelector('article.prow');
   const first = await P.locator('article.prow h3').first().textContent();
   await add(P, first, 2);
-  await P.click('.dock .dock-acts button:has-text("Collect")'); await P.waitForSelector('.line');
+  await P.click('.dock button.primary:text-matches("Collect|collection list", "i")'); await P.waitForSelector('.line');
   await P.click(`${line(first)} button.l-all`);
   await toFinishScreen(P); await P.waitForSelector('.finish-title');
   await P.click('.dock button.good'); await P.waitForSelector('.finish-hero');

@@ -35,6 +35,7 @@ const lane = '.lane:has-text("Bar"):not(:has-text("Candy")):not(:has-text("Kitch
   await P.goto(B + '/'); await P.waitForSelector(lane);
   ok((await text(P, lane)).includes('In progress') && (await text(P, lane)).includes('Mia'), 'home: one item entered → "In progress · Mia": ' + await text(P, lane));
   await P.click('.dcard2:has-text("Bar") >> nth=0'); await P.waitForSelector('.type-full');
+  await P.waitForSelector('.type-full .badge:has-text("In progress since")', { timeout: 8000 }).catch(() => {});
   ok(await P.locator('.type-full .badge:has-text("In progress since")').count() === 1 && /^Resume (full|closing) restock/.test(await text(P, '.type-full button.btn.primary')), 'department page: "In progress since …", "Resume full restock"');
   ok(!errs.length, 'no page errors ' + errs.join(' | '));
   await b.close(); await sql.end();

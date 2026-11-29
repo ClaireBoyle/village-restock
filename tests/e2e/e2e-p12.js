@@ -116,7 +116,7 @@ const contrast = (P, sel) => P.$eval(sel, (el) => {
   const h = await reasonOf('Heineken', (x) => !!x.shortfallReason);
   ok(h.shortfallReason === 'time' && Number(h.collectedQty) === 0, '8. Interrupted / ran out of time recorded (0 collected)');
   // 9. Change an existing result: amount and reason. (A storeroom folds up once everything in it is done: open it.)
-  const unfold = async () => { await P.waitForTimeout(1300); for (const h of await P.locator('.room-h[aria-expanded="false"]').all()) await h.click(); };
+  const unfold = async () => { await P.waitForTimeout(1300); for (let i = 0; i < 12 && await P.locator('.room-h[aria-expanded="false"]').count(); i++) { await P.locator('.room-h[aria-expanded="false"]').first().click(); await P.waitForTimeout(150); } };
   await unfold();
   await P.click(`${line('Kirin Ichiban')} .linkbtn:has-text("Change")`); await P.click(`${line('Kirin Ichiban')} button[aria-label="One less"]`);
   await P.click(`${line('Kirin Ichiban')} .fw-more`); await P.click(`${line('Kirin Ichiban')} .flag`); await P.click(`${line('Kirin Ichiban')} .fw-ok`);

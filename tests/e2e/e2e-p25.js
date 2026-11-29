@@ -83,11 +83,16 @@ const toCollect = async (P) => {
   await P.click(`${line('Snickers')} .l-few`); await P.fill(`${line('Snickers')} .qty-input`, '4');
   ok(await sees(P, `${line('Snickers')} .fw-sides`, 'Split between sides'), 'fewer: "Split between sides"');
   const n = async (s) => (await P.locator(`${line('Snickers')} .fw-side:has(b:text-is("${s}")) .fw-n`).innerText()).trim();
-  ok(await n('Side A') === '3' && await n('Side B') === '1', 'default: Side A 3, Side B 1');
+  ok(await n('Side A') === '2' && await n('Side B') === '2', 'default: in proportion to what each side asked for (3 and 2 → 2 and 2)');
+  await P.click(`${line('Snickers')} button[aria-label="One more for Side A"]`);
+  ok(await n('Side A') === '3' && await n('Side B') === '1', 'moved one: Side A 3, Side B 1');
   await P.click(`${line('Snickers')} button[aria-label="One more for Side B"]`);
-  ok(await n('Side A') === '2' && await n('Side B') === '2', 'moved one: Side A 2, Side B 2');
+  ok(await n('Side A') === '2' && await n('Side B') === '2', 'and back: Side A 2, Side B 2');
   await P.screenshot({ path: `${OUT}/p25-fewer.png` });
   await P.click(`${line('Snickers')} .fw-ok`); await P.waitForTimeout(400);
+  // That was the last one: the stand moves on to Fill by itself. Back to Collect to look at it.
+  ok(await P.locator('.rooms').waitFor({ state: 'detached', timeout: 4000 }).then(() => true, () => false), 'last one resolved: moves on to Fill the stand by itself');
+  await P.click('.stage:has-text("Collect")'); await P.waitForSelector(line('Snickers'));
   ok((await txt(P, `${line('Snickers')} .l-why`)).startsWith('4 collected of 5 requested'), '"4 collected of 5 requested"');
   ok((await txt(P, `${line('Snickers')} .l-split-sides`)) === 'Side A requested 3 · gets 2 Side B requested 2 · gets 2', 'both: requested 3 / 2, gets 2 / 2');
   const got = await waitDb(() => sql`select c.name, i.collected_qty::float as q from session_items i join product_placements x on x.id = i.placement_id join check_areas c on c.id = x.check_area_id

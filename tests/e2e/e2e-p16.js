@@ -8,7 +8,14 @@ const OUT = process.env.E2E_OUT || 'tests/e2e/out';
 const sql = postgres(process.env.E2E_DATABASE_URL || 'postgres://vr:vr@localhost:5432/village_restock', { onnotice: () => {}, transform: postgres.camel });
 const ok = (c, m) => { if (!c) throw new Error('FAIL: ' + m); console.log('PASS:', m); };
 // Collect → (the stand: Fill the stand →) Review: the dock's main button until the Finish screen shows.
-const toFinishScreen = async (P) => { for (let i = 0; i < 3 && !(await P.locator('.finish-title').count()); i++) { await P.click('.dock .dock-acts .btn.primary'); await P.waitForTimeout(400); } };
+const toFinishScreen = async (P) => {
+  for (let i = 0; i < 4; i++) {
+    // The stand moves on by itself once everything is collected: give it a moment first.
+    if (await P.locator('.finish-title').waitFor({ timeout: 900 }).then(() => true, () => false)) return;
+    const next = P.locator('.dock .btn.primary').first();
+    if (await next.count()) await next.click({ timeout: 3000 }).catch(() => {});
+  }
+};
 const sees = (P, sel, t, ms = 8000) => P.locator(sel).filter({ hasText: t }).first().waitFor({ timeout: ms }).then(() => true, () => false);
 const waitDb = async (q, check, ms = 20000) => { const end = Date.now() + ms; for (;;) { const r = await q(); if (check(r)) return r; if (Date.now() > end) return r; await new Promise((res) => setTimeout(res, 300)); } };
 const row = (n) => `article.prow:has(h3:text-is("${n}"))`;
@@ -35,7 +42,7 @@ const fewer = async (P, n, total, got) => {
   await P.click('.dcard2:has-text("Candy Bar")'); await P.waitForSelector('.acard');
   await P.click(`${card('Confection stand')} button:has-text("Start")`); await P.waitForSelector('article.prow');
   await P.click(`${row('Kit Kat')} button.padd`);
-  await P.click('.dock .dock-acts button:has-text("Collect")'); await P.waitForSelector('.line');
+  await P.click('.dock button.primary:text-matches("Collect|collection list", "i")'); await P.waitForSelector('.line');
   await P.click(`${line('Kit Kat')} button.l-all`);
   await toFinishScreen(P); await P.waitForSelector('.finish-title');
   ok(await P.locator('.sreport').count() === 0 && await P.inputValue('#completed-by') === 'Mia', 'no shortages: "Completed by" still shown, prefilled with "Mia"');
@@ -56,7 +63,7 @@ const fewer = async (P, n, total, got) => {
   await P.click(`${card('FOH drinks fridge')} button:has-text("Start")`); await P.waitForSelector('article.prow');
   const drinks = await P.locator('article.prow h3').allInnerTexts();
   for (const n of drinks.slice(0, 2)) { await P.click(`${row(n)} button.padd`); await P.click(`${row(n)} button[aria-label="One more ${n}"]`); }
-  await P.click('.dock .dock-acts button:has-text("Collect")'); await P.waitForSelector('.line');
+  await P.click('.dock button.primary:text-matches("Collect|collection list", "i")'); await P.waitForSelector('.line');
   for (const n of drinks.slice(0, 2)) await fewer(P, n, 2, 1);
   await toFinishScreen(P); await P.waitForSelector('.finish-title');
   ok(await P.inputValue('#completed-by') === 'Mia', 'next run: the field starts fresh with the run\'s name ("Mia", not "Mia R")');

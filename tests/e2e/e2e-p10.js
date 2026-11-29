@@ -97,12 +97,13 @@ const syncNow = (p) => p.evaluate(() => window.dispatchEvent(new Event('online')
   // ---------- 2. Finished area restock with a shortage (Candy Bar) ----------
   await S.p.goto(`${B}/d/${candy.id}`); await S.p.click(`${card('Confection stand')} button:has-text("Start")`); await S.p.waitForSelector('article.prow');
   await S.p.click(`${row('Maltesers')} button.padd`); await S.p.click(`${row('Kit Kat')} button.padd`); await S.p.click(`${row('Kit Kat')} button[aria-label="One more Kit Kat"]`);
-  await S.p.click('.dock .dock-acts button:has-text("Collect")'); await S.p.waitForSelector('.line');
+  await S.p.click('.dock button.primary:text-matches("Collect|collection list", "i")'); await S.p.waitForSelector('.line');
   await S.p.click('.line[data-line="Maltesers"] .l-all');
   await S.p.click('.line[data-line="Kit Kat"] .l-few'); await S.p.fill(`.line[data-line="Kit Kat"] .fewer .qty-input`, String(Number(await S.p.textContent(`.line[data-line="Kit Kat"] .l-amt b`)) - 1)); await S.p.click('.line[data-line="Kit Kat"] .fw-ok');
-  // The stand: Collect → Fill the stand → Review and finish.
-  await S.p.click('.dock .dock-acts button:text-matches("Fill the stand|Review|All done")'); await S.p.waitForTimeout(300);
-  if (!(await S.p.locator('.dock button.good:has-text("Finish")').count())) await S.p.click('.dock .btn.primary:text-matches("Review|All done")');
+    // Everything resolved: the stand moves on by itself (Fill the stand, if it has sides, then Review).
+  for (let i = 0; i < 3 && !(await S.p.locator('.dock button.good:has-text("Finish")').waitFor({ timeout: 1500 }).then(() => true, () => false)); i++) {
+    await S.p.locator('.dock .btn.primary').first().click({ timeout: 3000 }).catch(() => {});
+  }
   await S.p.click('.dock button.good:has-text("Finish")'); await S.p.waitForSelector('.finish-hero');
   await waitDb(() => sql`select count(*)::int as n from shortages`, (r) => r[0].n === 1);
   await S.p.click('.dock button:has-text("Back to Candy Bar")'); await S.p.waitForSelector('.acard');

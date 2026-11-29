@@ -104,7 +104,7 @@ const hasText = (p, sel, t, timeout = 10000) => p.locator(sel).filter({ hasText:
   ok(await hasText(S, '.row', 'Candy Bar'), 'restocks list shows the unfinished Candy Bar restock');
   await S.click('.row:has-text("Gold Class Kitchen") >> text=Details'); await S.waitForSelector('.rtable');
   ok(await hasText(S, '.rtable', 'Not enough in storeroom'), 'restock detail lists the shortage reason');
-  ok((await S.inputValue('#restock-summary')).includes('RUNNING LOW (1)'), 'restock detail has the copyable summary');
+  ok(/(RUNNING LOW|LOW STOCK[^\n]*) \(1\)/.test(await S.inputValue('#restock-summary')), 'restock detail has the copyable summary');
   await S.screenshot({ path: out + 'p3-detail.png', fullPage: true });
 
   await S.click('.admin-nav >> text=Shortages'); await S.waitForSelector('text=Open (1)');

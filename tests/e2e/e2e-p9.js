@@ -7,7 +7,14 @@ const OUT = process.env.E2E_OUT || 'tests/e2e/out';
 const sql = postgres(process.env.E2E_DATABASE_URL || 'postgres://vr:vr@localhost:5432/village_restock', { onnotice: () => {}, transform: postgres.camel });
 const ok = (c, m) => { if (!c) throw new Error('FAIL: ' + m); console.log('PASS:', m); };
 // Collect → (the stand: Fill the stand →) Review: the dock's main button until the Finish screen shows.
-const toFinishScreen = async (P) => { for (let i = 0; i < 3 && !(await P.locator('.finish-title').count()); i++) { await P.click('.dock .dock-acts .btn.primary'); await P.waitForTimeout(400); } };
+const toFinishScreen = async (P) => {
+  for (let i = 0; i < 4; i++) {
+    // The stand moves on by itself once everything is collected: give it a moment first.
+    if (await P.locator('.finish-title').waitFor({ timeout: 900 }).then(() => true, () => false)) return;
+    const next = P.locator('.dock .btn.primary').first();
+    if (await next.count()) await next.click({ timeout: 3000 }).catch(() => {});
+  }
+};
 // Staff-entered products start as "+ Add": tap it first, then type the amount.
 const fillQty = async (pg, rowSel, v) => { if (await pg.$(`${rowSel} button.padd`)) { await pg.click(`${rowSel} button.padd`); await pg.waitForSelector(`${rowSel} .qty-input`); } await pg.fill(`${rowSel} .qty-input`, v); };
 const has = (p, sel, t, ms = 8000) => p.locator(sel).filter({ hasText: t }).first().waitFor({ timeout: ms }).then(() => true, () => false);
@@ -68,14 +75,16 @@ const card = (n) => `.acard:has(h2:text-is("${n}"))`;
   ok(await P.locator('.line').count() === 2, 'collection list has only the confection stand products');
   ok(await has(P, '.room-h', 'Candy Bar BOH') && await P.locator('.room-note').count() === 1 && await has(P, '.room-note', 'Use opened boxes in Candy Bar BOH first'), 'opened-boxes reminder shown once, under Candy Bar BOH');
   ok(!(await P.textContent('.rooms')).includes('For Confection stand'), 'no "For Confection stand" repeated on each line');
-  await P.click('.line[data-line="Kit Kat"] .l-few'); await P.fill(`.line[data-line="Kit Kat"] .fewer .qty-input`, String(Number(await P.textContent(`.line[data-line="Kit Kat"] .l-amt b`)) - 1));
-  await P.click('.line[data-line="Kit Kat"] .fw-ok');
   await P.click('.line[data-line="Maltesers"] .l-all');
   ok(await has(P, '.line.done', 'Maltesers'), 'collected line has a done state');
   await P.click('.line[data-line="Maltesers"] .linkbtn:has-text("Undo")');
   ok(await P.locator('.line.done[data-line="Maltesers"]').waitFor({ state: 'detached', timeout: 5000 }).then(() => true, () => false), 'undo works');
   await P.click('.line[data-line="Maltesers"] .l-all'); await P.waitForSelector('.line.done[data-line="Maltesers"]'); await P.waitForTimeout(500);
   await P.screenshot({ path: `${OUT}/p9-collect.png` });
+  // The last one (Kit Kat, got fewer): the stand moves on by itself.
+  await P.click('.line[data-line="Kit Kat"] .l-few'); await P.fill(`.line[data-line="Kit Kat"] .fewer .qty-input`, String(Number(await P.textContent(`.line[data-line="Kit Kat"] .l-amt b`)) - 1));
+  await P.click('.line[data-line="Kit Kat"] .fw-ok');
+  ok(await P.locator('.rooms').waitFor({ state: 'detached', timeout: 5000 }).then(() => true, () => false), 'everything collected: moves on from the collection list by itself');
   await toFinishScreen(P);
   ok(await has(P, '.finish-title', 'Finish Confection stand'), 'finish screen names the area');
   await P.waitForSelector('.dock button:has-text("Finish"):not([disabled])');
@@ -95,8 +104,8 @@ const card = (n) => `.acard:has(h2:text-is("${n}"))`;
   // ---- FOH drinks fridge, later, nothing needed: finish straight away ----
   await P.click(`${card('FOH drinks fridge')} button:has-text("Start")`); await P.waitForSelector('article.prow');
   ok(await P.locator('article.prow:has-text("Maltesers")').count() === 0, 'drinks fridge shows only drinks');
-  ok(await has(P, '.dock', 'Nothing added to the collection list'), 'nothing entered: no collection needed');
-  await P.click('.dock .dock-acts button.primary'); await P.waitForSelector('.finish-title');
+  ok(await has(P, '.dock', 'Nothing needed? Finish check'), 'nothing entered: "Nothing needed? Finish check"');
+  await P.click('.dock button.primary'); await P.waitForSelector('.finish-title');
   await P.click('.dock button.good:has-text("Finish")'); await P.waitForSelector('.finish-hero');
   ok(await has(P, '.finish-hero', 'FOH drinks fridge restocked'), 'an area with nothing needed finishes without an empty collection step');
   await P.click('.dock button:has-text("Back to Candy Bar")'); await P.waitForSelector('.acard');

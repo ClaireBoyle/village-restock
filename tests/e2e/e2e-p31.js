@@ -53,9 +53,11 @@ const label = (d) => new Date(`${d}T12:00:00`).toLocaleDateString('en-AU', { wee
   await P.click('.dcard2:has-text("Candy Bar")'); await P.waitForSelector('.acard');
   await P.click(`${card('Confection stand')} button:has-text("Start")`); await P.waitForSelector('article.prow');
   await add(P, 'Maltesers', 4); await add(P, 'Kit Kat', 3); await add(P, 'Twix', 2);
-  await P.click('.dock .dock-acts button:has-text("Collect")'); await P.waitForSelector('.line');
+  await P.click('.dock button.primary:text-matches("Collect|collection list", "i")'); await P.waitForSelector('.line');
   await fewer(P, 'Maltesers', 0); await fewer(P, 'Kit Kat', 1); await fewer(P, 'Twix', 0);
-  await P.click('.dock .dock-acts .btn.primary'); await P.waitForSelector('.sreport');
+  // Everything resolved: the stand moves on to Review by itself.
+  if (!(await P.locator('.sreport').waitFor({ timeout: 3000 }).then(() => true, () => false))) await P.click('.dock .btn.primary');
+  await P.waitForSelector('.sreport');
   await P.waitForSelector('.sr-row.on-board', { timeout: 8000 }).catch(() => {});
 
   ok((await text(P, `.sr-row[data-outcome="Maltesers"] .sr-board`)) === `Already on the board · short since ${label(day(2))}`, `Maltesers: "Already on the board · short since ${label(day(2))}"`);
