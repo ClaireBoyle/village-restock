@@ -993,3 +993,5 @@ html.just-looking .side-switch { top: 108px; }
 .jl-note svg { width: 18px; height: 18px; flex: none; }
 .jl-toggle svg { width: 18px; height: 18px; }
 .jl-toggle.on { background: var(--warn-bg); color: var(--warn); border-color: var(--warn-line); }
+.jl-icon { flex: none; }
+.jl-icon svg { width: 20px; height: 20px; }

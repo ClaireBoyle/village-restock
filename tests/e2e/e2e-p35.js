@@ -61,7 +61,8 @@ const toFinish = async (P) => { await P.click('.dock .dock-acts .btn.primary'); 
   await P.click(`${line('Grey Goose')} .fw-ok`); await gone(P, `${line('Grey Goose')} .fewer`);
   await toFinish(P);
   await P.waitForSelector('.lastnight', { timeout: 8000 });
-  ok((await text(P, '.ln-h')).startsWith('Short last night') && (await text(P, '.ln-h')).includes(`${label(day(1))} · 4 items`), `"Short last night · ${label(day(1))} · 4 items": ` + await text(P, '.ln-h'));
+  // "Short last night" when it was the trading day before tonight's, else "Short at the last restock" (depends on the time zone the test runs in).
+  ok(/^Short (last night|at the last restock)/.test(await text(P, '.ln-h')) && (await text(P, '.ln-h')).includes(`${label(day(1))} · 4 items`), `"Short last night · ${label(day(1))} · 4 items": ` + await text(P, '.ln-h'));
   ok(await P.locator('.ln-list').count() === 0 && await P.locator('.ln-h[aria-expanded="false"]').count() === 1, 'folded until opened');
   await P.click('.ln-h');
   const rows = await P.$$eval('.ln-row', (e) => e.map((x) => [x.dataset.last, x.querySelector('small').textContent.replace(/\s+/g, ' ').trim()]));

@@ -77,7 +77,14 @@ export function JustLooking() {
 export function JustLookingToggle({ compact = false }: { compact?: boolean }) {
   const on = useJustLooking();
   return (
-    <button type="button" className={`btn small jl-toggle ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => setJustLooking(!on)}>
-      <Icon name={on ? 'lock' : 'eye'} />{on ? 'Just looking: on' : compact ? 'Just looking' : 'Just looking (view only)'}</button>
+    compact ? (
+      // In a restock's top bar: just the eye, so the bar stays uncluttered.
+      <button type="button" className={`iconbtn jl-toggle jl-icon ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => setJustLooking(!on)}
+        aria-label={on ? 'Just looking is on: turn off' : 'Just looking (view only)'} title={on ? 'Just looking is on' : 'Just looking (view only)'}>
+        <Icon name="eye" /></button>
+    ) : (
+      <button type="button" className={`btn small jl-toggle ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => setJustLooking(!on)}>
+        <Icon name={on ? 'lock' : 'eye'} />{on ? 'Just looking: on' : 'Just looking (view only)'}</button>
+    )
   );
 }
