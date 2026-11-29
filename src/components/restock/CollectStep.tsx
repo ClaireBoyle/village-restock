@@ -37,9 +37,9 @@ export function CollectStep({ ctx }: { ctx: RestockCtx }) {
     lastCheck.current = { sessionId: session.id, allCollected };
     if (view.department.name === 'Candy Bar' && session.kind === 'area' &&
         previous.sessionId === session.id && !previous.allCollected && allCollected) {
-      ctx.go('finish');
+      ctx.go(fillNext ? 'fill' : 'finish');
     }
-  }, [allCollected, ctx, session.id, session.kind, view.department.name]);
+  }, [allCollected, ctx, fillNext, session.id, session.kind, view.department.name]);
 
   const shorts = lines.filter((l) => lineState(l, items) === 'short' && lineInfo(l, items).reason === 'insufficient').length;
   // Only missing target counts: a blank "staff enter" product just didn't need anything.
@@ -228,10 +228,17 @@ export function Line({ line, items, write, oneArea, tickOnly = false, displayRul
     // Focused with the amount selected, so typing a number replaces the 0.
     window.setTimeout(() => { const el = document.getElementById(inputId) as HTMLInputElement | null; el?.focus(); el?.select(); }, 30);
   };
-  /** The default split of n units: each side in turn gets what it asked for, until they run out. */
+  // Suggest a split in proportion to each side's request, rounded to whole packs.
   const defaultAlloc = (n: number) => {
     let left = n;
-    return Object.fromEntries(line.parts.map((p) => { const s = round2(Math.min(left, p.need)); left = round2(left - s); return [p.placementId, s]; }));
+    let needLeft = line.total;
+    return Object.fromEntries(line.parts.map((part) => {
+      const share = needLeft > 0 ? Math.round(left * part.need / needLeft / step) * step : 0;
+      const qty = Math.min(left, part.need, Math.max(share, left - (needLeft - part.need)));
+      left = round2(left - qty);
+      needLeft = round2(needLeft - part.need);
+      return [part.placementId, qty];
+    }));
   };
   /** Back to the same row (focus and scroll stay there). */
   const close = () => {
@@ -360,9 +367,9 @@ export function Line({ line, items, write, oneArea, tickOnly = false, displayRul
             {dShort !== null && dShort > 0 ? <span className="short-txt"><Icon name="warn" />Short {formatQty(dShort, line.unitSingular, line.unitPlural)}</span>
               : dShort === 0 ? <span className="fw-all"><Icon name="check" />That&rsquo;s all of it</span> : null}
           </div>
-          {split2 ? (
+          {split2 && num! > 0 ? (
             <div className="fw-sides" role="group" aria-label="Where they go">
-              <p className="fw-q">Where do the {round2(num!)} go?</p>
+              <p className="fw-q">Split between sides</p>
               {line.parts.map((p, i) => {
                 const other = line.parts[i === 0 ? 1 : 0]?.placementId;
                 return (
