@@ -21,7 +21,7 @@ function focusNext(from: HTMLInputElement) {
  * its restock method. Blank = not checked yet; 0 = checked, nothing needed.
  * Typing is kept as text until it's a valid number, so a half-typed "2." is never lost.
  */
-export function ProductRow({ p, item, onChange, showArea, onRemove, note, suggestedQty, noneLeft = false, by5 = false, drawerShort = false }: {
+export function ProductRow({ p, item, onChange, showArea, onRemove, note, suggestedQty, noneLeft = false, by5 = false, drawerShort = false, extra }: {
   p: PlacementView; item: ItemState; onChange: (fields: Partial<ItemState>, resolve?: boolean) => void;
   showArea?: boolean; onRemove?: () => void;
   /** Refill FOH: the amount suggested from what was grabbed for front of house (staff can change or remove it). */
@@ -34,6 +34,8 @@ export function ProductRow({ p, item, onChange, showArea, onRemove, note, sugges
   by5?: boolean;
   /** Kitchen: this product's working drawer was left short ("Need stock"), so its amount is entered here. */
   drawerShort?: boolean;
+  /** Another control beside Add (e.g. Zucchini Wedges' "Needs portioning"). */
+  extra?: React.ReactNode;
 }) {
   const photos = useProductPhotos();
   const st = cardState(p, item);
@@ -206,7 +208,7 @@ export function ProductRow({ p, item, onChange, showArea, onRemove, note, sugges
         {note ? <button type="button" className={`pnote ${noteOpen ? 'open' : ''}`} onClick={() => setNoteOpen(!noteOpen)} aria-expanded={noteOpen}><Icon name="info" /><span>{note}</span></button> : null}
         {onRemove ? <button type="button" className="linkbtn premove" onClick={onRemove}>Remove from list</button> : null}
       </div>
-      <div className="pc">{controls}</div>
+      <div className={`pc ${extra ? 'pc-extra' : ''}`}>{controls}{extra}</div>
       {err ? <p className="err pwide" role="alert">{err}</p> : null}
       {clash ? <div className="pwide">{clash}</div> : null}
     </article>

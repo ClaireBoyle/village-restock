@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Icon } from '@/components/Icon';
 import {
@@ -314,7 +314,7 @@ export function CheckStep({ ctx, phase = 'all' }: { ctx: RestockCtx; phase?: 'fo
   const shortRows = drawerShortRows(cur.placements, items);
   const linkedTo = (p: (typeof cur.placements)[number]) => (p.linkedPlacementId ? whole.byId.get(p.linkedPlacementId) : undefined);
   const portionTask = (p: (typeof cur.placements)[number]) => (p.refillSource && p.prepTaskId && session.kind === 'full' ? ctx.prepTasks.find((t) => t.id === p.prepTaskId) : undefined);
-  const stockRow = (p: (typeof cur.placements)[number], showArea = false, compact = false) => portionTask(p) ? (
+  const stockRow = (p: (typeof cur.placements)[number], showArea = false, compact = false, extra?: React.ReactNode) => portionTask(p) ? (
     // Portioning check while refilling: one tick puts its task on tomorrow's morning prep (nothing in the restock).
     <PortionCheckRow key={p.placementId} p={p} taskName={portionTask(p)!.name} photo={photoOf(p)}
       on={handover?.status === 'needed' && handover.items.some((i) => i.taskId === p.prepTaskId)}
@@ -337,7 +337,7 @@ export function CheckStep({ ctx, phase = 'all' }: { ctx: RestockCtx; phase?: 'fo
       onChange={(fields, resolve) => void onItem(p, fields, resolve)} />
   ) : (
     <ProductRow key={p.placementId} p={p} showArea={showArea} item={items.get(p.placementId) ?? EMPTY_ITEM} note={alsoEntered(p) ?? fromCupboard(p) ?? notes.own.get(p.placementId)}
-      suggestedQty={ctx.suggested.get(p.placementId)?.qty} noneLeft={noneLeftOn} by5={standBy5} drawerShort={shortRows.has(p.placementId)}
+      suggestedQty={ctx.suggested.get(p.placementId)?.qty} noneLeft={noneLeftOn} by5={standBy5} drawerShort={shortRows.has(p.placementId)} extra={extra}
       onChange={(fields, resolve) => void onItem(p, fields, resolve)} />
   );
   // A stand checked side by side (the Candy Bar confection stand, its water stand too): counted in fives.
@@ -346,19 +346,19 @@ export function CheckStep({ ctx, phase = 'all' }: { ctx: RestockCtx; phase?: 'fo
   const on = sides.find(x => x.area.id === sideOn[`${session.id}:${cur.area.id}`]) ?? sides[0];
   const nextSide = sides[sides.indexOf(on) + 1];
   const renderRow = (p: (typeof cur.placements)[number], showArea = false) => {
-    const row = stockRow(p, showArea);
     if (session.kind !== 'full' || whole.department.name !== 'Gold Class Kitchen' ||
-        cur.area.name !== 'Freezer 2' || p.productName.toLowerCase() !== 'zucchini wedges' || portionTask(p)) return row;
+        cur.area.name !== 'Freezer 2' || p.productName.toLowerCase() !== 'zucchini wedges' || portionTask(p)) return stockRow(p, showArea);
+    // Zucchini Wedges: + Add (from downstairs) and, beside it, Needs portioning, which puts "Portion zucchini wedges"
+    // on the morning prep list (like Lamb's).
     const name = 'Portion zucchini wedges';
     const task = ctx.prepTasks.find(t => t.name.toLowerCase() === name.toLowerCase()) ??
       { id: null, name, group: 'vegetables' as const };
     const selected = handover?.items.some(i => i.name.toLowerCase() === name.toLowerCase()) ?? false;
-    return <div key={p.placementId}>{row}
-      <button type="button" className="btn small" aria-pressed={selected}
+    return stockRow(p, showArea, false,
+      <button type="button" className={`pnn pc-tick ${selected ? 'on' : ''}`} aria-pressed={selected}
         aria-label="Zucchini wedges: needs portioning" onClick={() => void tickPrep(session, task, !selected, who)}>
-        {selected ? '✓ Portion zucchini wedges' : 'Portion zucchini wedges'}
-      </button>
-    </div>;
+        {selected ? <Icon name="check" /> : null}Needs portioning
+      </button>);
   };
   /**
    * A list with its subheadings. A heading starts a group; groups of 15 or more products can be
@@ -465,7 +465,7 @@ export function CheckStep({ ctx, phase = 'all' }: { ctx: RestockCtx; phase?: 'fo
         </nav>}
 
         <section className="area" aria-labelledby="area-name">
-          <div className={`area-head ${hereEntered.length && session.status === 'open' ? 'has-menu' : ''}`}>
+          <StableHead className={`area-head ${hereEntered.length && session.status === 'open' ? 'has-menu' : ''}`}>
             <div className="ah-t">
               <h2 id="area-name">{cur.area.name}</h2>
               <p className="ah-sub">
@@ -479,7 +479,7 @@ export function CheckStep({ ctx, phase = 'all' }: { ctx: RestockCtx; phase?: 'fo
               {reqLeft > 0 && done > 0 && st !== 'skipped' ? <button className="btn small" onClick={firstUnchecked}><Icon name="down" /><span className="lg">Next to count</span><span className="sm">Next</span></button> : null}
               {st !== 'complete' && st !== 'skipped' && !byArea && !flow ? <button className="btn small" onClick={() => setSkipOpen(true)}><Icon name="skip" />Skip</button> : null}
             </div>
-          </div>
+          </StableHead>
 
           {(() => {
             // Refill tasks ticked elsewhere whose stock is here (e.g. the malt powder container, from this cupboard).
@@ -736,6 +736,31 @@ export function CheckStep({ ctx, phase = 'all' }: { ctx: RestockCtx; phase?: 'fo
 }
 
 /** Tells the screen once an element (e.g. the "Pull for defrost" list) has been scrolled into view. */
+/**
+ * The area's header row. On a phone it only appears once something's entered (with the ⋯ menu); if that happens
+ * while it's above the screen, the page moves by the same amount, so the row just tapped stays where it was
+ * (Chrome does this by itself; iPhones don't).
+ */
+function StableHead({ className, children }: { className: string; children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  // Where the content after the header starts (page coordinates), and whether the header was showing.
+  const last = useRef<{ next: number; shown: boolean } | null>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const next = el.nextElementSibling ?? el.parentElement;
+    const now = { next: (next?.getBoundingClientRect().top ?? 0) + window.scrollY, shown: getComputedStyle(el).display !== 'none' };
+    const before = last.current;
+    last.current = now;
+    if (!before || before.shown === now.shown) return;
+    // Browsers with scroll anchoring (Chrome, Firefox) keep the place themselves; Safari doesn't.
+    if (typeof CSS !== 'undefined' && CSS.supports?.('overflow-anchor', 'auto')) return;
+    const moved = now.next - before.next;
+    if (moved && window.scrollY > 0) { window.scrollBy(0, moved); last.current = { ...now }; }
+  });
+  return <div ref={ref} className={className}>{children}</div>;
+}
+
 function SeenWatch({ targetId, onSeen }: { targetId: string; onSeen: () => void }) {
   useEffect(() => {
     const el = document.getElementById(targetId);

@@ -24,7 +24,8 @@ const box = (P, sel) => P.locator(sel).first().boundingBox();
   await sql`delete from check_areas where department_id = (select id from departments where name = 'Gold Class Kitchen')`;
   await sql`insert into storage_locations (name, sort_order) values ('Walk in freezer(Downstairs)', 3), ('Walk in fridge(Downstairs)', 2) on conflict do nothing`;
   for (const f of ['defrost', 'upstairs-areas', 'defrost-pulls', 'freezers', 'walk-in-and-prep', 'walk-in-shelves', 'refills', 'portion-prep', 'defrost-compact', 'freezer-1-first', 'refills',
-    'no-walk-in-desserts', 'walk-in-shelves', 'refills', 'walk-in-third-shelf', 'walk-in-fresh-produce', 'bottom-sauce-shelf', 'dry-stock', 'defrost-checks', 'portioning-in-drawers', 'defrost-walk-in']) {
+    'no-walk-in-desserts', 'walk-in-shelves', 'refills', 'walk-in-third-shelf', 'walk-in-fresh-produce', 'bottom-sauce-shelf', 'dry-stock', 'defrost-checks', 'portioning-in-drawers', 'defrost-walk-in',
+    'spare-stock-no-notes', 'spare-stock-no-notes']) {
     await sql.file(`db/updates/2026-11-gold-class-kitchen-${f}.sql`);
   }
   // Photos on a Kitchen product and a Candy Bar product: only the Candy Bar one shows.
@@ -40,8 +41,22 @@ const box = (P, sel) => P.locator(sel).first().boundingBox();
   // Freezer 2.
   await P.click('.area-btn:has-text("Freezer 2")'); await P.waitForSelector('.area-btn.cur:has-text("Freezer 2")');
   ok(await P.locator('main .pphoto, main .pthumb').count() === 0, 'Freezer 2: no photos (even where a product has one)');
-  ok(await P.locator(`${DRAWERS} > .psec-hint`).count() === 1 && (await P.innerText(`${DRAWERS} > .psec-hint`)).trim() === 'Refill from upstairs first. Tap ✓ if the drawer is full, or Need stock if it’s still short.',
-    'one instruction under the heading');
+  ok(await P.locator(`${DRAWERS} > .psec-hint`).count() === 0, 'no instruction line under the drawers heading');
+  // No "i" notes under the spare stock of Chicken tenders, Lasagna Croquettes, Beef Dumplings, Fish, Zucchini Wedges.
+  const noted = [];
+  for (const nm of ['Chicken tenders', 'Lasagna Croquettes', 'Beef Dumplings', 'Fish', 'Zucchini Wedges']) if (await P.locator(`${S(nm)} .pnote`).count()) noted.push(nm);
+  ok(!noted.length, 'no "i" notes on those spare stock rows ' + noted.join(', '));
+  // Zucchini Wedges: + Add, and beside it Needs portioning (onto the morning prep list).
+  const zw = `${SPARE} ${row('Zucchini Wedges')}`;
+  const zAdd = await box(P, `${zw} button.padd`), zPor = await box(P, `${zw} button[aria-label="Zucchini wedges: needs portioning"]`);
+  ok(zAdd && zPor && Math.abs((zAdd.y + zAdd.height / 2) - (zPor.y + zPor.height / 2)) < 4 && (await P.innerText(`${zw} button[aria-label="Zucchini wedges: needs portioning"]`)).trim() === 'Needs portioning',
+    'Zucchini Wedges: + Add and Needs portioning side by side, in the row');
+  await P.click(`${zw} button[aria-label="Zucchini wedges: needs portioning"]`);
+  await P.waitForSelector(`${zw} button[aria-label="Zucchini wedges: needs portioning"][aria-pressed="true"]`);
+  const ho = await waitDb(() => sql`select name from prep_handover_items`, (r) => r.some((h) => /portion zucchini wedges/i.test(h.name)));
+  ok(ho.some((h) => /portion zucchini wedges/i.test(h.name)), 'Needs portioning: "Portion zucchini wedges" on the morning prep list');
+  await P.locator(zw).screenshot({ path: `${OUT}/p40-zucchini.png` });
+  await P.click(`${zw} button[aria-label="Zucchini wedges: needs portioning"]`); await P.waitForSelector(`${zw} button[aria-label="Zucchini wedges: needs portioning"][aria-pressed="false"]`);
   const drawers = P.locator(`${DRAWERS} article.rrow`);
   const n = await drawers.count();
   ok(n >= 8 && await P.locator(`${DRAWERS} article.rrow .rr-acts .on`).count() === 0 && (await P.innerText(`${DRAWERS} .psec-h small`)).trim() === `0 of ${n} checked`, `${n} drawers, all unselected: "0 of ${n} checked"`);
@@ -61,11 +76,12 @@ const box = (P, sel) => P.locator(sel).first().boundingBox();
   // Chicken tenders: used what's upstairs, the drawer is still short → Need stock. The screen doesn't move.
   await P.locator(D('Chicken tenders')).scrollIntoViewIfNeeded();
   await P.evaluate(() => window.scrollBy(0, 40)); await P.waitForTimeout(300);
-  const y0 = await P.evaluate(() => window.scrollY);
+  // Where the row sits on the screen (the area's ⋯ row appears above once something's entered: the page keeps its place).
+  const y0 = (await box(P, D('Chicken tenders'))).y;
   await P.click(`${D('Chicken tenders')} .rr-ns`);
   await P.waitForSelector(`${D('Chicken tenders')} .rr-ns.on`); await P.waitForTimeout(600);
-  const y1 = await P.evaluate(() => window.scrollY);
-  ok(Math.abs(y1 - y0) <= 2, `scroll position kept (${y0} → ${y1})`);
+  const y1 = (await box(P, D('Chicken tenders'))).y;
+  ok(Math.abs(y1 - y0) <= 2, `the row stays put on the screen (${Math.round(y0)} → ${Math.round(y1)})`);
   ok((await P.innerText(`${DRAWERS} .psec-h small`)).trim() === `1 of ${n} checked`, 'Need stock counts the drawer as checked');
   const amber = await P.$eval(`${D('Chicken tenders')} .rr-ns`, (x) => getComputedStyle(x).backgroundColor);
   ok(amber !== 'rgba(0, 0, 0, 0)' && await P.locator(`${D('Chicken tenders')} .rr-tick.on`).count() === 0, `Need stock selected (amber: ${amber})`);
@@ -114,6 +130,24 @@ const box = (P, sel) => P.locator(sel).first().boundingBox();
     && await P.locator(`${S('Chicken tenders')} .qty-input`).inputValue() === '2' && (await P.innerText(`${DRAWERS} .psec-h small`)).trim() === `1 of ${n} checked`,
   'resumed: Need stock, Drawer short, the 2 and "1 of N checked" all kept');
   ok(await P.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'phone: no sideways scrolling');
+
+  // Every drawer answered: the section folds a moment later (tap the heading to open it again).
+  for (const nm of await P.$$eval(`${DRAWERS} article.rrow h3`, (e) => e.map((x) => x.textContent))) {
+    if (!(await P.locator(`${D(nm)} .rr-acts .on`).count())) await P.click(`${D(nm)} .rr-tick`);
+  }
+  ok(await P.locator(`${DRAWERS} article.rrow`).count() === n, 'last drawer answered: still open for a moment');
+  await P.waitForTimeout(1600);
+  ok(await P.locator(`${DRAWERS} article.rrow`).count() === 0 && await P.locator(`${DRAWERS} .psec-h[aria-expanded="false"]`).count() === 1
+    && (await P.innerText(`${DRAWERS} .psec-h small`)).trim() === `${n} of ${n} checked`, `then the drawers fold up: "${n} of ${n} checked"`);
+  await P.screenshot({ path: `${OUT}/p40-folded.png` });
+  await P.click(`${DRAWERS} .psec-h`); await P.waitForTimeout(1600);
+  ok(await P.locator(`${DRAWERS} article.rrow`).count() === n, 'tap the heading: open again, and it stays open');
+  // Resumed with every drawer answered: starts folded.
+  await waitDb(() => sql`select count(*)::int as n from session_items where refill_status is not null`, (r) => r[0].n >= n);
+  await P.reload(); await P.waitForSelector('.area-btn');
+  if (!(await P.locator('.area-btn.cur:has-text("Freezer 2")').count())) await P.click('.area-btn:has-text("Freezer 2")');
+  await P.waitForSelector(`${DRAWERS} .psec-h`);
+  ok(await P.locator(`${DRAWERS} .psec-h[aria-expanded="false"]`).count() === 1, 'resumed with every drawer answered: the section starts folded');
 
   // Candy Bar still shows its photos.
   await P.goto(B + '/'); await P.click('.dcard2:has-text("Candy Bar")');

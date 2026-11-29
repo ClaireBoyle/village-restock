@@ -190,8 +190,7 @@ const waitDb = async (q, check, ms = 20000) => { const end = Date.now() + ms; fo
   const refillSec = '.psec:has(.psec-t b:text-is("Refill working drawers and tubs"))';
   const nDrawers = await P.locator(`${refillSec} article.rrow`).count();
   ok(await P.locator(`${refillSec} .rr-acts .on`).count() === 0 && (await P.locator(`${refillSec} .psec-h small`).innerText()) === `0 of ${nDrawers} checked`, `starts unselected: "0 of ${nDrawers} checked"`);
-  ok(await P.locator(`${refillSec} article.rrow .rr-src, ${refillSec} article.rrow .rr-note`).count() === 0 && await P.locator(`${refillSec} > .psec-hint`).count() === 1
-    && await sees(P, `${refillSec} > .psec-hint`, 'Refill from upstairs first. Tap ✓ if the drawer is full, or Need stock if it’s still short.'), 'no subtext on the drawers: the one instruction under the heading');
+  ok(await P.locator(`${refillSec} article.rrow .rr-src, ${refillSec} article.rrow .rr-note`).count() === 0 && await P.locator(`${refillSec} > .psec-hint`).count() === 0, 'no subtext: just each drawer\'s name, ✓ and Need stock');
   await P.click(`${R('Arancini')} .k-stocked`); await P.click(`${R('Nuggets')} .k-stocked`); await P.click(`${R('Chicken tenders')} .k-needs_stock`);
   await P.waitForSelector(`${R('Chicken tenders')} .k-needs_stock.on`); await P.waitForSelector(`${R('Nuggets')} .k-stocked.on`);
   ok(await P.locator(`${R('Arancini')} .k-stocked.on`).count() === 1 && await P.locator(`${R('Chicken tenders')} .k-needs_stock.on`).count() === 1 && await P.locator(`${R('Arancini')} .rr-need`).count() === 0, 'one tap each');
