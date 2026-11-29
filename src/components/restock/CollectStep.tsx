@@ -313,10 +313,7 @@ export function Line({ line, items, write, oneArea, tickOnly = false, displayRul
         ) : <span className="l-amt task" aria-hidden="true"><Icon name="task" /></span>}
         <ProductThumb src={line.photoPath} name={line.productName} credit={line.photoCredit} className="l-photo" />
         <div className="l-nm">
-          {tapFor && st !== 'done' && st !== 'short' && !open ? (
-            <button type="button" className="l-nm-btn" aria-expanded={showFor} onClick={() => setShowFor(!showFor)}
-              aria-label={`${line.productName}: ${showFor ? 'hide' : 'show'} where it's going`}><b>{line.productName}</b><Icon name="info" /></button>
-          ) : <b>{line.productName}</b>}
+          <b>{line.productName}</b>
           {isSideLine(line) && !open ? (
             // A stand filled side by side: the split stays in view (also once collected).
             <span className="l-sides">
@@ -336,6 +333,10 @@ export function Line({ line, items, write, oneArea, tickOnly = false, displayRul
             <span className="l-split">{line.parts.map((p) => <small key={p.placementId}><b>{round2(p.need)}</b> {p.label}</small>)}</span>
           ) : sub && (!tapFor || showFor) ? <small className={tapFor ? 'l-for' : undefined}><span>{sub}</span></small> : null}
         </div>
+        {tapFor && st !== 'done' && st !== 'short' && !open ? (
+          <button type="button" className="l-location-info" aria-expanded={showFor} onClick={() => setShowFor(!showFor)}
+            aria-label={`${line.productName}: ${showFor ? 'hide' : 'show'} where it's going`}><Icon name="info" /></button>
+        ) : null}
         {act}
       </div>
       {st !== 'done' && split && line.grabNote && !sameText(line.grabNote, storeLabel(line.locationName)) ? (
