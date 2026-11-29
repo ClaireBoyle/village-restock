@@ -521,11 +521,12 @@ export function CheckStep({ ctx, phase = 'all' }: { ctx: RestockCtx; phase?: 'fo
           {oneEach ? <p className="one-hint">{backShelves ? 'Select bottles to replace · 1 each' : 'Tap each bottle that needs replacing (1 each). Tap again to undo.'}</p> : null}
           {backShelves && <style>{`
             .prows.shelf-bottles { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
-            @media (min-width: 720px) { .prows.shelf-bottles { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 20px; } }
-            .shelf-bottles .one-chip { display: grid; grid-template-columns: minmax(0, 1fr) 28px auto; grid-template-rows: auto; width: 100%; min-height: 46px; align-items: center; gap: 8px; padding: 5px 6px; margin: 0; border: 0; border-bottom: 1px solid #ffffff20; border-radius: 0; background: transparent; }
-            .shelf-bottles .one-n { grid-column: 1; grid-row: 1; text-align: left; line-height: 1.2; }
-            .shelf-bottles .one-ph { grid-column: 2; grid-row: 1; width: 28px; height: 34px; }
-            .shelf-bottles .one-i { grid-column: 3; grid-row: 1; width: 50px; height: 28px; border: 0; border-radius: 6px; color: #ecd6ad; font-size: .85rem; }
+            @media (min-width: 960px) { .prows.shelf-bottles { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 20px; } }
+            .shelf-bottles .one-chip { display: grid; grid-template-columns: minmax(0, 1fr) auto 64px; width: 100%; min-height: 68px; align-items: center; column-gap: 12px; padding: 10px 8px; margin: 0; border: 0; border-bottom: 1px solid #ffffff29; border-radius: 0; background: transparent; }
+            .shelf-bottles .one-n { grid-column: 1; grid-row: 1; min-width: 0; text-align: left; font-size: 1.1rem; line-height: 1.35; overflow-wrap: anywhere; }
+            .shelf-bottles .one-chip:not(:has(.one-ph)) .one-n { grid-column: 1 / 3; }
+            .shelf-bottles .one-ph { grid-column: 2; grid-row: 1; width: 38px; height: 46px; }
+            .shelf-bottles .one-i { grid-column: 3; grid-row: 1; box-sizing: border-box; width: 64px; min-height: 44px; padding: 0; border: 1px solid #dfc79a66; border-radius: 10px; color: #ecd6ad; font-size: 1rem; }
             .shelf-bottles .one-chip:not(.on) .one-i::after { content: '+ Add'; }
             .shelf-bottles .one-chip.on { background: #dfbd7620; }
             .shelf-bottles .one-chip.on .one-i { background: #e8cf9f; color: #322611; border-color: transparent; }
