@@ -67,7 +67,8 @@ const toFinish = async (P) => { await P.click('.dock .dock-acts .btn.primary'); 
   await P.click('.ln-h');
   const rows = await P.$$eval('.ln-row', (e) => e.map((x) => [x.dataset.last, x.querySelector('small').textContent.replace(/\s+/g, ' ').trim()]));
   ok(JSON.stringify(rows.map((r) => r[0])) === JSON.stringify(['Grey Goose', 'Vanilla Syrup', 'Red Claw Shiraz', 'Patron Silver']), 'still short first, restocked last: ' + rows.map((r) => r[0]).join(', '));
-  const said = Object.fromEntries(rows);
+  // "last night" or "then", depending on whether that restock was the trading day before (time zone of the test run).
+  const said = Object.fromEntries(rows.map(([n, t]) => [n, t.replace(/^(Out|Low|Short) then · /, '$1 last night · ')]));
   ok(/^Out last night · Still (out|short) tonight$/.test(said['Grey Goose']), 'Grey Goose: ' + said['Grey Goose']);
   ok(said['Vanilla Syrup'] === 'Out last night · Not on tonight’s list: check if it’s back in stock', 'Vanilla Syrup: ' + said['Vanilla Syrup']);
   ok(said['Red Claw Shiraz'] === 'Out last night · On tonight’s list, not collected yet', 'Red Claw: ' + said['Red Claw Shiraz']);
