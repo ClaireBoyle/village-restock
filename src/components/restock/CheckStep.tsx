@@ -189,6 +189,7 @@ export function CheckStep({ ctx, phase = 'all' }: { ctx: RestockCtx; phase?: 'fo
   const noneLeftOn = !!whole.department.noneLeftCheck;
   // One of each (e.g. Gold Class Bar → Back shelves): each product a tap chip, needs 1 or not.
   const oneEach = !!cur?.area.oneEach;
+  const backShelves = oneEach && whole.department.name === 'Gold Class Bar' && cur.area.name.toLowerCase() === 'back shelves';
   const hasGuide = !!(cur.area.guideText || cur.area.guidePhotoPath || sharedNotes.length);
   const guideShort = !cur.area.guidePhotoPath && !sharedNotes.length && cur.area.guideText.trim().length <= 110 && !cur.area.guideText.includes('\n');
 
@@ -517,8 +518,20 @@ export function CheckStep({ ctx, phase = 'all' }: { ctx: RestockCtx; phase?: 'fo
           ) : null}
           {phase === 'boh' ? <h3 className="sec-title bring-h"><Icon name="down" />Bring up from downstairs<small>Add only what looks low</small></h3> : null}
 
-          {oneEach ? <p className="one-hint">Tap each bottle that needs replacing (1 each). Tap again to undo.</p> : null}
-          <div className={`prows ${isDefrost ? 'drows' : ''} ${oneEach ? 'one-each' : ''}`}>
+          {oneEach ? <p className="one-hint">{backShelves ? 'Select bottles to replace · 1 each' : 'Tap each bottle that needs replacing (1 each). Tap again to undo.'}</p> : null}
+          {backShelves && <style>{`
+            .prows.shelf-bottles { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
+            @media (min-width: 720px) { .prows.shelf-bottles { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 20px; } }
+            .shelf-bottles .one-chip { display: grid; grid-template-columns: minmax(0, 1fr) auto; width: 100%; min-height: 54px; align-items: center; gap: 10px; padding: 7px 10px; margin: 0; border: 0; border-bottom: 1px solid #ffffff26; border-radius: 0; background: transparent; }
+            .shelf-bottles .one-chip:has(.one-ph) { grid-template-columns: 34px minmax(0, 1fr) auto; }
+            .shelf-bottles .one-ph { width: 34px; height: 38px; }
+            .shelf-bottles .one-n { text-align: left; line-height: 1.25; }
+            .shelf-bottles .one-i { width: auto; min-width: 52px; height: 30px; padding: 0 8px; border: 1px solid #dfc79a66; border-radius: 8px; color: #ecd6ad; font-size: .85rem; }
+            .shelf-bottles .one-chip:not(.on) .one-i::after { content: '+ Add'; }
+            .shelf-bottles .one-chip.on { background: #dfbd7620; }
+            .shelf-bottles .one-chip.on .one-i { background: #e8cf9f; color: #322611; border-color: transparent; }
+          `}</style>}
+          <div className={`prows ${isDefrost ? 'drows' : ''} ${oneEach ? 'one-each' : ''} ${backShelves ? 'shelf-bottles' : ''}`}>
             {cur.placements.length === 0 ? <p className="meta">No products in this area yet.</p> : null}
             {/* Optional subheadings (e.g. "Mixers, Water & Milk") in the same list */}
             {taken.length ? (
