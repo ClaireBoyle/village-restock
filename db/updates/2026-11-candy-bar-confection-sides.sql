@@ -36,7 +36,9 @@ begin
   insert into product_placements (product_id, check_area_id, sort_order, heading, instructions, location_id, par_level, unit_singular, unit_plural)
     select x.product_id, sb, x.sort_order, x.heading, x.instructions, x.location_id, x.par_level, x.unit_singular, x.unit_plural
     from product_placements x
-    where x.check_area_id = sa and not exists (select 1 from product_placements y where y.check_area_id = sb and y.product_id = x.product_id);
+    where x.check_area_id = sa and not exists (select 1 from product_placements y where y.check_area_id = sb and y.product_id = x.product_id)
+      -- Only when Side B is first set up: products later taken off Side B (not on that side of the stand) stay off.
+      and not exists (select 1 from product_placements y where y.check_area_id = sb);
   get diagnostics n = row_count;
 
   -- The old "check both sides and enter the total" wording goes from the stand's products too (rows and products).
