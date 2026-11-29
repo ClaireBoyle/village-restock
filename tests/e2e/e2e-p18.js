@@ -172,15 +172,16 @@ const waitDb = async (q, check, ms = 20000) => { const end = Date.now() + ms; fo
   ok(await sees(P, `${R('Portioned Lamb')} .ps`, 'On the prep checklist') && await sees(P, `${R('Portioned Lamb')} .ps`, 'Portion lamb'), 'portioning selection acknowledged');
   const checklist = await P.context().newPage();
   const [kitchen] = await sql`select id from departments where name = 'Gold Class Kitchen'`;
-  await checklist.goto(B + '/d/' + kitchen.id + '/prep');
-  const portions = checklist.getByRole('region', { name: 'Portioning from restock' });
-  await portions.getByText('Portion lamb', { exact: true }).waitFor();
+  // The prep checklist's To prep step lists the restock's portioning ("From last night's restock").
+  await checklist.goto(B + '/d/' + kitchen.id + '/prep#prep');
+  const portions = checklist.locator('.pcl-todo');
+  await portions.locator('[data-todo="Portion lamb"]').waitFor();
   const zucchini = P.getByRole('button', { name: 'Zucchini wedges: needs portioning' });
   await zucchini.click();
-  await portions.getByRole('button', { name: 'Portion zucchini wedges: mark ready' }).click();
-  await portions.getByRole('button', { name: 'Portion zucchini wedges: mark needs prep' }).waitFor();
+  await portions.getByRole('button', { name: 'Portion zucchini wedges: mark done' }).click();
+  await portions.getByRole('button', { name: 'Portion zucchini wedges: done (tap to undo)' }).waitFor();
   await zucchini.click();
-  await portions.getByText('Portion zucchini wedges', { exact: true }).waitFor({ state: 'detached' });
+  await portions.locator('[data-todo="Portion zucchini wedges"]').waitFor({ state: 'detached' });
   await checklist.close();
   const [{ n: noItem }] = await sql`select count(*)::int as n from session_items i join product_placements x on x.id = i.placement_id join products q on q.id = x.product_id where q.name = 'Portioned Lamb'`;
   ok(noItem === 0, 'the tick only updates the handover (nothing in the restock)');
