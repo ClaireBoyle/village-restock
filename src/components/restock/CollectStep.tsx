@@ -21,6 +21,7 @@ export function CollectStep({ ctx }: { ctx: RestockCtx }) {
   const covered = activePlacements(session.kind, placements, recorded);
   // Upstairs pickups were on Refill FOH; this is the downstairs run.
   const lines = collectionLines(collectPlacements(session.kind, placements, recorded), items);
+  const candyBar = view.department.name === 'Candy Bar';
   const fillNext = ctx.standFill && lines.some(line => lineGot(line, items) > 0);
   const groups = groupByStoreroom(lines, view.locationOrder);
   // Inside each storeroom: by type (Gold Class Bar: Beer, Wine, Spirits…) or by where it's going (Kitchen).
@@ -72,7 +73,7 @@ export function CollectStep({ ctx }: { ctx: RestockCtx }) {
                   <ul>{reminders.map((r) => <li key={r.text}>{r.text}</li>)}</ul></div>
               </section>
             ) : null}
-            {groups.map((g) => <Room key={g.lines[0].locationId ?? g.name} name={g.name} lines={g.lines} items={items} write={write} oneArea={oneArea} displayRule={!!view.department.noneOnDisplay} checkOf={checkOf}
+            {groups.map((g) => <Room key={g.lines[0].locationId ?? g.name} name={g.name} autoFold={!candyBar} lines={g.lines} items={items} write={write} oneArea={oneArea} displayRule={!!view.department.noneOnDisplay} checkOf={checkOf}
               grouped={groupBy ? lineGroups(g.lines, view, groupBy) : undefined}
               note={roomNote(g.lines, view.locationNotes)} />)}
           </div>
@@ -82,7 +83,7 @@ export function CollectStep({ ctx }: { ctx: RestockCtx }) {
       </main>
       <Dock icon={handled === lines.length ? 'check' : 'list'} progress={lines.length ? handled / lines.length : 1}
         title={lines.length ? <>{handled} of {lines.length} resolved{shorts ? <span className="short-tag">{plural(shorts, 'shortage')}</span> : null}</> : 'Nothing to collect'}>
-        <button className="btn save-exit" onClick={ctx.saveAndExit} aria-label="Save and exit"><Icon name="save" /><span className="lg">Save and exit</span><span className="sm">Save &amp; exit</span></button>
+        {!candyBar && <button className="btn save-exit" onClick={ctx.saveAndExit} aria-label="Save and exit"><Icon name="save" /><span className="lg">Save and exit</span><span className="sm">Save &amp; exit</span></button>}
         <button className="btn primary big" onClick={() => ctx.go(fillNext ? 'fill' : 'finish')}>{fillNext ? 'Fill the stand' : handled === lines.length ? 'All done → Finish' : <><span className="lg">Review and finish</span><span className="sm">{lines.length ? 'Review' : 'Finish'}</span></>}<Icon name="next" /></button>
       </Dock>
     </>
@@ -122,8 +123,8 @@ function useFoldWhenDone(complete: boolean, head: React.RefObject<HTMLElement | 
 }
 
 /** One storeroom: header with progress, folds away once everything in it is collected. */
-function Room({ name, lines, items, write, note, oneArea, tickOnly = false, displayRule = false, checkOf, grouped }: {
-  name: string; lines: CollectionLine[]; items: Map<string, ItemState>; write: (u: { placementId: string; fields: Partial<ItemState> }[]) => void;
+function Room({ name, autoFold = true, lines, items, write, note, oneArea, tickOnly = false, displayRule = false, checkOf, grouped }: {
+  name: string; autoFold?: boolean; lines: CollectionLine[]; items: Map<string, ItemState>; write: (u: { placementId: string; fields: Partial<ItemState> }[]) => void;
   /** The storeroom's lines in groups (by type, or by where they're going), each with a small heading. */
   grouped?: LineGroup[];
   /** The storeroom's reminder (e.g. "Use opened boxes first"), shown once under its heading. */
@@ -138,7 +139,7 @@ function Room({ name, lines, items, write, note, oneArea, tickOnly = false, disp
   const doneN = lines.filter((l) => ['done', 'short'].includes(lineState(l, items))).length;
   const complete = doneN === lines.length;
   const head = useRef<HTMLButtonElement>(null);
-  const [open, setOpen] = useFoldWhenDone(complete, head);
+  const [open, setOpen] = useFoldWhenDone(autoFold && complete, head);
   return (
     <section className={`room ${complete ? 'complete' : ''} ${open ? 'open' : 'folded'}`}>
       <button ref={head} className="room-h" onClick={() => setOpen(!open)} aria-expanded={open}>
@@ -150,7 +151,7 @@ function Room({ name, lines, items, write, note, oneArea, tickOnly = false, disp
       {open && note ? <p className="room-note"><Icon name="info" /><span>{note}</span></p> : null}
       {open && grouped ? (
         <div className="room-lines">{grouped.map((g) => (
-          <Group key={g.key} g={g} items={items}>
+          <Group key={g.key} autoFold={autoFold} g={g} items={items}>
             {g.lines.map((l) => <Line key={l.key} line={l} items={items} write={write} oneArea={oneArea} tickOnly={tickOnly} displayRule={displayRule} barCheck={checkOf?.(l).check} barWhere={checkOf?.(l).where ?? null} groupArea={g.areaName} />)}
           </Group>
         ))}</div>
@@ -160,11 +161,11 @@ function Room({ name, lines, items, write, note, oneArea, tickOnly = false, disp
 }
 
 /** A group inside a storeroom (e.g. "Spirits", "For Freezer 1"): folds up the same way once it's all collected. */
-function Group({ g, items, children }: { g: LineGroup; items: Map<string, ItemState>; children: React.ReactNode }) {
+function Group({ g, items, children, autoFold }: { autoFold: boolean; g: LineGroup; items: Map<string, ItemState>; children: React.ReactNode }) {
   const n = g.lines.filter((l) => ['done', 'short'].includes(lineState(l, items))).length;
   const complete = n === g.lines.length;
   const head = useRef<HTMLButtonElement>(null);
-  const [open, setOpen] = useFoldWhenDone(complete, head);
+  const [open, setOpen] = useFoldWhenDone(autoFold && complete, head);
   return (
     <div className={`lgrp ${complete ? 'complete' : ''} ${open ? 'open' : 'folded'}`} data-group={g.label}>
       <button ref={head} type="button" className="lgrp-h" onClick={() => setOpen(!open)} aria-expanded={open}>
