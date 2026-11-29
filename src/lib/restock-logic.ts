@@ -1,5 +1,6 @@
 // The rules of a restock, as pure functions shared by the device and the server.
 // No storage, no React: easy to test and to reason about.
+import { barConfectionWall } from './bar-confection-wall';
 import type { Catalogue, CatArea, CatDepartment, ReadyTarget, RestockMethod } from './catalogue-types';
 import { defrostSuggestion, type DefrostSuggestion } from './defrost-rows';
 import { formatQty, requiredForPar, round2 } from './restock-math';
@@ -232,7 +233,8 @@ export function departmentView(cat: Catalogue, departmentId: string): Department
       };
     });
   const areas = all.filter((a) => !parentOf(a)).map((area) => {
-    const own = placementsOf(area, area.id, false);
+    const rows = placementsOf(area, area.id, false);
+    const own = department.name === 'Gold Class Bar' && area.name === 'Confection' ? barConfectionWall(rows) : rows;
     const sections: AreaSection[] = all.filter((a) => parentOf(a) === area.id).map((sec) => {
       const mode = sec.sectionMode === 'optional' || sec.sectionMode === 'collapsed' || sec.sectionMode === 'side' ? sec.sectionMode : 'open';
       const list = placementsOf(sec, area.id, mode === 'optional');
