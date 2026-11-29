@@ -30,7 +30,7 @@ export function barConfectionWall(rows: PlacementView[]): PlacementView[] {
     const hanger = wall.findIndex(pattern => pattern.test(name));
     if (hanger >= 0) hangers[hanger].push(row);
     else if (/popcorn|fairy floss/.test(name)) popcorn.push(row);
-    else if (/nerds|pringles|smiths|twisties|doritos|chips|chocolate bar|\b(?:mars|snickers)\b/.test(name) || /chocolate bars|chips|crisps|drawer/.test(heading)) drawer.push(row);
+    else if (/nerds|pringles|smiths|twisties|doritos|thins|chips|chocolate bar|\b(?:mars|snickers)\b/.test(name) || /chocolate bars|chips|crisps|drawer/.test(heading)) drawer.push(row);
     else other.push(row);
   }
   const section = (items: PlacementView[], heading: string) =>
