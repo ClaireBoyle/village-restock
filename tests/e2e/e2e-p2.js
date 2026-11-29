@@ -10,7 +10,7 @@ const fillQty = async (pg, rowSel, v) => { if (await pg.$(`${rowSel} button.padd
 const card = (name) => `article.card:has(h3:text-is("${name}"))`;
 const waitDb = async (q, check, ms = 20000) => { const end = Date.now() + ms; for (;;) { const r = await q(); if (check(r)) return r; if (Date.now() > end) return r; await new Promise((res) => setTimeout(res, 300)); } };
 const hasText = (p, sel, t) => p.locator(sel).filter({ hasText: t }).first().waitFor({ timeout: 8000 }).then(() => true, () => false);
-const waitSynced = (p) => p.waitForSelector('.pill.ok:has-text("All changes synced")', { timeout: 15000 });
+const waitSynced = (p) => p.waitForSelector('.pill.ok[aria-label*="All changes synced"]', { timeout: 15000 });
 
 (async () => {
   await sql`update app_settings set value = ${sql.json('managers@example.com')} where key = 'manager_email'`;

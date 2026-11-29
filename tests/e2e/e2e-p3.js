@@ -8,7 +8,7 @@ const ok = (c, m) => { if (!c) throw new Error('FAIL: ' + m); console.log('PASS:
 // Staff-entered products start as "+ Add": tap it first, then type the amount.
 const fillQty = async (pg, rowSel, v) => { if (await pg.$(`${rowSel} button.padd`)) { await pg.click(`${rowSel} button.padd`); await pg.waitForSelector(`${rowSel} .qty-input`); } await pg.fill(`${rowSel} .qty-input`, v); };
 const card = (name) => `article.card:has(h3:text-is("${name}"))`;
-const waitSynced = (p) => p.waitForSelector('.pill.ok:has-text("All changes synced")', { timeout: 20000 });
+const waitSynced = (p) => p.waitForSelector('.pill.ok[aria-label*="All changes synced"]', { timeout: 20000 });
 const waitDb = async (q, check, ms = 20000) => { const end = Date.now() + ms; for (;;) { const r = await q(); if (check(r)) return r; if (Date.now() > end) return r; await new Promise((res) => setTimeout(res, 300)); } };
 const hasText = (p, sel, t, timeout = 10000) => p.locator(sel).filter({ hasText: t }).first().waitFor({ timeout }).then(() => true, () => false);
 

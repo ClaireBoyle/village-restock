@@ -134,7 +134,7 @@ const card = (name) => `article.card:has(h3:text-is("${name}"))`;
   await fillQty(P, `${card('Tomatoes')}`, '3');
   await P.waitForSelector('.pill:has-text("saved on device")', { timeout: 10000 }).catch(() => null);
   await ctx.setOffline(false);
-  await P.waitForSelector('.pill.ok:has-text("All changes synced")', { timeout: 30000 });
+  await P.waitForSelector('.pill.ok[aria-label*="All changes synced"]', { timeout: 30000 });
   ok(true, 'offline work uploads when the connection returns');
   ok(errs.length === 0, 'no page errors ' + JSON.stringify(errs));
   await b.close(); await sql.end();

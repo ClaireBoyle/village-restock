@@ -23,9 +23,10 @@ export function StatusPill({ onOpen, catalogueCheckedAt }: { onOpen: () => void;
   else if (s.pending > 0) { cls = 'warn'; text = `Syncing ${s.pending}…`; short = `Syncing ${s.pending}`; }
   else if (s.connection === 'online') { cls = 'ok'; text = 'All changes synced'; short = 'Synced'; }
   return (
-    <button className={`pill ${cls}`} onClick={onOpen} aria-label={`Sync status: ${text}. Open details`}
-      title={catalogueCheckedAt ? `Product data checked ${timeLabel(catalogueCheckedAt)}` : undefined}>
-      <span className="dot" aria-hidden="true" /><span className="ptxt lg">{text}</span><span className="ptxt sm" aria-hidden="true">{short}</span>
+    // All synced: just the green dot (tap it for the details). Anything else (syncing, offline, a problem) says so.
+    <button className={`pill ${cls} ${cls === 'ok' ? 'dot-only' : ''}`} onClick={onOpen} aria-label={`Sync status: ${text}. Open details`}
+      title={catalogueCheckedAt ? `Product data checked ${timeLabel(catalogueCheckedAt)}` : text}>
+      <span className="dot" aria-hidden="true" />{cls === 'ok' ? null : <><span className="ptxt lg">{text}</span><span className="ptxt sm" aria-hidden="true">{short}</span></>}
       {s.syncing ? <Icon name="sync" className="spin" /> : null}
     </button>
   );
