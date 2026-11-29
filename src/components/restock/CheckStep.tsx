@@ -612,7 +612,7 @@ export function CheckStep({ ctx, phase = 'all' }: { ctx: RestockCtx; phase?: 'fo
         </section>
       </div>
       </main>
-      {byArea && standBy5 ? (
+      {byArea && (standBy5 || (whole.department.name === 'Candy Bar' && cur.area.name.toLowerCase() === 'foh drinks fridge')) ? (
         <div className="dock">
           <div className="wrap" style={{ paddingBlock: 12 }}>
             <button type="button" className="btn primary big" style={{ width: '100%' }} onClick={() => {
