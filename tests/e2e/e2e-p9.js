@@ -6,6 +6,8 @@ const B = process.env.E2E_URL || 'http://localhost:3100';
 const OUT = process.env.E2E_OUT || 'tests/e2e/out';
 const sql = postgres(process.env.E2E_DATABASE_URL || 'postgres://vr:vr@localhost:5432/village_restock', { onnotice: () => {}, transform: postgres.camel });
 const ok = (c, m) => { if (!c) throw new Error('FAIL: ' + m); console.log('PASS:', m); };
+// Collect → (the stand: Fill the stand →) Review: the dock's main button until the Finish screen shows.
+const toFinishScreen = async (P) => { for (let i = 0; i < 3 && !(await P.locator('.finish-title').count()); i++) { await P.click('.dock .dock-acts .btn.primary'); await P.waitForTimeout(400); } };
 // Staff-entered products start as "+ Add": tap it first, then type the amount.
 const fillQty = async (pg, rowSel, v) => { if (await pg.$(`${rowSel} button.padd`)) { await pg.click(`${rowSel} button.padd`); await pg.waitForSelector(`${rowSel} .qty-input`); } await pg.fill(`${rowSel} .qty-input`, v); };
 const has = (p, sel, t, ms = 8000) => p.locator(sel).filter({ hasText: t }).first().waitFor({ timeout: ms }).then(() => true, () => false);
@@ -74,7 +76,7 @@ const card = (n) => `.acard:has(h2:text-is("${n}"))`;
   ok(await P.locator('.line.done[data-line="Maltesers"]').waitFor({ state: 'detached', timeout: 5000 }).then(() => true, () => false), 'undo works');
   await P.click('.line[data-line="Maltesers"] .l-all'); await P.waitForSelector('.line.done[data-line="Maltesers"]'); await P.waitForTimeout(500);
   await P.screenshot({ path: `${OUT}/p9-collect.png` });
-  await P.click('.dock .dock-acts button:text-matches("Review|All done")');
+  await toFinishScreen(P);
   ok(await has(P, '.finish-title', 'Finish Confection stand'), 'finish screen names the area');
   await P.waitForSelector('.dock button:has-text("Finish"):not([disabled])');
   await P.click('.dock button.good:has-text("Finish")'); await P.waitForSelector('.finish-hero');
@@ -104,7 +106,7 @@ const card = (n) => `.acard:has(h2:text-is("${n}"))`;
   await P.click(`${card('Confection stand')} button:has-text("Restock again")`); await P.waitForSelector('article.prow');
   await P.click(`${row('Pods')} button.padd`); await P.waitForSelector(`${row('Pods')} .qty-input`);
   await P.click('.dock .dock-acts button:has-text("Collect")'); await P.waitForSelector('.line');
-  await P.click('.line[data-line="Pods"] .l-all'); await P.click('.dock .dock-acts button:text-matches("Review|All done")');
+  await P.click('.line[data-line="Pods"] .l-all'); await toFinishScreen(P);
   await P.waitForSelector('.dock button.good:not([disabled])'); await P.click('.dock button.good:has-text("Finish")'); await P.waitForSelector('.finish-hero');
   ok(await has(P, '.dock', 'Finished on this device'), 'offline: finished and kept on this device');
   await ctx.setOffline(false);

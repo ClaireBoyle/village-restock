@@ -7,6 +7,8 @@ const B = process.env.E2E_URL || 'http://localhost:3100';
 const OUT = process.env.E2E_OUT || 'tests/e2e/out';
 const sql = postgres(process.env.E2E_DATABASE_URL || 'postgres://vr:vr@localhost:5432/village_restock', { onnotice: () => {}, transform: postgres.camel });
 const ok = (c, m) => { if (!c) throw new Error('FAIL: ' + m); console.log('PASS:', m); };
+// Collect → (the stand: Fill the stand →) Review: the dock's main button until the Finish screen shows.
+const toFinishScreen = async (P) => { for (let i = 0; i < 3 && !(await P.locator('.finish-title').count()); i++) { await P.click('.dock .dock-acts .btn.primary'); await P.waitForTimeout(400); } };
 const sees = (P, sel, t, ms = 8000) => P.locator(sel).filter({ hasText: t }).first().waitFor({ timeout: ms }).then(() => true, () => false);
 const waitDb = async (q, check, ms = 20000) => { const end = Date.now() + ms; for (;;) { const r = await q(); if (check(r)) return r; if (Date.now() > end) return r; await new Promise((res) => setTimeout(res, 300)); } };
 const row = (n) => `article.prow:has(h3:text-is("${n}"))`;
@@ -35,7 +37,7 @@ const fewer = async (P, n, total, got) => {
   await P.click(`${row('Kit Kat')} button.padd`);
   await P.click('.dock .dock-acts button:has-text("Collect")'); await P.waitForSelector('.line');
   await P.click(`${line('Kit Kat')} button.l-all`);
-  await P.click('.dock .dock-acts button:text-matches("Review|All done")'); await P.waitForSelector('.finish-title');
+  await toFinishScreen(P); await P.waitForSelector('.finish-title');
   ok(await P.locator('.sreport').count() === 0 && await P.inputValue('#completed-by') === 'Mia', 'no shortages: "Completed by" still shown, prefilled with "Mia"');
   // Leaving the run in progress keeps an edited name.
   await P.fill('#completed-by', 'Mia R'); await P.waitForTimeout(600);
@@ -56,7 +58,7 @@ const fewer = async (P, n, total, got) => {
   for (const n of drinks.slice(0, 2)) { await P.click(`${row(n)} button.padd`); await P.click(`${row(n)} button[aria-label="One more ${n}"]`); }
   await P.click('.dock .dock-acts button:has-text("Collect")'); await P.waitForSelector('.line');
   for (const n of drinks.slice(0, 2)) await fewer(P, n, 2, 1);
-  await P.click('.dock .dock-acts button:text-matches("Review|All done")'); await P.waitForSelector('.finish-title');
+  await toFinishScreen(P); await P.waitForSelector('.finish-title');
   ok(await P.inputValue('#completed-by') === 'Mia', 'next run: the field starts fresh with the run\'s name ("Mia", not "Mia R")');
   // 3. Saving while offline: the name is kept on the record and uploads later.
   await P.fill('#completed-by', 'Sam');
