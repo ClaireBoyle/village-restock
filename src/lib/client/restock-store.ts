@@ -8,6 +8,7 @@ import { CONFLICT_FIELDS, EMPTY_ITEM } from '@/lib/restock-logic';
 import type { RemoteSession, SyncOp } from '@/lib/sync-types';
 import { localDb, type LocalArea, type LocalItem, type LocalSession } from './local-db';
 import { requestSync, sendingUpTo } from './sync-engine';
+import { justLooking, JustLookingError } from './just-looking';
 
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 type OpInput = DistributiveOmit<SyncOp, 'opId' | 'at' | 'by'>;
@@ -16,6 +17,7 @@ const now = () => new Date().toISOString();
 const by = (name: string) => (name.trim() ? name.trim().slice(0, 30) : null);
 
 export async function queue(op: OpInput, who: string) {
+  if (justLooking()) throw new JustLookingError(); // view only: nothing is changed or uploaded
   const full = { ...op, opId: crypto.randomUUID(), at: now(), by: by(who) } as SyncOp;
   const db = localDb();
   // Fold rapid edits to the same product (e.g. tapping + three times) into one upload,

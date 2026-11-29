@@ -1,4 +1,5 @@
 'use client';
+import { JustLookingToggle } from '@/components/JustLooking';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Icon } from '@/components/Icon';
@@ -166,7 +167,8 @@ export function HomeScreen({ isAdmin }: { isAdmin: boolean }) {
         {isAdmin ? (
           <div className="banner s-info">
             <Icon name="lock" />
-            <div><b>An admin is signed in on this device</b><p>Sign out before handing the device back to staff.</p></div>
+            <div><b>An admin is signed in on this device</b><p>Sign out before handing the device back to staff. <b>Just looking</b> lets you open anything without changing a restock.</p></div>
+            <JustLookingToggle />
             <Link className="btn small" href="/admin">Admin</Link>
             <form action={adminSignOut}><button className="btn small">Sign out</button></form>
           </div>

@@ -1,4 +1,6 @@
 'use client';
+import { JustLookingToggle } from '@/components/JustLooking';
+import { JustLookingError, noteJustLooking } from '@/lib/client/just-looking';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Icon } from '@/components/Icon';
@@ -138,6 +140,10 @@ export function RestockApp({ departmentId, isAdmin = false }: { departmentId: st
         setQuickId(q);
       }
       setMode(m); setStep(first); setUrl(m, first, q, m === 'area' ? area ?? null : null); window.scrollTo({ top: 0 });
+    } catch (e) {
+      // Just looking: opening one that's going is fine; starting a new one isn't.
+      if (e instanceof JustLookingError) noteJustLooking(m === 'quick' ? 'No stock top-up open on this device to look at' : 'Not started yet: nothing to look at');
+      else throw e;
     } finally { setOpening(false); }
   };
   const showFullSummary = () => { setMode('full'); setStep('finish'); setUrl('full', 'finish'); };
@@ -214,7 +220,7 @@ export function RestockApp({ departmentId, isAdmin = false }: { departmentId: st
         title={mode && view ? view.department.name : undefined}
         crumbs={mode && activeSession ? `${sessionArea ?? (activeSession.kind === 'full' ? 'Full restock' : 'Stock top-up')} · started ${timeOf(activeSession.startedAt)}`
           : view ? `Home › ${view.department.name}${mode ? ` › ${mode === 'full' ? 'Full restock' : mode === 'area' ? 'Area restock' : 'Stock top-up'}` : ''}` : 'Home'}
-        right={<TopControls catalogueCheckedAt={checkedAt} />}
+        right={<>{isAdmin ? <JustLookingToggle compact /> : null}<TopControls catalogueCheckedAt={checkedAt} /></>}
         logo={mode ? <button className="iconbtn" onClick={toChooser} aria-label={view?.department.restockByArea ? 'Back to choosing an area' : 'Back to restock options'}><Icon name="back" /></button> : undefined} />
       <OfflineBanner />
     </>

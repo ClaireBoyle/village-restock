@@ -7,11 +7,13 @@ import type { PrepHandoverResponse } from '@/app/api/prep/route';
 import { localDb, type LocalPrep } from './local-db';
 import { queue } from './restock-store';
 import { requestSync, sendingUpTo } from './sync-engine';
+import { justLooking, JustLookingError } from './just-looking';
 
 const by = (who: string) => who.trim().slice(0, 30) || null;
 
 /** The closing team's answer: tasks needed (with optional amounts and notes), "No morning prep needed", or cleared (null). */
 export async function setPrep(session: { id: string; departmentId: string; tradingDate: string }, status: 'needed' | 'none' | null, items: PrepItem[], who: string) {
+  if (justLooking()) throw new JustLookingError(); // view only
   const db = localDb();
   const list = status === 'needed' ? items : [];
   await db.transaction('rw', db.prep, db.outbox, async () => {

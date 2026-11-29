@@ -3,6 +3,7 @@ import { DM_Sans, Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
 import './restock.css';
 import { ServiceWorker } from '@/components/ServiceWorker';
+import { JustLooking } from '@/components/JustLooking';
 
 // Fonts are bundled with the app at build time, so they also work offline.
 const dmSans = DM_Sans({ subsets: ['latin'], variable: '--font-dm-sans', display: 'swap' });
@@ -30,7 +31,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en-AU" className={`${dmSans.variable} ${jakarta.variable}`}>
-      <body>{children}<ServiceWorker /></body>
+      <body>{children}<ServiceWorker /><JustLooking /></body>
     </html>
   );
 }

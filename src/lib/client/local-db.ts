@@ -2,6 +2,7 @@
 // The device's own database (IndexedDB, via Dexie). Restock work is saved here
 // FIRST, then uploaded by the sync engine. If the connection drops, nothing is
 // lost: changes wait in the outbox until the server confirms them.
+import { justLooking, JustLookingError } from './just-looking';
 import Dexie, { type Table } from 'dexie';
 import type { Catalogue } from '@/lib/catalogue-types';
 import type { ItemState } from '@/lib/restock-logic';
@@ -102,6 +103,11 @@ class LocalDb extends Dexie {
     this.version(5).stores({
       prepChecks: '[departmentId+tradingDate+taskId], [departmentId+tradingDate], departmentId',
     });
+    // Just looking (admins): nothing is queued for the server, and the change on this device is undone with it
+    // (it's in the same transaction).
+    // Just looking: nothing new can be queued for the server (a backstop: queue() refuses first). Updates aren't
+    // blocked here, so changes already waiting on this device still send.
+    this.outbox.hook('creating', () => { if (justLooking()) throw new JustLookingError(); });
   }
 }
 
