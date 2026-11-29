@@ -56,8 +56,8 @@ begin
   for r in select id from product_placements where check_area_id = bench order by sort_order, created_at loop
     k := k + 1; update product_placements set sort_order = k where id = r.id;
   end loop;
-  update check_areas set guide_text = 'From the sink: liqueurs & vermouth, syrups & mixers, then spirits & red wine on the benchtop. Add only what needs topping up.'
-    where id = bench and (trim(coalesce(guide_text, '')) = '' or guide_text like 'From the sink to the milkshake machine%');
+  -- No route note on the bench (it's in walking order already).
+  update check_areas set guide_text = '' where id = bench and guide_text like 'From the sink%';
 
   -- 2. Coffee cupboard: the supplies first, then the sugar container at the coffee machine
   --    (skipped once 2026-11-gold-class-bar-coffee-cupboard.sql has given the sugar its own tab).
