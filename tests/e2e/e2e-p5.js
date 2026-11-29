@@ -116,7 +116,7 @@ const FRIDGE = ['Fuze Peach Iced Tea', 'Monster Original', 'Monster White', 'Mon
   ok(await P.locator('.room:has(.room-h:has-text("Candy Bar BOH")) .line').count() > 0, 'tap its heading: open again');
   await P.click('.room-h:has-text("Candy Bar BOH")');
   ok(await P.locator('.room:has(.room-h:has-text("Candy Bar BOH")) .line').count() === 0, 'and folded away again');
-  await P.click('.dock button:has-text("Review")'); await P.click('.dock button:has-text("Finish restock")');
+  await P.click('.dock button:text-matches("Review|All done")'); await P.click('.dock button:has-text("Finish restock")');
   await P.waitForSelector('.finish-hero'); await waitSynced(P);
   const [sh] = await sql`select product_name, shortfall_qty, flagged from shortages`;
   ok(sh && sh.productName === 'Mount Franklin Still Water' && Number(sh.shortfallQty) === 1 && sh.flagged, 'finished: shortage recorded and flagged for managers');

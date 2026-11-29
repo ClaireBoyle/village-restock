@@ -129,7 +129,7 @@ const contrast = (P, sel) => P.$eval(sel, (el) => {
   await P.screenshot({ path: `${OUT}/p12-collect.png` });
 
   // 11, 13, 14. Finish with shortages
-  await P.click('.dock .dock-acts button:has-text("Review")'); await P.waitForSelector('.finish-title');
+  await P.click('.dock .dock-acts button:text-matches("Review|All done")'); await P.waitForSelector('.finish-title');
   const main = await P.textContent('main');
   ok(!/ready to finish/i.test(main) && !/ready to finish/i.test(await P.textContent('.dock')), '13. no "Ready to finish" panel or text');
   const rowTxt = async (n) => P.textContent(`.sr-row:has(b:text-is("${n}"))`);
@@ -156,7 +156,7 @@ const contrast = (P, sel) => P.$eval(sel, (el) => {
   await P.click('.dcard2:has-text("Bar") >> nth=0'); await P.click('button:text-matches("Start (stock )?top-up")'); await P.waitForSelector('#qsearch');
   await P.fill('#qsearch', 'Orange'); await P.click('.qpanel .qrow:has-text("Orange Juice") button[aria-label^="Add one"]'); await P.waitForSelector('.picked .qrow:has-text("Orange Juice")');
   await P.click('.dock button:has-text("Collect")'); await P.click(`${line('Orange Juice')} .l-all`);
-  await P.click('.dock .dock-acts button:has-text("Review")'); await P.waitForSelector('.finish-title');
+  await P.click('.dock .dock-acts button:text-matches("Review|All done")'); await P.waitForSelector('.finish-title');
   ok(await P.locator('.sreport, .stock-panel, .ready').count() === 0 && !/nothing low|ready to finish/i.test(await P.textContent('main')), '12. no shortages: no success panel, nothing to fill space');
   await P.screenshot({ path: `${OUT}/p12-finish-clean.png` });
   await P.click('.dock button.good'); await P.waitForSelector('.finish-hero');

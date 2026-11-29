@@ -133,7 +133,7 @@ const waitDb = async (q, check, ms = 20000) => { const end = Date.now() + ms; fo
   }
 
   // 3. Finish: Morning prep needed.
-  await P.click('.dock .dock-acts button:has-text("Review")'); await P.waitForSelector('#morning-prep');
+  await P.click('.dock .dock-acts button:text-matches("Review|All done")'); await P.waitForSelector('#morning-prep');
   // Still not prepped tonight (from the Prep checklist): offered, one tap to add; done or already ticked ones aren't.
   await P.waitForSelector('.prep-carry', { timeout: 10000 });
   const carry = await P.$$eval('.prep-carry-btns button', (e) => e.map((x) => x.textContent.trim()));

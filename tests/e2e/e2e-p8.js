@@ -54,7 +54,7 @@ const row = (scope, n) => `${scope} article.prow:has(h3:text-is("${n}"))`;
   ok(await has(P, '.line[data-line="Jim Beam"] .short-txt', 'Short 1'), 'shortage recorded on the merged line');
   await P.click('.line[data-line="Jim Beam"] .fw-ok');
   while (await P.$('.line.todo .l-all')) { await P.click('.line.todo .l-all >> nth=0'); await P.waitForTimeout(100); }
-  await P.click('.dock .dock-acts button:has-text("Review")');
+  await P.click('.dock .dock-acts button:text-matches("Review|All done")');
   await P.waitForSelector('.dock button:has-text("Finish restock"):not([disabled])');
   ok(true, 'finish unlocks without opening or completing any section');
   await P.click('.dock button:has-text("Finish restock")'); await P.waitForSelector('.finish-hero');

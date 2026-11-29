@@ -17,7 +17,7 @@ import { AreaMenu, StartOverSheet } from './StartOver';
 import { round2 } from '@/lib/restock-math';
 import { setAdmits, setArea, setItems, updateLocalSession } from '@/lib/client/restock-store';
 import { localDb } from '@/lib/client/local-db';
-import { PhotoZoom, ProductRow, ProductThumb } from './ProductCard';
+import { OneEachChip, PhotoZoom, ProductRow, ProductThumb } from './ProductCard';
 import { AREA_BADGE, Badge, Dock, Ring, timeOf } from './shared';
 import type { RestockCtx } from './RestockApp';
 
@@ -187,6 +187,8 @@ export function CheckStep({ ctx, phase = 'all' }: { ctx: RestockCtx; phase?: 'fo
   const sharedNotes = cur.area.guideText.trim() ? [] : notes.shared;
   // Gold Class Bar: "None left here" on items added to collect (Bar and Upstairs checks).
   const noneLeftOn = !!whole.department.noneLeftCheck;
+  // One of each (e.g. Gold Class Bar → Back shelves): each product a tap chip, needs 1 or not.
+  const oneEach = !!cur?.area.oneEach;
   const hasGuide = !!(cur.area.guideText || cur.area.guidePhotoPath || sharedNotes.length);
   const guideShort = !cur.area.guidePhotoPath && !sharedNotes.length && cur.area.guideText.trim().length <= 110 && !cur.area.guideText.includes('\n');
 
@@ -290,6 +292,9 @@ export function CheckStep({ ctx, phase = 'all' }: { ctx: RestockCtx; phase?: 'fo
     // The same requirement as another row (e.g. already planned in Defrost): one total, edited here or there.
     <LinkedRow key={p.placementId} p={p} target={linkedTo(p)!} item={items.get(p.linkedPlacementId!) ?? EMPTY_ITEM} photo={photoOf(p)}
       onChange={(fields) => void onItem(linkedTo(p)!, fields)} />
+  ) : oneEach && p.method === 'manual' && !p.prepTaskId && !items.get(p.placementId)?.conflict ? (
+    // One of each (e.g. the back shelves): a tap per bottle, needs 1 or not.
+    <OneEachChip key={p.placementId} p={p} item={items.get(p.placementId) ?? EMPTY_ITEM} noneLeft={noneLeftOn} onChange={(fields) => void onItem(p, fields)} />
   ) : p.defrost && !items.get(p.placementId)?.conflict ? (
     // Defrost rows: set an amount or Not needed, with where it's from and where it goes (no photo placeholder).
     <DefrostRow key={p.placementId} p={p} item={items.get(p.placementId) ?? EMPTY_ITEM} rawQty={ctx.rawItems.get(p.placementId)?.requestedQty ?? null}
@@ -512,7 +517,8 @@ export function CheckStep({ ctx, phase = 'all' }: { ctx: RestockCtx; phase?: 'fo
           ) : null}
           {phase === 'boh' ? <h3 className="sec-title bring-h"><Icon name="down" />Bring up from downstairs<small>Add only what looks low</small></h3> : null}
 
-          <div className={`prows ${isDefrost ? 'drows' : ''}`}>
+          {oneEach ? <p className="one-hint">Tap each bottle that needs replacing (1 each). Tap again to undo.</p> : null}
+          <div className={`prows ${isDefrost ? 'drows' : ''} ${oneEach ? 'one-each' : ''}`}>
             {cur.placements.length === 0 ? <p className="meta">No products in this area yet.</p> : null}
             {/* Optional subheadings (e.g. "Mixers, Water & Milk") in the same list */}
             {taken.length ? (

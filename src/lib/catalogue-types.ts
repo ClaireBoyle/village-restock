@@ -27,6 +27,8 @@ export interface CatArea {
   parentAreaId?: string | null;
   /** open: shown expanded · collapsed: tap to show · optional: collapsed and never required. */
   sectionMode?: 'open' | 'collapsed' | 'optional' | 'side';
+  /** One of each (e.g. one bottle per spot on the back shelves): each product is a tap, needs 1 or not. */
+  oneEach?: boolean;
 }
 export interface CatLocation {
   id: string; name: string; sortOrder: number;

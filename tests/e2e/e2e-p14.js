@@ -79,7 +79,7 @@ const fewer = async (P, n, total, got) => {
   await P.click(`${line('Maltesers')} button.l-none`); await sees(P, `${line('Maltesers')} .l-why`, 'Out of stock');
 
   // Review
-  await P.click('.dock .dock-acts button:has-text("Review")'); await P.waitForSelector('.finish-title');
+  await P.click('.dock .dock-acts button:text-matches("Review|All done")'); await P.waitForSelector('.finish-title');
   ok(await sees(P, '.sr-row.k-out', 'Maltesers') && await sees(P, '.sr-row.k-out', 'Out of stock · None on display · Short 4'), 'Review: Maltesers "Out of stock · None on display · Short 4 packets"');
   ok(await sees(P, '.sr-row.k-low', 'Kit Kat') && await sees(P, '.sr-row.k-low', 'Low stock · Short 2'), 'Review: Kit Kat "Low stock · Short 2 · Collected 1"');
   await P.screenshot({ path: `${OUT}/p14-review.png`, fullPage: true });
@@ -97,7 +97,7 @@ const fewer = async (P, n, total, got) => {
   await add(P, first, 2);
   await P.click('.dock .dock-acts button:has-text("Collect")'); await P.waitForSelector('.line');
   await P.click(`${line(first)} button.l-all`);
-  await P.click('.dock .dock-acts button:has-text("Review")'); await P.waitForSelector('.finish-title');
+  await P.click('.dock .dock-acts button:text-matches("Review|All done")'); await P.waitForSelector('.finish-title');
   await P.click('.dock button.good'); await P.waitForSelector('.finish-hero');
   const clean = await waitDb(() => sql`select o.subject from email_outbox o join restock_sessions s on s.id = o.session_id where s.area_name = 'FOH drinks fridge'`, (r) => r.length === 1, 8000);
   ok(clean.length === 1 && /all stocked/.test(clean[0].subject), 'clean restock (nothing short) is emailed too: ' + (clean[0]?.subject ?? 'no email'));

@@ -11,6 +11,16 @@ const ok = (c, m) => { if (!c) throw new Error('FAIL: ' + m); console.log('PASS:
 const row = (n) => `.stand-sides article.prow:has(h3:text-is("${n}"))`;
 const line = (n) => `.line[data-line="${n}"]`;
 
+// The stand's one full-width next step: through any side not seen yet, then to the collection list.
+const toCollect = async (P) => {
+  for (let i = 0; i < 4; i++) {
+    const btn = P.locator('.dock .btn.primary').first();
+    const t = (await btn.innerText()).replace(/\s+/g, ' ').trim();
+    await btn.click(); await P.waitForTimeout(300);
+    if (!/^Continue to Side/i.test(t)) return;
+  }
+};
+
 (async () => {
   require('fs').mkdirSync(OUT, { recursive: true });
   for (const f of ['sides', 'less-text']) await sql.file(`db/updates/2026-11-candy-bar-confection-${f}.sql`);
@@ -22,7 +32,7 @@ const line = (n) => `.line[data-line="${n}"]`;
   await P.click(`${row('Snickers')} button.p5`);
   await P.click('.side-switch button:has-text("Side B")'); await P.waitForTimeout(300);
   await P.click(`${row('Kit Kat')} button.padd`); await P.waitForTimeout(300);
-  await P.click('.dock .dock-acts .btn.primary'); await P.waitForSelector(line('Snickers'));
+  await toCollect(P); await P.waitForSelector(line('Snickers'));
 
   // The storeroom with both on its list.
   const room = `.room:has(${line('Snickers')})`;
