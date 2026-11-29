@@ -1800,3 +1800,14 @@ button.room-h,button.lgrp-h{scroll-margin-top:calc(env(safe-area-inset-top,0px) 
 .l-nm-btn .ic{width:16px;height:16px;flex:none;color:var(--ink-2);opacity:.75}
 .l-nm-btn[aria-expanded="true"] .ic{color:var(--d-accent);opacity:1}
 .l-for{color:var(--d-accent)!important}
+
+
+/* Keep collection names readable on phones; place actions below rather than squeezing the title. */
+@media (max-width:640px){
+  .line .lrow{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:8px;align-items:center}
+  .lrow .l-nm{grid-column:3;min-width:0}
+  .lrow:not(:has(.l-photo)) .l-nm{grid-column:2 / -1}
+  .lrow .l-nm>b,.lrow .l-nm-btn b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal;min-width:0}
+  .lrow .l-nm-btn{min-width:0;max-width:100%}
+  .lrow>.l-btns,.lrow>.l-tick,.lrow>.l-link{grid-column:2 / -1;justify-self:end}
+}
