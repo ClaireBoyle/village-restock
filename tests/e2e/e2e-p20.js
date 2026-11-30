@@ -88,9 +88,11 @@ const left = async (P, n) => P.$$eval(`${row(n)} .pleft-b.on`, (e) => e.map((x) 
   const r = (n) => text(P, `.sr-row[data-outcome="${n}"] small`);
   const names = await P.$$eval('.sreport .sr-row', (els) => els.map((e) => e.getAttribute('data-outcome')));
   ok(names[0] === 'Raspberry Cordial' && names.includes('Maraschino Cherries') && names.includes('Red Claw Shiraz') && !names.includes('Honey'), 'out of stock first; the honey (collected in full) not listed: ' + names.join(', '));
-  ok((await r('Maraschino Cherries')).startsWith('Low stock · 1 jar short · Still available upstairs'), 'Maraschino Cherries: "Low stock · 1 jar short · Still available upstairs"');
-  ok((await r('Red Claw Shiraz')).startsWith('Low stock · 2 bottles short · Still available at the bar'), 'last bottle moved to the bar: "Low stock · 2 bottles short · Still available at the bar"');
-  ok((await r('Raspberry Cordial')).startsWith('Out of stock · 3 bottles short'), 'None left and nothing downstairs: "Out of stock · 3 bottles short"');
+  // Grouped under Out of stock / Low stock (the group says the status, the row the rest).
+  const groupOf = (n) => P.$eval(`.sr-row[data-outcome="${n}"]`, (x) => x.closest('.sr-group')?.querySelector('h4')?.textContent.replace(/\s+/g, ' ').trim() ?? '');
+  ok((await r('Maraschino Cherries')).startsWith('1 jar short · Still available upstairs') && /^Low stock/.test(await groupOf('Maraschino Cherries')), 'Maraschino Cherries: Low stock, "1 jar short · Still available upstairs"');
+  ok((await r('Red Claw Shiraz')).startsWith('2 bottles short · Still available at the bar') && /^Low stock/.test(await groupOf('Red Claw Shiraz')), 'last bottle moved to the bar: Low stock, "2 bottles short · Still available at the bar"');
+  ok((await r('Raspberry Cordial')).startsWith('3 bottles short') && /^Out of stock/.test(await groupOf('Raspberry Cordial')), 'None left and nothing downstairs: Out of stock, "3 bottles short"');
   ok(await P.locator('.sr-row.k-low[data-outcome="Maraschino Cherries"]').count() === 1 && await P.locator('.sr-row.k-out[data-outcome="Raspberry Cordial"]').count() === 1, 'amber Low stock, red Out of stock');
   // Correct it on Finish (someone finds an open bottle of raspberry cordial).
   await P.click('.sr-row[data-outcome="Raspberry Cordial"] .sr-change'); await P.click('.sr-row[data-outcome="Raspberry Cordial"] .sr-fix .chip:has-text("Still available")');

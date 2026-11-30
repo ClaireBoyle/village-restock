@@ -135,11 +135,13 @@ const contrast = (P, sel) => P.$eval(sel, (el) => {
   const main = await P.textContent('main');
   ok(!/ready to finish/i.test(main) && !/ready to finish/i.test(await P.textContent('.dock')), '13. no "Ready to finish" panel or text');
   const rowTxt = async (n) => P.textContent(`.sr-row:has(b:text-is("${n}"))`);
-  ok((await rowTxt('James Squire Ginger Beer')).includes('Out of stock · Short 1 pack'), '11. James Squire Ginger Beer: Out of stock · Short 1 pack');
-  ok((await rowTxt('Kirin Ichiban')).includes('Running low · Collected 1 of 3 packs') && (await rowTxt('Kirin Ichiban')).includes('Flagged'), '11. Kirin Ichiban: Running low · Collected 1 of 3 packs (flagged)');
+  // Grouped under Out of stock / Low stock: the group says the status, the row the rest.
+  const groupOf = (n) => P.$eval(`.sr-row:has(b:text-is("${n}"))`, (r) => r.closest('.sr-group')?.querySelector('h4')?.textContent.replace(/\s+/g, ' ').trim() ?? '');
+  ok((await rowTxt('James Squire Ginger Beer')).includes('Short 1 pack') && /^Out of stock \d+$/.test(await groupOf('James Squire Ginger Beer')), '11. James Squire Ginger Beer: under Out of stock, "Short 1 pack"');
+  ok((await rowTxt('Kirin Ichiban')).includes('Collected 1 of 3 packs') && (await rowTxt('Kirin Ichiban')).includes('Flagged') && /^Low stock \d+$/.test(await groupOf('Kirin Ichiban')), '11. Kirin Ichiban: under Low stock, "Collected 1 of 3 packs" (flagged)');
   ok(await has(P, '#sr-short', 'Stock shortages') && await has(P, '#sr-inc', 'Collection incomplete') && (await rowTxt('Guinness')).includes('Collection incomplete · Interrupted') && (await rowTxt('Heineken')).includes('2 packs not collected'),
     '11. operational exceptions listed separately as Collection incomplete');
-  ok(!(await P.textContent('#sr-short + ul')).includes('Guinness'), '11. Guinness is not called a stock shortage');
+  ok(!(await P.textContent('.sreport:has(#sr-short)')).includes('Guinness'), '11. Guinness is not called a stock shortage');
   for (const s of ['.sr-row.k-out .sr-t b', '.sr-row.k-out .sr-t small', '.sr-row.k-low .sr-t small', '.sr-row.k-inc .sr-t small']) {
     const r = await contrast(P, s); ok(r >= 4.5, `14. readable text (${s}): contrast ${r.toFixed(1)}:1`);
   }

@@ -1,9 +1,9 @@
-// Finish screen, Gold Class Bar and Kitchen: "Short last night", folded until opened. What the previous full restock
-// finished short of (storeroom shortages, not "Not sure"), and where each stands tonight:
-//   Grey Goose     out last night, short again tonight   → "Still … tonight" (first)
-//   Vanilla Syrup  out last night, not entered tonight   → "Not on tonight's list: check if it's back in stock"
-//   Red Claw       out last night, entered, not collected → "On tonight's list, not collected yet"
-//   Patron Silver  low last night, collected tonight      → "Restocked tonight" (last)
+// Finish screen, Gold Class Bar and Kitchen: tonight's shortages grouped (Out of stock / Low stock), and what the
+// previous full restock finished short of (storeroom shortages, not "Not sure"):
+//   Grey Goose     out last night, short again tonight   → "Out last night too" on its row, first in its group
+//   Vanilla Syrup  out last night, not entered tonight   → "Short last night, not on tonight's list · Check it's back in stock"
+//   Red Claw       out last night, entered, not collected → not in the last-night list (it's on tonight's)
+//   Patron Silver  low last night, collected tonight      → not mentioned
 //   Heineken       "Not sure" last night                  → left out
 //   Curatif        short at an older full restock only   → left out (only the most recent full restock counts)
 // Candy Bar: not shown. Phone.
@@ -61,23 +61,27 @@ const toFinish = async (P) => { await P.click('.dock .dock-acts .btn.primary'); 
   await P.click(`${line('Grey Goose')} .fw-ok`); await gone(P, `${line('Grey Goose')} .fewer`);
   await toFinish(P);
   await P.waitForSelector('.lastnight', { timeout: 8000 });
-  // "Short last night" when it was the trading day before tonight's, else "Short at the last restock" (depends on the time zone the test runs in).
-  ok(/^Short (last night|at the last restock)/.test(await text(P, '.ln-h')) && (await text(P, '.ln-h')).includes(`${label(day(1))} · 4 items`), `"Short last night · ${label(day(1))} · 4 items": ` + await text(P, '.ln-h'));
-  ok(await P.locator('.ln-list').count() === 0 && await P.locator('.ln-h[aria-expanded="false"]').count() === 1, 'folded until opened');
-  await P.click('.ln-h');
-  const rows = await P.$$eval('.ln-row', (e) => e.map((x) => [x.dataset.last, x.querySelector('small').textContent.replace(/\s+/g, ' ').trim()]));
-  ok(JSON.stringify(rows.map((r) => r[0])) === JSON.stringify(['Grey Goose', 'Vanilla Syrup', 'Red Claw Shiraz', 'Patron Silver']), 'still short first, restocked last: ' + rows.map((r) => r[0]).join(', '));
-  // "last night" or "then", depending on whether that restock was the trading day before (time zone of the test run).
-  const said = Object.fromEntries(rows.map(([n, t]) => [n, t.replace(/^(Out|Low|Short) then · /, '$1 last night · ')]));
-  ok(/^Out last night · Still (out|short) tonight$/.test(said['Grey Goose']), 'Grey Goose: ' + said['Grey Goose']);
-  ok(said['Vanilla Syrup'] === 'Out last night · Not on tonight’s list: check if it’s back in stock', 'Vanilla Syrup: ' + said['Vanilla Syrup']);
-  ok(said['Red Claw Shiraz'] === 'Out last night · On tonight’s list, not collected yet', 'Red Claw: ' + said['Red Claw Shiraz']);
-  ok(said['Patron Silver'] === 'Low last night · Restocked tonight', 'Patron: ' + said['Patron Silver']);
-  ok(!rows.some((r) => /Heineken|Curatif/.test(r[0])), '"Not sure" and older restocks left out');
+  // Tonight's shortages, grouped: Out of stock / Low stock, each with a count.
+  const heads = await P.$$eval('.sreport .sr-group > h4', (e) => e.map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
+  ok(heads.length >= 1 && /^(Out of stock|Low stock|Not sure) \d+$/.test(heads[0]), 'grouped with a count: ' + heads.join(' | '));
+  // Grey Goose: short again → said on its row, first in its group.
+  await P.waitForSelector('.sr-row[data-outcome="Grey Goose"] .sr-again', { timeout: 8000 });
+  const again = await text(P, '.sr-row[data-outcome="Grey Goose"] .sr-again');
+  ok(/^Out (last night|last time) too$/.test(again), 'Grey Goose: "' + again + '"');
+  const gg = await P.$eval('.sr-row[data-outcome="Grey Goose"]', (r) => r.parentElement.firstElementChild === r);
+  ok(gg, 'short again: first in its group');
+  ok(await P.locator('.sr-row[data-outcome="Grey Goose"] small').first().innerText().then((t) => !/^Out of stock/.test(t)), 'no "Out of stock" repeated on the row (the group says it)');
+  // Patron (restocked tonight) and Red Claw (on tonight's list) aren't mentioned from last night.
+  ok(await P.locator('.sr-row[data-outcome="Patron Silver"]').count() === 0 && await P.locator('.ln-row[data-last="Patron Silver"]').count() === 0, 'Patron: restocked tonight, not mentioned');
+  ok(await P.locator('.ln-row[data-last="Red Claw Shiraz"]').count() === 0, 'Red Claw: on tonight\'s list, not in the last-night list');
+  // What was short last night and isn't on tonight's list at all: a short list to check.
+  const rows = await P.$$eval('.ln-row', (e) => e.map((x) => x.dataset.last));
+  ok(JSON.stringify(rows) === JSON.stringify(['Vanilla Syrup']) && /not on tonight’s list/.test(await text(P, '.ln-h')) && /back in stock/.test(await text(P, '.ln-h')),
+    'last night, not on tonight\'s list: just Vanilla Syrup ("check it\'s back in stock"): ' + rows.join(', ') + ' · ' + await text(P, '.ln-h'));
+  ok(!rows.some((r) => /Heineken|Curatif|Grey Goose/.test(r)), '"Not sure", older restocks and ones short again tonight left out');
   ok(await P.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'phone: no sideways scrolling');
-  await P.locator('.lastnight').scrollIntoViewIfNeeded();
+  await P.locator('.sreport').first().scrollIntoViewIfNeeded();
   await P.screenshot({ path: `${OUT}/p35-bar.png`, fullPage: true });
-  await P.click('.ln-h'); ok(await P.locator('.ln-list').count() === 0, 'tap again: folded');
 
   // Candy Bar: not shown (even with shortages the night before).
   await P.waitForTimeout(500);
