@@ -367,6 +367,7 @@ function StockReport({ outcomes, displayRule = false, onCorrect, board }: {
             : kind === 'low' ? <>Running low &middot; Collected {fmt(o.got)} of {q(o, o.needed)}</>
             : <>Collection incomplete &middot; {why(o)} &middot; {q(o, o.short)} not collected</>}</small>
         )}
+        {o.sides?.length ? <small className="sr-sides">Still needed on {o.sides.map((s) => `${s.side} · ${fmt(s.short)}`).join(', ')}</small> : null}
         {kind !== 'inc' && onBoard(o) ? (
           <small className="sr-board"><Icon name="check" />Already on the board &middot; short {onBoard(o)!.since === onBoard(o)!.last ? 'on' : 'since'} {dayLabel(onBoard(o)!.since)}</small>
         ) : null}

@@ -6,6 +6,8 @@ const PATHS = {
   next: <path d="M9 5l7 7-7 7" />,
   up: <path d="M12 19V5M6 11l6-6 6 6" />,
   down: <path d="M12 5v14M6 13l6 6 6-6" />,
+  chevdown: <path d="M6 9l6 6 6-6" />,
+  chevup: <path d="M6 15l6-6 6 6" />,
   plus: <path d="M12 5v14M5 12h14" />,
   x: <path d="M6 6l12 12M18 6L6 18" />,
   more: <><circle cx="5.5" cy="12" r="1.1" /><circle cx="12" cy="12" r="1.1" /><circle cx="18.5" cy="12" r="1.1" /></>,

@@ -194,6 +194,8 @@ export function Line({ line, items, write, oneArea, tickOnly = false, displayRul
   const [editing, setEditing] = useState(false);
   // "For BOH bar fridge": hidden until the name is tapped, when it's the only place it's going.
   const [showFor, setShowFor] = useState(false);
+  // A stand filled side by side: each side's share, shown on a tap of the amount.
+  const [showSides, setShowSides] = useState(false);
   const [draft, setDraft] = useState('');
   const [more, setMore] = useState(false);
   const [dReason, setDReason] = useState<ShortReason | null>(null); // null = not enough in the storeroom
@@ -250,15 +252,10 @@ export function Line({ line, items, write, oneArea, tickOnly = false, displayRul
   };
   const cancel = () => { if (st === 'part') write(clearCollectedUpdates(line)); close(); };
   /** Confirm saves it: all of it is "got all"; less is a shortfall ("not enough in storeroom" unless another reason). */
-  // The split for the amount typed: what staff set, as long as it still adds up to it (otherwise the default).
+  // The split for the amount typed: as set on Fill last time, as long as it still adds up (otherwise in proportion
+  // to what each side asked for). Staff change it on Fill the stand, only where there's a shortage.
   const split2 = sided && valid && num! < line.total
     ? (round2(line.parts.reduce((s, p) => s + (alloc[p.placementId] ?? 0), 0)) === round2(num!) ? alloc : defaultAlloc(num!)) : null;
-  const moveOne = (from: string, to: string) => {
-    if (!split2) return;
-    const a = { ...split2 }, pt = line.parts.find((p) => p.placementId === to)!;
-    if ((a[from] ?? 0) < step || (a[to] ?? 0) + step > pt.need) return;
-    a[from] = round2(a[from] - step); a[to] = round2((a[to] ?? 0) + step); setAlloc(a);
-  };
   const confirm = () => {
     if (!valid) return;
     const why = tickOnly ? 'insufficient' : dReason ?? 'insufficient', flag = tickOnly ? false : dFlag;
@@ -303,12 +300,20 @@ export function Line({ line, items, write, oneArea, tickOnly = false, displayRul
   const split = line.kind === 'qty' && line.parts.some((p) => p.label);
   // Going to one place only: the "For …" line stays out of the way (tap the name to see it). Split between places
   // (e.g. "For Confection stand 3, FOH drinks fridge 5"), it's always shown.
-  const tapFor = !tickOnly && line.kind === 'qty' && line.parts.length === 1 && inGroup === null && !!sub && sub.startsWith('For ');
+  // (A stand's side line says its side on a tap of the amount instead.)
+  const tapFor = !tickOnly && line.kind === 'qty' && line.parts.length === 1 && inGroup === null && !!sub && sub.startsWith('For ') && !isSideLine(line);
 
   return (
-    <div ref={rowRef} tabIndex={-1} className={`line ${st === 'done' ? 'done' : st === 'short' ? (info.reason === 'insufficient' ? 'short' : 'short op') : 'todo'} ${open ? 'editing' : ''}`} data-line={line.productName}>
+    <div ref={rowRef} tabIndex={-1} className={`line ${st === 'done' ? 'done' : st === 'short' ? (info.reason === 'insufficient' ? 'short' : 'short op') : 'todo'} ${open ? 'editing' : ''} ${isSideLine(line) ? 'sided' : ''}`} data-line={line.productName}>
       <div className="lrow">
-        {line.kind === 'qty' ? (
+        {line.kind === 'qty' && isSideLine(line) ? (
+          // The total for both sides; a tap shows each side's share (information only).
+          <button type="button" className="l-amt l-qty l-amt-btn" aria-expanded={showSides} onClick={() => setShowSides(!showSides)}
+            aria-label={`${round2(line.total)} ${u(line.total)} ${line.productName}: ${showSides ? 'hide' : 'show'} each side`}>
+            <b>{st === 'short' && !open ? <>{round2(got)}<i>/{round2(line.total)}</i></> : round2(line.total)}</b><small>{u(line.total)}</small>
+            <Icon name={showSides ? 'chevup' : 'chevdown'} className="l-chev" />
+          </button>
+        ) : line.kind === 'qty' ? (
           <span className="l-amt l-qty" aria-label={`${round2(line.total)} ${u(line.total)}`}>
             <b>{st === 'short' && !open ? <>{round2(got)}<i>/{round2(line.total)}</i></> : round2(line.total)}</b><small>{u(line.total)}</small>
           </span>
@@ -319,14 +324,11 @@ export function Line({ line, items, write, oneArea, tickOnly = false, displayRul
             <button type="button" className="l-nm-btn" aria-expanded={showFor} onClick={() => setShowFor(!showFor)}
               aria-label={`${line.productName}: ${showFor ? 'hide' : 'show'} where it's going`}><b>{line.productName}</b><Icon name="info" /></button>
           ) : <b>{line.productName}</b>}
-          {isSideLine(line) && !open ? (
-            // A stand filled side by side: the split stays in view (also once collected).
+          {isSideLine(line) && !open ? (st === 'short' || st === 'done') && (
+            // A stand filled side by side: one total; each side's share on a tap of the amount (split on Fill).
             <span className="l-sides">
-              {st === 'short' ? <small className="l-why">{round2(got)} collected of {round2(line.total)} requested{info.reason && info.reason !== 'insufficient' ? ` · ${shortReason(info.reason)}` : ''}
+              {st === 'short' ? <small className="l-why">{round2(got)} of {round2(line.total)} collected{info.reason && info.reason !== 'insufficient' ? ` · ${shortReason(info.reason)}` : ''}
                 <button type="button" className="linkbtn l-link" onClick={openEditor}>Change</button></small> : null}
-              <small className="l-split-sides">{sideShares(line, items).map((s) => (
-                <span key={s.placementId} className="l-side"><b>{s.side}</b>{st === 'short' ? <> requested {round2(s.requested)} &middot; gets <b>{round2(s.collected ?? 0)}</b></> : <> &middot; {round2(s.requested)}</>}</span>
-              ))}</small>
               {st === 'done' ? <small className="l-ok">Collected<button type="button" className="linkbtn l-link" onClick={undo}>Undo</button></small> : null}
             </span>
           ) : st === 'short' && !open ? (
@@ -340,6 +342,12 @@ export function Line({ line, items, write, oneArea, tickOnly = false, displayRul
         </div>
         {act}
       </div>
+      {isSideLine(line) && showSides && !open ? (
+        // Each side's share, on one line under the name (information only; tap the amount again to hide it).
+        <small className="l-split-sides">{sideShares(line, items).map((s) => (
+          <span key={s.placementId} className="l-side">{s.side} &middot; <b>{round2(s.requested)}</b></span>
+        ))}</small>
+      ) : null}
       {st !== 'done' && split && line.grabNote && !sameText(line.grabNote, storeLabel(line.locationName)) ? (
         <div className="l-dnotes"><p className="dr-detail">{line.grabNote}</p></div>
       ) : st !== 'done' && !split && (line.grabNote || line.putNote || line.fallbackNote) ? (
@@ -376,24 +384,6 @@ export function Line({ line, items, write, oneArea, tickOnly = false, displayRul
             {dShort !== null && dShort > 0 ? <span className="short-txt"><Icon name="warn" />Short {formatQty(dShort, line.unitSingular, line.unitPlural)}</span>
               : dShort === 0 ? <span className="fw-all"><Icon name="check" />That&rsquo;s all of it</span> : null}
           </div>
-          {split2 && num! > 0 ? (
-            <div className="fw-sides" role="group" aria-label="Where they go">
-              <p className="fw-q">Split between sides</p>
-              {line.parts.map((p, i) => {
-                const other = line.parts[i === 0 ? 1 : 0]?.placementId;
-                return (
-                  <div key={p.placementId} className="fw-side">
-                    <span><b>{p.side}</b> <small>requested {round2(p.need)}</small></span>
-                    <span className="pstep">
-                      <button type="button" onClick={() => other && moveOne(p.placementId, other)} disabled={(split2[p.placementId] ?? 0) <= 0} aria-label={`One less for ${p.side}`}><Icon name="minus" /></button>
-                      <b className="fw-n" aria-live="polite">{round2(split2[p.placementId] ?? 0)}</b>
-                      <button type="button" onClick={() => other && moveOne(other, p.placementId)} disabled={(split2[p.placementId] ?? 0) >= p.need || (split2[other!] ?? 0) <= 0} aria-label={`One more for ${p.side}`}><Icon name="plus" /></button>
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          ) : null}
           <div className="fw-foot">
             <button type="button" className="btn fw-x" onClick={cancel}>Cancel</button>
             {tickOnly ? null : <button type="button" className="linkbtn fw-more" onClick={() => setMore(!more)} aria-expanded={more}>More options{dReason || dFlag ? ' (1+)' : ''}<Icon name={more ? 'up' : 'down'} /></button>}

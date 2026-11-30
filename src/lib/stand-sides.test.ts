@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Catalogue } from './catalogue-types';
-import { EMPTY_ITEM, collectionLines, departmentView, gotAllUpdates, gotFewerSplitUpdates, isSideLine, lineGot, sideFillLists, sideShares, type ItemState } from './restock-logic';
+import { EMPTY_ITEM, collectionLines, departmentView, gotAllUpdates, gotFewerSplitUpdates, isSideLine, lineGot, sideFillLists, sideShares, stockOutcomes, type ItemState } from './restock-logic';
 
 // The Candy Bar confection stand with a Side A and a Side B section (same products), and the water stand above.
 const A = (id: string, name: string, sortOrder: number, parentAreaId: string | null = null, sectionMode: 'open' | 'side' = 'open') =>
@@ -52,5 +52,17 @@ describe('a stand checked side by side', () => {
     apply(m, gotAllUpdates(ls.find((l) => l.productName === 'Kit Kat')!));
     apply(m, gotFewerSplitUpdates(ls.find((l) => l.productName === 'Snickers Pods')!, new Map([['sn-a', 3], ['sn-b', 1]]), 'insufficient', false));
     expect(fill()).toEqual(['Side A: 3 Snickers Pods', 'Side B: 1 Snickers Pods, 1 Kit Kat']);
+  });
+  it('short: what each side still needs goes to Finish (8 for Side A and 2 for Side B, 8 collected, 6 on Side A)', () => {
+    const m = items({ 'sn-a': { requestedQty: 8 }, 'sn-b': { requestedQty: 2 } });
+    const sn = collectionLines(view.placements, m).find((l) => l.productName === 'Snickers Pods')!;
+    apply(m, gotFewerSplitUpdates(sn, new Map([['sn-a', 6], ['sn-b', 2]]), 'insufficient', false));
+    const [o] = stockOutcomes(collectionLines(view.placements, m), m, view.byId);
+    expect(o.productName).toBe('Snickers Pods');
+    expect(o.short).toBe(2);
+    expect(o.sides).toEqual([{ side: 'Side A', short: 2 }]);
+    // All on Side A instead: Side B is the one short.
+    apply(m, gotFewerSplitUpdates(sn, new Map([['sn-a', 8], ['sn-b', 0]]), 'insufficient', false));
+    expect(stockOutcomes(collectionLines(view.placements, m), m, view.byId)[0].sides).toEqual([{ side: 'Side B', short: 2 }]);
   });
 });

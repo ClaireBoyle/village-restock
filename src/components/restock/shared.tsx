@@ -1,4 +1,5 @@
 'use client';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Icon, type IconName } from '@/components/Icon';
 import type { AreaStatus } from '@/lib/restock-logic';
 import type { CatDepartment } from '@/lib/catalogue-types';
@@ -67,9 +68,27 @@ export function Ring({ pct, st }: { pct: number; st: BadgeState }) {
   );
 }
 
+/**
+ * The bottom bar. Fixed to the bottom of the screen (a sticky bar can get left mid-screen while scrolling on an
+ * iPhone), with a spacer of the same height at the end of the page so nothing is hidden behind it.
+ */
 export function Dock({ icon, title, sub, progress, above, children }: { icon: IconName; title: React.ReactNode; sub?: React.ReactNode; progress?: number; above?: React.ReactNode; children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [h, setH] = useState(0);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => setH(Math.ceil(el.getBoundingClientRect().height));
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   return (
-    <div className="dock">
+    <>
+    <div className="dock-space" aria-hidden="true" style={{ height: h }} />
+    <div className="dock" ref={ref}>
       {above}
       {progress !== undefined ? <div className="dock-bar" aria-hidden="true"><i style={{ width: `${Math.round(Math.min(1, Math.max(0, progress)) * 100)}%` }} /></div> : null}
       <div className="wrap dock-in">
@@ -78,6 +97,7 @@ export function Dock({ icon, title, sub, progress, above, children }: { icon: Ic
         <div className="dock-acts">{children}</div>
       </div>
     </div>
+    </>
   );
 }
 

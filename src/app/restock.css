@@ -146,7 +146,7 @@ button.pill:hover{background:var(--surface-2)}
 .conflict .opts .btn{flex:1;min-width:110px;min-height:48px}
 
 /* ---------- Dock (frosted, like the app bar) ---------- */
-.dock{position:sticky;bottom:0;z-index:15;background:var(--topbg);-webkit-backdrop-filter:saturate(1.6) blur(16px);backdrop-filter:saturate(1.6) blur(16px);border-top:1px solid var(--hair);padding-bottom:env(safe-area-inset-bottom,0px)}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:15;transform:translateZ(0);background:var(--topbg);-webkit-backdrop-filter:saturate(1.6) blur(16px);backdrop-filter:saturate(1.6) blur(16px);border-top:1px solid var(--hair);padding-bottom:env(safe-area-inset-bottom,0px)}
 .dock-in{display:flex;gap:12px;align-items:center;justify-content:space-between;padding-block:10px;flex-wrap:wrap}
 .dock-txt{display:flex;gap:12px;align-items:center;font-size:15.5px;min-width:0;flex:1}
 .dock-txt>.ic{color:var(--d-accent);width:24px;height:24px}
@@ -1894,3 +1894,47 @@ button.room-h,button.lgrp-h{scroll-margin-top:calc(env(safe-area-inset-top,0px) 
    an amount is entered on a narrow phone. */
 .card.prow>.pc.pc-extra{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px}
 .pc-extra .pnn{min-width:0;height:44px;padding:0 12px;font-size:13.5px}
+
+/* =============================================================================
+   Candy Bar confection stand: Collect and Fill the stand share one row layout. The amount first, in a fixed column so
+   the numbers line up (big and bold, the unit under it), then the square photo and the name. Collect: Got fewer and
+   the round tick on the right; a tap on the amount shows each side's share. The amount stays readable once collected.
+   ============================================================================= */
+.line.sided .lrow,.line.sided .lrow:has(>.l-btns){display:flex;align-items:center;gap:10px}
+.line.sided .lrow>.l-amt{flex:none;width:64px;min-width:64px;height:58px;padding:0 4px;position:relative}
+.line.sided .lrow>.l-amt b{font-size:26px;line-height:1}
+.line.sided .lrow>.l-amt small{font-size:12px;margin-top:3px}
+.line.sided .lrow>.l-photo,.line.sided .lrow>.pthumb.l-photo{flex:none;width:42px;height:42px;border-radius:9px}
+.line.sided .lrow>.l-nm,.line.sided .lrow:has(>.l-btns)>.l-nm{flex:1;min-width:0;align-self:center}
+.line.sided .lrow:has(>.l-btns)>.l-amt,.line.sided .lrow:has(>.l-btns)>.l-photo,.line.sided .lrow:has(>.l-btns) .l-tick{align-self:center}
+.line.sided .lrow>.l-nm>b{overflow-wrap:normal;word-break:normal}
+.line.sided .lrow:has(>.l-btns)>.l-btns{display:flex;flex:none;align-items:center;gap:8px}
+.line.sided .lrow:has(>.l-btns) .btn.l-few{min-height:44px;padding:0 10px;font-size:13px;border-radius:11px}
+.line.sided .lrow .l-tick{width:46px;height:46px;min-height:46px}
+.l-amt-btn{border:0;cursor:pointer;color:inherit;font:inherit;-webkit-tap-highlight-color:transparent}
+.l-amt-btn .l-chev{position:absolute;right:2px;top:2px;width:14px;height:14px;stroke-width:2.4;opacity:.7}
+.l-amt-btn[aria-expanded="true"]{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--d-accent) 70%,transparent)}
+.line.sided>.l-split-sides{display:flex;flex-wrap:wrap;gap:2px 18px;margin:2px 0 0;padding-left:calc(64px + 42px + 20px);font-size:13.5px;color:var(--ink-2)}
+.line.sided:not(:has(.l-photo))>.l-split-sides{padding-left:calc(64px + 10px)}
+.line.sided .l-split-sides b{color:var(--ink);font-weight:700}
+.line.sided .l-split-sides .l-side{white-space:nowrap}
+.line.done.sided .lrow .l-amt b,.line.done.sided .lrow .l-amt small{opacity:1}
+.line.done.sided .lrow .l-nm>b{opacity:.9}
+@media (max-width:640px){
+  .line.sided .lrow,.line.sided .lrow:has(>.l-btns){gap:8px}
+  .line.sided .lrow>.l-amt{width:58px;min-width:58px;height:54px}
+  .line.sided .lrow>.l-amt b{font-size:24px}
+  .line.sided .lrow>.l-photo,.line.sided .lrow>.pthumb.l-photo{width:38px;height:38px}
+  .line.sided .lrow:has(>.l-btns) .btn.l-few{padding:0 8px;font-size:12.5px}
+  .line.sided .lrow .l-tick{width:44px;height:44px;min-height:44px}
+  .line.sided>.l-split-sides{padding-left:calc(58px + 38px + 16px)}
+  .line.sided:not(:has(.l-photo))>.l-split-sides{padding-left:calc(58px + 8px)}
+}
+/* Fill the stand: the same rows, what goes on that side; a short one says what that side still needs. */
+.fill-line .lrow{min-height:58px}
+.line.fill-line .lrow .l-nm .fill-short{display:block;margin-top:2px;font-size:12.5px;font-weight:600;color:var(--warn-fill)}
+.fill-line .fill-step{flex:none;display:flex;gap:6px}
+.fill-line .fill-step button{width:44px;height:44px}
+/* A side still short on Fill: amber, like a shortage to come (not an error). */
+.line.fill-line.short,.theme-navy .line.fill-line.short{background:color-mix(in srgb,var(--warn-bg) 40%,var(--surface));border-color:color-mix(in srgb,var(--warn-fill) 40%,transparent);border-left-color:var(--warn-fill)}
+.line.fill-line.short .lrow .l-amt{background:color-mix(in srgb,var(--warn-bg) 60%,transparent)}

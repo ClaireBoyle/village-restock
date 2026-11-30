@@ -997,6 +997,8 @@ export interface StockOutcome {
   auto?: 'out' | 'low' | 'unconfirmed';
   overridden?: boolean;
   placementIds?: string[];
+  /** A stand filled side by side (Candy Bar confection stand): what each side is still short. */
+  sides?: { side: string; short: number }[];
 }
 
 /**
@@ -1031,7 +1033,11 @@ export function stockOutcomes(lines: CollectionLine[], items: Map<string, ItemSt
       const auto = upstairsStatus(got, check), status = upstairsStatus(got, check, override);
       return { upstairs: check, auto, status, overridden: status !== auto, placementIds: l.parts.map((p) => p.placementId) };
     })() : null;
+    // Filled side by side: the shortfall of each side (e.g. 8 of 10 collected, 6 on Side A → Side A still needs 2).
+    const sides = isSideLine(l) && l.parts.length > 1
+      ? sideShares(l, items).map((s) => ({ side: s.side, short: round2(Math.max(0, s.requested - (s.collected ?? 0))) })).filter((s) => s.short > 0) : [];
     out.push({
+      ...(sides.length ? { sides } : {}),
       productName: l.productName, unitSingular: l.unitSingular, unitPlural: l.unitPlural,
       status: bar ? bar.status : confirmed ? shortStatus(got, info.noneOnDisplay, displayRule) : 'not_topped_up',
       noneOnDisplay: confirmed && got === 0 && info.noneOnDisplay,
