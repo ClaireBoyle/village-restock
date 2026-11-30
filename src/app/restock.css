@@ -1934,3 +1934,5 @@ button.room-h,button.lgrp-h{scroll-margin-top:calc(env(safe-area-inset-top,0px) 
 /* A side still short on Fill: amber, like a shortage to come (not an error). */
 .line.fill-line.short,.theme-navy .line.fill-line.short{background:color-mix(in srgb,var(--warn-bg) 40%,var(--surface));border-color:color-mix(in srgb,var(--warn-fill) 40%,transparent);border-left-color:var(--warn-fill)}
 .line.fill-line.short .lrow .l-amt{background:color-mix(in srgb,var(--warn-bg) 60%,transparent)}
+/* Once an amount is entered (− box +), Needs portioning goes under it, so the name keeps its room. */
+.card.prow>.pc.pc-extra:has(.pstep){flex-direction:column;align-items:flex-end;flex-wrap:nowrap}
