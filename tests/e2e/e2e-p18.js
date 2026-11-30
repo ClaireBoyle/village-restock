@@ -57,18 +57,22 @@ const waitDb = async (q, check, ms = 20000) => { const end = Date.now() + ms; fo
   ok(await sees(P, '.admits', 'Gold Class admits'), 'admits box (targets exist)');
   await P.screenshot({ path: `${OUT}/p18-defrost-rows.png` });
 
-  // 2. Set amount or Not needed (planning only: nothing is pulled yet).
+  // 2. The amount: blank means not needed (no "Not needed" button). Then, on the same row, pulled or not.
   // The box shows the saved amount a moment after a tap or a typed number.
   const qv = async (n, want) => { const end = Date.now() + 4000; for (;;) { const v = await P.locator(`${drow(n)} .dr-step .qty-input`).inputValue(); if (want === undefined || v === want || Date.now() > end) return v; await P.waitForTimeout(100); } };
-  ok((await P.locator(`${drow('Bao Buns')} .dr-b`).allInnerTexts()).join('|') === 'Not needed' && await qv('Bao Buns') === '' && await P.isDisabled(`${drow('Bao Buns')} button[aria-label="One less Bao Buns"]`),
-    'untouched: − (off) – + beside "Not needed", no "Set amount" step');
-  ok((await P.locator(`${drow('Bao Buns')} .dr-unit`).innerText()) === 'buns', 'the unit beside the box: "buns"');
+  ok(await P.locator('article.drow2 .dr-nn').count() === 0 && await qv('Bao Buns') === '' && await P.isDisabled(`${drow('Bao Buns')} button[aria-label="One less Bao Buns"]`),
+    'untouched: − (off) – +, no "Not needed" (blank means not needed)');
+  ok((await P.locator(`${drow('Bao Buns')} .dr-unit`).innerText()) === 'buns' && await P.locator(`${drow('Bao Buns')} .dr-pull`).count() === 0, 'the unit beside the box: "buns"; nothing to pull yet');
   await P.click(`${drow('Bao Buns')} button[aria-label="One more Bao Buns"]`);
   await P.click(`${drow('Bao Buns')} button[aria-label="One more Bao Buns"]`);
   ok(await qv('Bao Buns', '2') === '2' && (await P.textContent(`${drow('Bao Buns')} .ps`)).includes('2 buns to pull'), 'Bao buns: + + → 2 buns to pull');
-  await P.click(`${drow('Brownie')} .dr-nn`);
+  ok((await P.locator(`${drow('Bao Buns')} .dr-pull .dr-b`).allInnerTexts()).map((t) => t.trim()).join('|') === 'None upstairs|Only some|Pulled', 'then, on the same row: None upstairs · Only some · ✓ Pulled');
+  // − back to blank.
+  await P.click(`${drow('Bao Buns')} button[aria-label="One less Bao Buns"]`); await P.click(`${drow('Bao Buns')} button[aria-label="One less Bao Buns"]`);
+  ok(await qv('Bao Buns', '') === '' && await P.locator(`${drow('Bao Buns')} .dr-pull`).count() === 0, '− from 1: blank again (not needed), nothing to pull');
+  await P.click(`${drow('Bao Buns')} button[aria-label="One more Bao Buns"]`); await P.click(`${drow('Bao Buns')} button[aria-label="One more Bao Buns"]`); await qv('Bao Buns', '2');
   await P.click(`${drow('Sticky Date')} button[aria-label="One more Sticky Date"]`); await P.click(`${drow('Sticky Date')} button[aria-label="One more Sticky Date"]`);
-  ok(await P.locator(`${drow('Brownie')} .dr-nn.on`).count() === 1 && await P.locator(`${drow('Brownie')} .dr-step`).count() === 0, 'Brownie: "✓ Not needed" (the amount goes)');
+  ok(await sees(P, `${drow('Sticky Date')} .dr-pull-down`, 'on the collection list') && await P.locator(`${drow('Sticky Date')} .dp-ok`).count() === 0, 'Sticky Date (from downstairs): "on the collection list", nothing to pull');
   await P.fill(`${drow('Grilled Chicken')} #q-${await P.getAttribute(drow('Grilled Chicken'), 'data-placement')}`, '6'); await P.keyboard.press('Tab');
   ok(await qv('Grilled Chicken', '6') === '6', 'Grilled chicken: typed 6 straight into the box');
 
@@ -90,44 +94,28 @@ const waitDb = async (q, check, ms = 20000) => { const end = Date.now() + ms; fo
   ok(await sees(P, `${drow('9" Pizza Bases')} .ps`, '26 bases'), 'back to suggested: 36 − 10 = 26 for 200 admits');
   const [s] = await waitDb(() => sql`select forecast_admits from restock_sessions where kind = 'full'`, (r) => r[0]?.forecastAdmits === 200);
   ok(s?.forecastAdmits === 200, 'admits saved on the restock (200)');
-  // The footer: progress, then Continue → Freezer 1 (the collection list is secondary).
-  ok(await sees(P, '.dock .dr-progress', '6 of 16') && await sees(P, '.dock .dr-progress', '4 upstairs to pull'), 'footer: "6 of 16 reviewed · 4 upstairs to pull"');
-  // Opened fresh, at the top: the pull list first (it's out of view).
-  await P.reload(); await P.waitForSelector('article.drow2'); await P.evaluate(() => window.scrollTo(0, 0)); await P.waitForTimeout(400);
-  ok(/^(View upstairs items to pull|To pull) \(4\)$/.test(await primaryText(P)) && await P.locator('.dock .dr-list').count() === 1, 'main action "View upstairs items to pull (4)" ("To pull (4)" on a phone), collection list secondary: ' + await primaryText(P));
-  // Mark the rest not needed, then undo (untouched rows stay unchecked until then).
-  await P.click('.dr-rest-b');
-  ok(await sees(P, '.dr-rest', '10 marked not needed') && await sees(P, '.dock .dr-progress', '16 of 16'), '"Mark the remaining 10 not needed": 16 of 16 reviewed');
-  await P.click('.dr-rest .linkbtn');
-  ok(await sees(P, '.dock .dr-progress', '6 of 16') && await qv('Beef Patties', '') === '' && await P.locator(`${drow('Beef Patties')} .dr-nn.on`).count() === 0, 'Undo: back to 6 of 16, untouched rows unchecked again');
-  // The main action goes to the pull list first; once it's in view, Continue → Freezer 1.
-  await P.reload(); await P.waitForSelector('article.drow2'); await P.evaluate(() => window.scrollTo(0, 0)); await P.waitForTimeout(400);
-  ok(/To pull|View upstairs/.test(await primaryText(P)), 'reopened at the top: the pull list first');
-  await P.click('.dock .dock-acts .btn.primary');
-  for (let k = 0; k < 30 && !(await primaryText(P)).includes('Continue'); k++) await P.waitForTimeout(150);
-  ok((await primaryText(P)).includes('Continue') && (await primaryText(P)).includes('Freezer 1') && await P.locator('#pull-h').isVisible(), 'tapped: the pull list in view, then "Continue → Freezer 1"');
+  // The footer: what's to defrost and how much is pulled, then Continue → Freezer 1 (the collection list is secondary).
+  ok(await sees(P, '.dock .dr-progress', '5 to defrost') && await sees(P, '.dock .dr-progress', '0 of 4 pulled'), 'footer: "5 to defrost · 0 of 4 pulled": ' + await P.innerText('.dock .dr-progress'));
+  ok((await primaryText(P)).includes('Continue') && (await primaryText(P)).includes('Freezer 1') && await P.locator('.dock .dr-list').count() === 1 && await P.locator('#pull-h, .dpull, .dr-rest').count() === 0,
+    'one list: no separate "Pull for defrost" step, no "Mark the remaining not needed"; Continue → Freezer 1');
   await P.screenshot({ path: `${OUT}/p18-defrost-suggested.png`, fullPage: true });
 
-  // 4. Pull for defrost: grouped by where it's collected, destination kept; Pulled only once moved.
-  ok(await sees(P, '.dpull .sec-title', 'Pull for defrost'), '"Pull for defrost" on the Defrost page');
-  const groups = await P.$$eval('.dpull .grab-group h4', (e) => e.map((x) => x.childNodes[0].textContent.replace(/\s+/g, ' ').trim()));
-  ok(groups.join('|') === 'Freezer 1 · Lower left|Freezer 1 · Lower right|Freezer 2', `walking order, by compartment: ${groups.join(', ')}`);
-  ok(await sees(P, `.dpull .grab-group:has(h4:text-is("Freezer 2")) ${pline('Grilled Chicken')}`, '6') && await sees(P, `${pline('Pulled Beef (Bao)')} .dp-to`, '→ Upstairs walk-in fridge'), 'each item with its destination beside it');
-  ok(await sees(P, `${pline('Grilled Chicken')} .dp-spot`, 'Above the arancini drawer'), 'and where exactly to grab it (above the arancini drawer)');
-  ok(await P.locator(pline('Sticky Date')).count() === 0 && await sees(P, '.dp-down', 'Sticky Date') && await sees(P, '.dp-down', 'collection list') && await P.locator(pline('Brownie')).count() === 0,
-    'desserts from downstairs: not on the pull list, "on the collection list"');
-  ok((await P.locator(`${pline('Bao Buns')} .dr-b`).allInnerTexts()).map((t) => t.trim()).join('|') === 'Not upstairs|Only some|Pulled', 'each pull: Not upstairs · Only some · Pulled');
-  for (const n of ['Bao Buns', '9" Pizza Bases']) await P.click(`${pline(n)} .dp-ok`);
+  // 4. Pulled or not, on each row: where to grab it, then ✓ Pulled · Only some · None upstairs.
+  ok(await sees(P, `${drow('Grilled Chicken')} .dr-pull-q`, 'Above the arancini drawer'), 'where exactly to grab it (above the arancini drawer)');
+  for (const n of ['Bao Buns', '9" Pizza Bases']) await P.click(`${drow(n)} .dp-ok`);
+  ok(await sees(P, `${drow('Bao Buns')} .dr-pull-done`, 'Pulled 2 buns'), 'Pulled: "✓ Pulled 2 buns" with Undo');
   // None of the beef upstairs: one tap. All of it comes from downstairs (and the freezer still gets its 4 back).
-  await P.click(`${pline('Pulled Beef (Bao)')} .dp-none`);
-  ok(await sees(P, pline('Pulled Beef (Bao)'), 'Not upstairs · all 4 × 1 kg bags from Downstairs walk-in freezer (on the collection list)') && await sees(P, `${drow('Pulled Beef (Bao)')} .ps`, 'Not upstairs'),
-    'not upstairs: "Not upstairs · all 4 bags from Downstairs walk-in freezer"');
+  await P.click(`${drow('Pulled Beef (Bao)')} .dp-none`);
+  ok(await sees(P, `${drow('Pulled Beef (Bao)')} .dr-pull-done`, 'None upstairs · all 4 × 1 kg bags from Downstairs walk-in freezer (on the collection list)'), 'none upstairs: all 4 bags from the downstairs walk-in freezer');
   // Freezer 2 only had 4 chicken: the other 2 come from downstairs (not a shortage).
-  await P.click(`${pline('Grilled Chicken')} .dp-few`);
-  await P.fill(`${pline('Grilled Chicken')} .dp-edit input`, '4'); await P.click(`${pline('Grilled Chicken')} .dp-edit .btn.primary`);
-  ok(await sees(P, pline('Grilled Chicken'), 'Pulled 4') && await sees(P, pline('Grilled Chicken'), '2 packets more from Downstairs walk-in freezer (on the collection list)'), 'not enough upstairs: 4 pulled, 2 more from downstairs');
-  ok(await sees(P, `${drow('Grilled Chicken')} .ps`, 'Pulled 4 of 6') && await sees(P, `${drow('Bao Buns')} .ps`, 'Pulled 2 buns'), 'rows say what was pulled');
-  ok(await sees(P, '.dpull .sec-title small', '4 of 4 pulled') && await sees(P, '.dock .dr-progress', 'nothing upstairs to pull'), 'all four dealt with: "nothing upstairs to pull"');
+  await P.click(`${drow('Grilled Chicken')} .dp-few`);
+  await P.fill(`${drow('Grilled Chicken')} .dr-pull-edit input`, '4'); await P.click(`${drow('Grilled Chicken')} .dr-pull-edit .btn.primary`);
+  ok(await sees(P, `${drow('Grilled Chicken')} .dr-pull-done`, 'Pulled 4') && await sees(P, `${drow('Grilled Chicken')} .dr-pull-done`, '2 packets more from Downstairs walk-in freezer (on the collection list)'), 'only some: 4 pulled, 2 more from downstairs');
+  ok(await sees(P, '.dock .dr-progress', '4 of 4 pulled'), 'all four dealt with: "4 of 4 pulled"');
+  // Undo, then Pulled again.
+  await P.click(`${drow('Bao Buns')} .dr-pull-done .linkbtn`); await P.waitForSelector(`${drow('Bao Buns')} .dp-ok`);
+  ok(await P.locator(`${drow('Bao Buns')} .dp-ok`).count() === 1 && await sees(P, '.dock .dr-progress', '3 of 4 pulled'), 'Undo: back to the three choices ("3 of 4 pulled")');
+  await P.click(`${drow('Bao Buns')} .dp-ok`);
   await P.screenshot({ path: `${OUT}/p18-defrost-pull.png`, fullPage: true });
 
   // 5. Freezer 1 / Freezer 2: what was actually pulled is suggested, to bring up from downstairs.
@@ -268,7 +256,7 @@ const waitDb = async (q, check, ms = 20000) => { const end = Date.now() + ms; fo
   const P2 = await (await b.newContext({ ...devices['iPhone 13'] })).newPage(); P2.on('pageerror', (e) => errs.push(e.message));
   await P2.goto(B + '/'); await P2.waitForSelector('.dcard2'); await P2.click('.who'); await P2.fill('#staffname', 'Jo'); await P2.click('.sheet .btn.primary');
   await P2.click('.dcard2:has-text("Kitchen") >> nth=0'); await P2.click('.type-full button.btn.primary'); await P2.waitForSelector(drow('Croissants'));
-  ok(await P2.locator(`${drow('Croissants')} .dr-nn`).count() === 1, 'new item: Pull or Not needed, like the rest');
+  ok(await P2.locator(`${drow('Croissants')} .dr-step`).count() === 1 && await P2.locator(`${drow('Croissants')} .dr-nn`).count() === 0, 'new item: an amount, like the rest');
   ok(!errs.length, 'no page errors ' + errs.join(' | '));
   await b.close(); await sql.end();
 })().catch(async (e) => { console.error(e); await sql.end(); process.exit(1); });

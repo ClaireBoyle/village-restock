@@ -1936,3 +1936,37 @@ button.room-h,button.lgrp-h{scroll-margin-top:calc(env(safe-area-inset-top,0px) 
 .line.fill-line.short .lrow .l-amt{background:color-mix(in srgb,var(--warn-bg) 60%,transparent)}
 /* Once an amount is entered (− box +), Needs portioning goes under it, so the name keeps its room. */
 .card.prow>.pc.pc-extra:has(.pstep){flex-direction:column;align-items:flex-end;flex-wrap:nowrap}
+
+/* Defrost: pulled or not, on the item's own row once it has an amount (no separate "Pull for defrost" list).
+   "Pull from Freezer 1 · Lower left", then None upstairs · Only some · ✓ Pulled (the main one, on the right). */
+.dr-pull{flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:2px;padding-top:8px;border-top:1px dashed var(--hair)}
+.theme-navy .dr-pull{border-top-color:rgba(255,255,255,.12)}
+.dr-pull-q{flex:1 1 160px;min-width:0;font-size:13.5px;color:var(--ink-2);line-height:1.3}
+.dr-pull-q b{color:var(--ink);font-weight:600}
+.dr-pull-b{display:flex;gap:8px;margin-left:auto}
+.dr-pull .dr-b{flex:none;min-height:44px;padding:0 12px;font-size:14px}
+.dr-pull .dr-b.dp-none{display:inline-flex;color:var(--ink)}
+.dr-pull .dr-b.dp-ok{background:var(--ok);border-color:var(--ok);color:#fff;padding:0 16px}
+.theme-navy .dr-pull .dr-b.dp-ok,.theme-gold .dr-pull .dr-b.dp-ok{background:#2E9E68;border-color:#2E9E68;color:#fff}
+.dr-pull-done{justify-content:space-between}
+.dr-pull-done p{margin:0;display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600}
+.dr-pull-done.ok p{color:var(--ok)}
+.dr-pull-done.warn p{color:var(--warn)}
+.dr-pull-done .ic{width:17px;height:17px;flex:none}
+.dr-pull-down{margin:0;color:var(--ink-2);font-size:13.5px;gap:6px;flex-wrap:nowrap;align-items:flex-start}
+.dr-pull-down .ic{flex:none;margin-top:2px}
+.dr-pull-down .ic{width:16px;height:16px}
+.dr-pull-edit label{font-weight:600;font-size:14px}
+.dr-pull-edit .nbox{width:64px;height:44px;text-align:center;font-size:17px;font-weight:700}
+.dr-pull-of{font-size:13.5px;color:var(--ink-2)}
+@media (max-width:640px){
+  .dr-pull-b{width:100%;margin-left:0}
+  .dr-pull-b .dr-b{flex:1 1 0;min-width:0;padding:0 6px;font-size:13.5px;white-space:nowrap}
+  .dr-pull-b .dr-b .ic{width:15px;height:15px}
+}
+.dr-allbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;border-radius:12px;background:color-mix(in srgb,var(--ok) 10%,var(--surface));border:1px solid color-mix(in srgb,var(--ok) 30%,transparent)}
+.theme-navy .dr-allbar{background:rgba(46,158,104,.12);border-color:rgba(46,158,104,.35)}
+.dr-allbar span{font-size:14px;color:var(--ink-2)}
+.dr-allbar span b{color:var(--ink)}
+.dr-allbar .dr-b.dp-all{flex:none;min-height:44px;background:var(--ok);border-color:var(--ok);color:#fff}
+.theme-navy .dr-allbar .dr-b.dp-all,.theme-gold .dr-allbar .dr-b.dp-all{background:#2E9E68;border-color:#2E9E68}

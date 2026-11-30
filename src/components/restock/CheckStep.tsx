@@ -9,7 +9,7 @@ import {
 } from '@/lib/restock-logic';
 import { applyStockPrep, tickPrep } from '@/lib/client/prep-store';
 import { defrostRowInfo } from '@/lib/defrost-rows';
-import { AdmitsBox, DefrostPullList, DefrostRouteLine, DefrostRow } from './DefrostParts';
+import { AdmitsBox, DefrostRouteLine, DefrostRow } from './DefrostParts';
 import { LinkedRow, PortionCheckRow, RefillRow } from './KitchenRows';
 import { useLive } from '@/lib/client/hooks';
 import { Line } from './CollectStep';
@@ -43,8 +43,6 @@ export function CheckStep({ ctx, phase = 'all' }: { ctx: RestockCtx; phase?: 'fo
   const [zoom, setZoom] = useState(false);
   const photos = useProductPhotos();
   const [review, setReview] = useState(false);
-  // Defrost: the rows "Mark remaining items not needed" marked, so they can be undone.
-  const [bulk, setBulk] = useState<string[] | null>(null);
   const [openSecs, setOpenSecs] = useState<Record<string, boolean>>({});
   // A stand checked side by side (e.g. the confection stand): the side staff are on, kept while they work
   // through it (remembered per area on this device).
@@ -79,8 +77,6 @@ export function CheckStep({ ctx, phase = 'all' }: { ctx: RestockCtx; phase?: 'fo
   // Morning prep handover (Kitchen): portioning checks while refilling tick their task on it.
   const handover = useLive(async () => (ctx.prepTasks.length ? localDb().prep.get(session.id) : undefined), [session.id, ctx.prepTasks.length], undefined);
 
-  // Defrost: whether the "Pull for defrost" list has been scrolled into view (then the dock says Continue).
-  const [pullSeen, setPullSeen] = useState<string | null>(null);
   // "Start over" for this area: the confirmation sheet, then a few seconds to undo it.
   const [startOver, setStartOver] = useState(false);
   type Snap = { areaName: string; ups: { placementId: string; fields: Partial<ItemState> }[]; area: { id: string; status: 'not_started' | 'complete' | 'skipped'; reason: string | null } | null };
@@ -134,15 +130,16 @@ export function CheckStep({ ctx, phase = 'all' }: { ctx: RestockCtx; phase?: 'fo
   const grabAll = phase !== 'all' ? refillLines(session.kind, ctx.placements, recorded, items) : [];
   const downstairs = collectionLines(collectPlacements(session.kind, ctx.placements, recorded), items);
   const lines = [...(phase === 'foh' ? grabAll : []), ...downstairs];
-  // Defrost (Kitchen): its own page. Amounts set here; Pulled once moved, on "Pull for defrost" below.
+  // Defrost (Kitchen): its own page. The amount, then Pulled (or None upstairs / Only some) on the same row.
   const defrostRows = cur.placements.filter((p) => p.defrost);
   const isDefrost = defrostRows.length > 0 && !ctx.refill;
   const pickupOf = (p: (typeof cur.placements)[number]) => session.kind === 'full' && !!p.pickupAreaId;
   const dItem = (p: (typeof cur.placements)[number]) => items.get(p.placementId) ?? EMPTY_ITEM;
-  const reviewed = defrostRows.filter((p) => dItem(p).requestedQty !== null).length;
-  const untouched = defrostRows.filter((p) => dItem(p).requestedQty === null && !dItem(p).conflict);
   // Upstairs freezer pulls not done yet ("View upstairs items to pull"), and whether that list has been reached.
   const pullTodo = isDefrost ? defrostRows.filter((p) => pickupOf(p) && (needOf(p, dItem(p)) ?? 0) > 0 && pullState(p, dItem(p)).state === 'todo').length : 0;
+  // The footer: how many to defrost, and of those from the upstairs freezers, how many are pulled.
+  const toDefrost = isDefrost ? defrostRows.filter((p) => (needOf(p, dItem(p)) ?? 0) > 0).length : 0;
+  const toPull = isDefrost ? defrostRows.filter((p) => pickupOf(p) && (needOf(p, dItem(p)) ?? 0) > 0).length : 0;
   // Start over: what's entered on this screen (cleared), and what's already collected or pulled (kept).
   type Raw = ItemState & { updatedBy?: string | null };
   const rawOf = (p: { placementId: string }) => ctx.rawItems.get(p.placementId) as Raw | undefined;
@@ -178,13 +175,6 @@ export function CheckStep({ ctx, phase = 'all' }: { ctx: RestockCtx; phase?: 'fo
   const grabGroups = groupByStoreroom(grab, view.pickupOrder);
   const lineStateOf = (l: CollectionLine) => lineState(l, items);
   const writeItems = (ups: { placementId: string; fields: Partial<ItemState> }[]) => void setItems(session.id, ups, who);
-  // "Mark remaining items not needed" (untouched rows only), with an undo for the ones still at 0.
-  const markRest = () => { const ids = untouched.map((p) => p.placementId); setBulk(ids); writeItems(ids.map((id) => ({ placementId: id, fields: { requestedQty: 0 } }))); };
-  const undoRest = () => {
-    if (!bulk) return;
-    writeItems(bulk.filter((id) => ctx.rawItems.get(id)?.requestedQty === 0).map((id) => ({ placementId: id, fields: { requestedQty: null } })));
-    setBulk(null);
-  };
   // Refill FOH flow: one next action. "Done → <next area>" marks this area done (nothing entered is fine)
   // and moves on; once every area here is done or skipped, it's the next step.
   const flow = phase !== 'all';
@@ -284,7 +274,9 @@ export function CheckStep({ ctx, phase = 'all' }: { ctx: RestockCtx; phase?: 'fo
     if (ctx.refill && p.pickupAreaName) return `Grab it from the ${p.pickupAreaName}`;
     if (p.areaId !== p.screenAreaId) return null;
     if (ctx.refill) return null; // comes straight from downstairs
-    const c = view.placements.find((x) => x.productId === p.productId && x.areaId !== x.screenAreaId && x.screenAreaId !== p.screenAreaId);
+    // Not in the Kitchen (e.g. Chest freezer fries: the Freezer 2 drawer isn't where it's grabbed from), nor from a drawer.
+    if (whole.department.name === 'Gold Class Kitchen') return null;
+    const c = view.placements.find((x) => x.productId === p.productId && x.areaId !== x.screenAreaId && x.screenAreaId !== p.screenAreaId && !x.refillSource);
     return c ? `Grab it from the ${c.areaName}` : null;
   };
   // Check BOH: products with a suggestion (taken for FOH) go to the top of the screen.
@@ -525,7 +517,7 @@ export function CheckStep({ ctx, phase = 'all' }: { ctx: RestockCtx; phase?: 'fo
               <button className="ag-more linkbtn" onClick={() => setGuideOpen(!guideOpen)} tabIndex={-1} aria-hidden="true">{guideOpen ? 'Less' : 'More'}</button>
             </section>
           ) : null}
-          {noneLeftOn && cur.placements.some((p) => p.method === 'manual' && (needOf(p, items.get(p.placementId) ?? EMPTY_ITEM) ?? 0) > 0) ? (
+          {noneLeftOn && !isDefrost && cur.placements.some((p) => !p.defrost && p.method === 'manual' && (needOf(p, items.get(p.placementId) ?? EMPTY_ITEM) ?? 0) > 0) ? (
             <p className="aguide-line nl-hint"><Icon name="info" /><span>Choose <b>Some left</b> if this spot has usable stock, or <b>None left</b> if it’s empty.</span></p>
           ) : null}
           {usesAdmits(cur.placements) ? (
@@ -564,6 +556,15 @@ export function CheckStep({ ctx, phase = 'all' }: { ctx: RestockCtx; phase?: 'fo
             .shelf-bottles .one-chip.on { background: #dfbd7620; }
             .shelf-bottles .one-chip.on .one-i { background: #e8cf9f; color: #322611; border-color: transparent; }
           `}</style>}
+          {isDefrost && pullTodo >= 2 ? (
+            // Several still to pull from upstairs: all of them in one tap (each row still has its own Undo).
+            <div className="dr-allbar">
+              <span><b>{pullTodo}</b> still to pull from upstairs</span>
+              <button type="button" className="dr-b dp-ok dp-all" onClick={() => writeItems(defrostRows
+                .filter((p) => pickupOf(p) && (needOf(p, dItem(p)) ?? 0) > 0 && pullState(p, dItem(p)).state === 'todo')
+                .map((p) => ({ placementId: p.placementId, fields: { upstairsQty: needOf(p, dItem(p)) ?? 0 } })))}><Icon name="check" />All pulled ({pullTodo})</button>
+            </div>
+          ) : null}
           <div className={`prows ${isDefrost ? 'drows' : ''} ${oneEach ? 'one-each' : ''} ${backShelves ? 'shelf-bottles' : ''}`}>
             {cur.placements.length === 0 ? <p className="meta">No products in this area yet.</p> : null}
             {/* Optional subheadings (e.g. "Mixers, Water & Milk") in the same list */}
@@ -626,16 +627,6 @@ export function CheckStep({ ctx, phase = 'all' }: { ctx: RestockCtx; phase?: 'fo
             );
           })}
 
-          {isDefrost ? (
-            <div className="dr-rest">
-              {bulk ? <p><Icon name="check" />{bulk.length} marked not needed <button type="button" className="linkbtn" onClick={undoRest}>Undo</button></p>
-                : untouched.length && reviewed ? <button type="button" className="btn dr-rest-b" onClick={markRest}>Mark the remaining {untouched.length} not needed</button> : null}
-            </div>
-          ) : null}
-          {isDefrost ? (
-            <DefrostPullList rows={defrostRows.map((p) => ({ p, item: dItem(p), pickup: pickupOf(p) }))}
-              walkOrder={whole.pickupOrder} onChange={(p, fields) => void onItem(p, fields)} onChangeMany={writeItems} />
-          ) : null}
 
           {st === 'skipped' ? (
             <div className="banner s-skip area-end"><Icon name="skip" /><div><b>{cur.area.name} skipped</b><p>{rec?.skipReason}{rec?.updatedBy ? ` · ${rec.updatedBy}` : ''} {timeOf(rec?.updatedAt)}</p></div>
@@ -696,7 +687,7 @@ export function CheckStep({ ctx, phase = 'all' }: { ctx: RestockCtx; phase?: 'fo
             ))}</ul>
           </div>
         ) : null}
-        title={isDefrost ? <span className="dr-progress"><b>{reviewed} of {defrostRows.length}</b> reviewed &middot; {pullTodo ? <><b>{pullTodo}</b> upstairs to pull</> : 'nothing upstairs to pull'}</span> : <>{all.req ? <>{`${all.counted} of ${all.req} counted`}<span className="dock-sep"> &middot; </span></> : null}
+        title={isDefrost ? <span className="dr-progress">{toDefrost ? <><b>{toDefrost}</b> to defrost{toPull ? <> &middot; <b>{toPull - pullTodo} of {toPull}</b> pulled</> : null}</> : 'Nothing to defrost yet'}</span> : <>{all.req ? <>{`${all.counted} of ${all.req} counted`}<span className="dock-sep"> &middot; </span></> : null}
           <button type="button" className="dock-2 dock-review" onClick={() => setReview(!review)} disabled={!lines.length} aria-expanded={review} aria-controls="entered-list">
             {lines.length ? `${lines.length} to collect` : 'Nothing added to the collection list'}{lines.length ? <Icon name={review ? 'down' : 'up'} /> : null}</button></>}
         sub={walk ? undefined : next && st === 'complete' ? `Next area: ${next.area.name}` : byArea && !lines.length ? 'Tap + Add on anything that needs topping up' : undefined}>
@@ -706,15 +697,8 @@ export function CheckStep({ ctx, phase = 'all' }: { ctx: RestockCtx; phase?: 'fo
           // Defrost: carry on to the next area (Defrost counts as done); the collection list is there but secondary.
           <>
             <button className="btn dr-list" onClick={() => ctx.go('collect')}><span className="lg">Collection list</span><span className="sm">List</span></button>
-            {pullTodo ? <SeenWatch targetId="pull-h" onSeen={() => setPullSeen(cur.area.id)} /> : null}
-            {pullTodo && pullSeen !== cur.area.id ? (
-              // Something to pull from the upstairs freezers: there first (then Continue, once the list is in view).
-              <button className="btn primary big flow-next dr-to-pull" onClick={() => document.getElementById('pull-h')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
-                <span className="lg">View upstairs items to pull ({pullTodo})</span><span className="sm">To pull ({pullTodo})</span><Icon name="down" /></button>
-            ) : (
-              <button className="btn primary big flow-next" onClick={() => void doneAndNext()}>
-                <span className="fn-l">Continue</span><span className="fn-to" aria-hidden="true">&rarr;</span><span className="fn-n">{nextOpen ? nextOpen.area.name : stepName}</span><Icon name="next" /></button>
-            )}
+            <button className="btn primary big flow-next" onClick={() => void doneAndNext()}>
+              <span className="fn-l">Continue</span><span className="fn-to" aria-hidden="true">&rarr;</span><span className="fn-n">{nextOpen ? nextOpen.area.name : stepName}</span><Icon name="next" /></button>
           </>
         ) : walk ? (
           // One primary next action, the same on phone, iPad and laptop.
@@ -735,7 +719,6 @@ export function CheckStep({ ctx, phase = 'all' }: { ctx: RestockCtx; phase?: 'fo
   );
 }
 
-/** Tells the screen once an element (e.g. the "Pull for defrost" list) has been scrolled into view. */
 /**
  * The area's header row. On a phone it only appears once something's entered (with the ⋯ menu); if that happens
  * while it's above the screen, the page moves by the same amount, so the row just tapped stays where it was
@@ -761,13 +744,3 @@ function StableHead({ className, children }: { className: string; children: Reac
   return <div ref={ref} className={className}>{children}</div>;
 }
 
-function SeenWatch({ targetId, onSeen }: { targetId: string; onSeen: () => void }) {
-  useEffect(() => {
-    const el = document.getElementById(targetId);
-    if (!el || typeof IntersectionObserver === 'undefined') return;
-    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) onSeen(); });
-    io.observe(el);
-    return () => io.disconnect();
-  }, [targetId]); // eslint-disable-line react-hooks/exhaustive-deps
-  return null;
-}

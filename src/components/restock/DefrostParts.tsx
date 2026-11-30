@@ -145,13 +145,17 @@ export function DefrostRow({ p, item, rawQty, suggestion, admits, onChange, phot
   const rq = (n: number) => formatQty(n, info.readySingular, info.readyPlural);
   const c = item.conflict;
   const ps = pullState(p, item);
-  const st = c ? 'bad' : v === null ? 'none' : v > 0 ? (pickup && ps.state === 'pulled' ? 'ok' : 'warn') : 'ok';
+  const st = c ? 'bad' : !v ? 'none' : pickup && ps.state === 'pulled' ? 'ok' : 'warn';
   // Quick taps on + / − count from the last amount set, not the one on screen (it's saved a moment later).
   const last = useRef(v);
   useEffect(() => { last.current = v; }, [v]);
   const set = (n: number | null) => { last.current = n; onChange({ requestedQty: n }); };
   const step = p.allowDecimal ? 0.5 : 1;
-  const bump = (d: 1 | -1) => { const cur = last.current; set(cur === null ? (d > 0 ? step : null) : Math.max(0, round2(cur + d * step))); };
+  const bump = (d: 1 | -1) => {
+    const cur = last.current ?? 0;
+    const next = round2(cur + d * step);
+    set(next <= 0 ? null : next);
+  };
   const changed = suggestion && rawQty !== null && rawQty !== suggestion.qty;
 
   // Said only when it adds something: the amount and Not needed are already in view.
@@ -159,11 +163,9 @@ export function DefrostRow({ p, item, rawQty, suggestion, admits, onChange, phot
   if (c) status = <><Icon name="warn" />Two different amounts: choose below</>;
   else if (v === null) status = info.canSuggest && admits === null ? <>Enter tomorrow&rsquo;s admits for a suggestion</>
     : info.canSuggest && item.currentQty === null ? <>Count what&rsquo;s ready for a suggestion</> : null;
-  else if (v > 0 && pickup && ps.state === 'pulled') status = <><Icon name="check" />Pulled {q(v)}</>;
-  else if (v > 0 && pickup && ps.state === 'short') status = <><Icon name="warn" />{ps.pulled ? <>Pulled {round2(ps.pulled)} of {q(v)}</> : <>Not upstairs</>} &middot; {round2(ps.rest)} from downstairs</>;
   else if (v > 0 && suggestion && rawQty === null) status = <><b>{q(v)}</b><span>&nbsp;suggested</span></>;
   else if (v === 0 && suggestion && rawQty === null) status = <><Icon name="check" />Enough is ready</>;
-  const srStatus = v === null ? 'Not reviewed' : v > 0 ? `${q(v)} to ${pickup ? 'pull' : 'defrost'}` : 'Not needed';
+  const srStatus = !v ? 'Not needed' : `${q(v)} to ${pickup ? 'pull' : 'defrost'}`;
 
   // How the suggestion was worked out, in one line (e.g. "Target 24 for 81–160 admits − 10 ready = 14").
   let working: string | null = null;
@@ -178,30 +180,26 @@ export function DefrostRow({ p, item, rawQty, suggestion, admits, onChange, phot
     working = `No target set for ${admits} admits: set the amount.`;
   }
 
-  // The amount (− / + always there; blank until set) and Not needed. Not needed chosen: just that, filled in.
+  // The amount (− / + always there; blank means not needed). Back to blank with − from 1.
   const controls = c ? null : (
     <div className="dr-acts">
-      {v === 0 ? null : (
-        <div className="pstep dr-step">
-          <button type="button" onClick={() => bump(-1)} disabled={v === null} aria-label={`One less ${p.productName}`}><Icon name="minus" /></button>
-          <span className="dr-qty"><NumberBox id={`q-${p.placementId}`} value={v} onCommit={set} label={`${p.productName}: amount to defrost`} allowDecimal={p.allowDecimal} unitPlural={p.unitPlural} /></span>
-          <button type="button" onClick={() => bump(1)} aria-label={`One more ${p.productName}`}><Icon name="plus" /></button>
-        </div>
-      )}
-      {v === 0 ? null : <span className="dr-unit">{unitText(p, v)}</span>}
-      {v === 0 ? null : <span className="dr-sep" aria-hidden="true" />}
-      <button type="button" className={`dr-b dr-nn ${v === 0 ? 'on' : ''}`} aria-pressed={v === 0}
-        onClick={() => set(v === 0 ? null : 0)} aria-label={v === 0 ? `${p.productName}: not needed (tap to undo)` : `${p.productName}: not needed`}>
-        {v === 0 ? <Icon name="check" /> : null}Not needed</button>
+      <div className="pstep dr-step">
+        <button type="button" onClick={() => bump(-1)} disabled={!v} aria-label={`One less ${p.productName}`}><Icon name="minus" /></button>
+        <span className="dr-qty"><NumberBox id={`q-${p.placementId}`} value={v === 0 ? null : v} onCommit={set} label={`${p.productName}: amount to defrost`} allowDecimal={p.allowDecimal} unitPlural={p.unitPlural} /></span>
+        <button type="button" onClick={() => bump(1)} aria-label={`One more ${p.productName}`}><Icon name="plus" /></button>
+      </div>
+      <span className="dr-unit">{unitText(p, v)}</span>
       {changed ? <button type="button" className="linkbtn dr-back" onClick={() => set(null)}>Use suggested {round2(suggestion!.qty)}</button> : null}
     </div>
   );
+  // Once there's an amount: pulled from upstairs or not, right here (no separate list).
+  const pull = c ? null : <PullControls p={p} item={item} pickup={pickup} onChange={onChange} />;
 
   if (compact) {
     // What to check here, said once (e.g. "Check portioned beef first"): the row's own instruction, or a check note.
     const note = p.instructions?.trim() || (isCheckNote(p.grabNote) ? p.grabNote : null);
     return (
-      <article className={`drow2 dline s-${st} ${v === null && !c ? 'quiet' : ''} ${v !== null && v > 0 ? 'has-qty' : ''}`} data-placement={p.placementId}>
+      <article className={`drow2 dline s-${st} ${!v && !c ? 'quiet' : ''} ${v ? 'has-qty' : ''}`} data-placement={p.placementId}>
         <div className="dl-t">
           <h3>{p.productName}</h3>
           {note ? <p className="dr-detail dr-check"><Icon name="warn" />{note}</p> : null}
@@ -217,6 +215,7 @@ export function DefrostRow({ p, item, rawQty, suggestion, admits, onChange, phot
           {working ? <p className="dr-work">{working}</p> : null}
         </div>
         {controls}
+        {pull}
       </article>
     );
   }
@@ -231,6 +230,7 @@ export function DefrostRow({ p, item, rawQty, suggestion, admits, onChange, phot
       </div>
       <div className="dr-info"><DefrostRoute p={p} /></div>
       {c ? null : <div className="dr-ctl"><span className="dr-lab">{amountLabel(p, pickup)}</span>{controls}</div>}
+      {pull}
       {info.canSuggest ? (
         <div className="dr-ready">
           <label htmlFor={`r-${p.placementId}`}>Already ready or defrosting for tomorrow</label>
@@ -245,104 +245,54 @@ export function DefrostRow({ p, item, rawQty, suggestion, admits, onChange, phot
 }
 
 /**
- * Pull for defrost: what to grab from the upstairs freezers, in walking order (Freezer 1, then Freezer 2), grouped
- * by compartment, each with where it goes. Pulled = moved. Not enough upstairs = what was there; the rest goes on
- * the collection list from downstairs (an empty compartment is never a shortage by itself). What's defrosted
- * straight from downstairs (e.g. the desserts) is on the collection list, not here.
+ * Pulled or not, on the item's own row (once there's an amount). From an upstairs freezer: ✓ Pulled once it's moved;
+ * Only some (how many were there) or None upstairs puts the rest on the collection list from downstairs (an empty
+ * spot is never a shortage by itself). Defrosted straight from downstairs (e.g. the desserts): on the collection list.
  */
-export function DefrostPullList({ rows, walkOrder, onChange, onChangeMany }: {
-  rows: { p: PlacementView; item: ItemState; pickup: boolean }[];
-  /** Compartments in walking order (by area id). */
-  walkOrder: Map<string, number>;
-  onChange: (p: PlacementView, f: Partial<ItemState>) => void;
-  /** Several at once ("All pulled"), saved together. */
-  onChangeMany?: (ups: { placementId: string; fields: Partial<ItemState> }[]) => void;
-}) {
-  const [editing, setEditing] = useState<string | null>(null);
+export function PullControls({ p, item, pickup, onChange }: { p: PlacementView; item: ItemState; pickup: boolean; onChange: (f: Partial<ItemState>) => void }) {
+  const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
-  const needed = rows.filter((r) => (needOf(r.p, r.item) ?? 0) > 0);
-  const list = needed.filter((r) => r.pickup);
-  const downstairs = needed.filter((r) => !r.pickup);
-  if (!list.length && !downstairs.length) return null;
-  const spotOf = (r: (typeof list)[number]) => r.p.pickupAreaId ?? '';
-  const spots = [...new Set(list.map(spotOf))].sort((a, b) => (walkOrder.get(a) ?? 1e9) - (walkOrder.get(b) ?? 1e9));
-  const pickups = list;
-  const done = pickups.filter((r) => pullState(r.p, r.item).state !== 'todo').length;
-  // "All pulled": everything still to pull (in a compartment, or everywhere) marked pulled in one tap.
-  const todoOf = (l: typeof list) => l.filter((r) => pullState(r.p, r.item).state === 'todo');
-  const pullAll = (l: typeof list) => {
-    const ups = todoOf(l).map((r) => ({ placementId: r.p.placementId, fields: { upstairsQty: needOf(r.p, r.item) ?? 0 } as Partial<ItemState> }));
-    if (onChangeMany) onChangeMany(ups); else for (const r of todoOf(l)) onChange(r.p, { upstairsQty: needOf(r.p, r.item) ?? 0 });
-  };
-  const allTodo = todoOf(list).length;
-  const confirm = (r: (typeof list)[number]) => {
+  const need = needOf(p, item) ?? 0;
+  if (need <= 0) return null;
+  const q = (n: number) => formatQty(n, p.unitSingular, p.unitPlural);
+  const from = storeLabel(p.fallbackLocationName ?? p.locationName);
+  if (!pickup) {
+    return <p className="dr-pull dr-pull-down">{item.collectedMode ? <><Icon name="check" />Collected</> : <><Icon name="list" />From {storeLabel(p.locationName)}: on the collection list</>}</p>;
+  }
+  const ps = pullState(p, item);
+  const where = p.grabNote && !isCheckNote(p.grabNote) ? p.grabNote : defrostSource(p);
+  if (editing) {
     const n = draft.trim() === '' ? NaN : Number(draft.replace(',', '.'));
-    if (!Number.isFinite(n) || n < 0) return;
-    const need = needOf(r.p, r.item) ?? 0;
-    onChange(r.p, { upstairsQty: Math.min(round2(n), need) });
-    setEditing(null);
-  };
-  return (
-    <section className="grab pull dpull" aria-labelledby="pull-h">
-      <div className="dp-head">
-        <h3 className="sec-title" id="pull-h"><Icon name="up" />Pull for defrost{pickups.length ? <small>{done} of {pickups.length} pulled</small> : null}</h3>
-        {allTodo >= 2 ? <button type="button" className="btn dp-all" onClick={() => pullAll(list)}><Icon name="check" />All pulled ({allTodo})</button> : null}
+    const ok = Number.isFinite(n) && n >= 0 && n < need;
+    const confirm = () => { if (!ok) return; onChange({ upstairsQty: round2(n) }); setEditing(false); };
+    return (
+      <div className="dr-pull dr-pull-edit">
+        <label htmlFor={`up-${p.placementId}`}>How many were upstairs?</label>
+        <input id={`up-${p.placementId}`} className="nbox" inputMode="decimal" value={draft} autoFocus onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter') confirm(); if (e.key === 'Escape') setEditing(false); }} aria-label={`${p.productName}: how many were upstairs, of ${round2(need)}`} />
+        <span className="dr-pull-of">of {q(need)}</span>
+        <button type="button" className="btn small" onClick={() => setEditing(false)}>Cancel</button>
+        <button type="button" className="btn small primary" onClick={confirm} disabled={!ok}>Confirm</button>
       </div>
-      <p className="grab-hint">Freezer 1, then Freezer 2. Tap <b>Pulled</b> (or <b>All pulled</b>) once it&rsquo;s moved; <b>Not upstairs</b> or <b>Only some</b> puts the rest on the collection list.</p>
-      {spots.map((g) => {
-        const gl = list.filter((r) => spotOf(r) === g);
-        return (
-          <div key={g} className="grab-group">
-            <h4 className="phead">{defrostSource(gl[0].p)}
-              {spots.length > 1 && todoOf(gl).length >= 2 ? <button type="button" className="linkbtn dp-all-g" onClick={() => pullAll(gl)} aria-label={`All pulled: ${defrostSource(gl[0].p)}`}>All pulled</button> : null}</h4>
-            <ul className="dp-lines">{gl.map((r) => {
-              const ps = pullState(r.p, r.item);
-              const q = (n: number) => formatQty(n, r.p.unitSingular, r.p.unitPlural);
-              const spot = r.p.grabNote && !isCheckNote(r.p.grabNote) ? r.p.grabNote : null;
-              return (
-                <li key={r.p.placementId} className={`dp-line s-${!r.pickup ? (r.item.collectedMode ? 'ok' : 'none') : ps.state === 'pulled' ? 'ok' : ps.state === 'short' ? 'warn' : 'none'}`} data-line={r.p.productName}>
-                  <div className="dp-main">
-                    <span className="dp-amt"><b>{round2(ps.need)}</b><small>{ps.need === 1 ? r.p.unitSingular : r.p.unitPlural}</small></span>
-                    <span className="dp-t"><b>{r.p.productName}</b>
-                      <small><span className="dp-to">&rarr; {r.p.putNote ?? 'its destination'}</span>{spot ? <span className="dp-spot">{spot}</span> : null}</small></span>
-                  </div>
-                  {!r.pickup ? (
-                    <p className="dp-state">{r.item.collectedMode ? <><Icon name="check" />Collected</> : 'Collect it from the collection list'}</p>
-                  ) : editing === r.p.placementId ? (
-                    <div className="dp-edit">
-                      <label htmlFor={`up-${r.p.placementId}`}>How many were upstairs?</label>
-                      <input id={`up-${r.p.placementId}`} className="nbox" inputMode="decimal" value={draft} onChange={(e) => setDraft(e.target.value)} autoFocus
-                        onKeyDown={(e) => { if (e.key === 'Enter') confirm(r); }} aria-label={`${r.p.productName}: how many were upstairs, of ${round2(ps.need)}`} />
-                      <button type="button" className="btn" onClick={() => setEditing(null)}>Cancel</button>
-                      <button type="button" className="btn primary" onClick={() => confirm(r)} disabled={draft.trim() === ''}>Confirm</button>
-                    </div>
-                  ) : ps.state === 'todo' ? (
-                    <div className="dp-acts">
-                      <button type="button" className="dr-b dp-none" onClick={() => onChange(r.p, { upstairsQty: 0 })} aria-label={`Not upstairs: ${r.p.productName}`}>Not upstairs</button>
-                      <button type="button" className="dr-b dp-few" onClick={() => { setEditing(r.p.placementId); setDraft(''); }} aria-label={`Only some upstairs: ${r.p.productName}`}>Only some</button>
-                      <button type="button" className="dr-b dp-ok" onClick={() => onChange(r.p, { upstairsQty: ps.need })} aria-label={`Pulled ${round2(ps.need)} ${r.p.productName}`}><Icon name="check" />Pulled</button>
-                    </div>
-                  ) : (
-                    <div className="dp-done">
-                      {ps.state === 'pulled' ? <p className="dp-state"><Icon name="check" />Pulled</p> : (
-                        <div className="dp-short">
-                          <p className="dp-state"><Icon name="warn" />{ps.pulled ? <>Pulled {round2(ps.pulled)} &middot; {q(ps.rest)} more</> : <>Not upstairs &middot; all {q(ps.rest)}</>} from {storeLabel(r.p.fallbackLocationName ?? r.p.locationName)} (on the collection list)</p>
-                          {r.p.fallbackNote && !sameText(r.p.fallbackNote, storeLabel(r.p.fallbackLocationName ?? r.p.locationName)) ? <p className="dr-detail">{r.p.fallbackNote}</p> : null}
-                        </div>
-                      )}
-                      <button type="button" className="linkbtn" onClick={() => onChange(r.p, { upstairsQty: null })}>Undo</button>
-                    </div>
-                  )}
-                </li>
-              );
-            })}</ul>
-          </div>
-        );
-      })}
-      {downstairs.length ? (
-        <p className="dp-down"><Icon name="list" /><span><b>{downstairs.length === 1 ? downstairs[0].p.productName : `${downstairs.length} more`}</b> {downstairs.length === 1 ? 'is' : 'are'} defrosted straight from downstairs: on the collection list{downstairs.length > 1 ? ` (${downstairs.map((r) => r.p.productName).join(', ')})` : ''}.</span></p>
-      ) : null}
-    </section>
+    );
+  }
+  if (ps.state === 'todo') {
+    return (
+      <div className="dr-pull" role="group" aria-label={`${p.productName}: pulled?`}>
+        <span className="dr-pull-q">Pull from <b>{where}</b></span>
+        <span className="dr-pull-b">
+          <button type="button" className="dr-b dp-none" onClick={() => onChange({ upstairsQty: 0 })} aria-label={`None upstairs: ${p.productName}`}>None upstairs</button>
+          <button type="button" className="dr-b dp-few" onClick={() => { setEditing(true); setDraft(''); }} aria-label={`Only some upstairs: ${p.productName}`}>Only some</button>
+          <button type="button" className="dr-b dp-ok" onClick={() => onChange({ upstairsQty: need })} aria-label={`Pulled ${round2(need)} ${p.productName}`}><Icon name="check" />Pulled</button>
+        </span>
+      </div>
+    );
+  }
+  return (
+    <div className={`dr-pull dr-pull-done ${ps.state === 'pulled' ? 'ok' : 'warn'}`}>
+      <p>{ps.state === 'pulled' ? <><Icon name="check" />Pulled {q(need)}</>
+        : <><Icon name="warn" />{ps.pulled ? <>Pulled {round2(ps.pulled)} &middot; {q(ps.rest)} more</> : <>None upstairs &middot; all {q(ps.rest)}</>} from {from} (on the collection list)</>}</p>
+      <button type="button" className="linkbtn" onClick={() => onChange({ upstairsQty: null })}>Undo</button>
+    </div>
   );
 }
-

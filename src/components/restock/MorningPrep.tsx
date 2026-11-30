@@ -14,16 +14,6 @@ import type { PrepCheck } from '@/lib/prep';
 import { timeOf } from './shared';
 
 
-/** A text box that keeps what's typed and saves when staff leave it (or press Enter). */
-function SaveText({ value, onSave, ...rest }: { value: string; onSave: (v: string) => void } & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'>) {
-  const [text, setText] = useState(value);
-  const focused = useRef(false);
-  useEffect(() => { if (!focused.current) setText(value); }, [value]);
-  const save = () => { if (text.trim() !== value.trim()) onSave(text.trim()); };
-  return <input {...rest} value={text} onChange={(e) => setText(e.target.value)}
-    onFocus={() => { focused.current = true; }} onBlur={() => { focused.current = false; save(); }}
-    onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); save(); e.currentTarget.blur(); } }} />;
-}
 
 export function MorningPrepPicker({ tasks, handover, onSave, leftForMorning = [], notPrepped = [] }: {
   tasks: PrepTask[]; handover: LocalPrep | undefined;
@@ -57,18 +47,12 @@ export function MorningPrepPicker({ tasks, handover, onSave, leftForMorning = []
     if (cur) { save(items.filter((i) => i.id !== cur.id)); return; }
     save([...items, { id: crypto.randomUUID(), taskId: t.id, group: t.group, name: t.name, qty: null, note: null, doneAt: null, doneBy: null }]);
   };
-  const edit = (id: string, fields: Partial<PrepItem>) => save(items.map((i) => (i.id === id ? { ...i, ...fields } : i)));
   const addOther = () => {
     const name = other.trim().slice(0, 80);
     if (!name) return;
     save([...items, { id: crypto.randomUUID(), taskId: null, group: 'other', name, qty: null, note: null, doneAt: null, doneBy: null }]);
     setOther('');
   };
-  const extra = (i: PrepItem) => (
-    <div className="prep-extra">
-      <SaveText className="prep-note" aria-label={`${i.name}: note (optional)`} placeholder="Note (optional)" maxLength={200} value={i.note ?? ''} onSave={(v) => edit(i.id, { note: v || null })} />
-    </div>
-  );
   // "Other" tasks (e.g. Make GC seasoning) go in the one Other group, with anything typed in.
   const groups = PREP_GROUPS.filter(([g]) => g !== 'other').map(([g, label]) => ({ g, label, tasks: tasks.filter((t) => t.group === g) })).filter((x) => x.tasks.length);
   const otherTasks = tasks.filter((t) => t.group === 'other');
@@ -81,7 +65,6 @@ export function MorningPrepPicker({ tasks, handover, onSave, leftForMorning = []
           <span><b>{t.name}</b></span>
           {it ? <em className="prep-tag">Needs prep</em> : null}
         </label>
-        {it ? extra(it) : null}
       </div>
     );
   };
@@ -89,7 +72,7 @@ export function MorningPrepPicker({ tasks, handover, onSave, leftForMorning = []
   return (
     <section className={`prep ${status ? '' : 'unanswered'}`} aria-labelledby="prep-h" id="morning-prep">
       <h3 id="prep-h"><Icon name="clock" />Morning prep needed</h3>
-      <p className="prep-hint">Tick everything the morning team needs to prep. Add a note if needed. Choosing tasks only updates this handover, not the restock.</p>
+      <p className="prep-hint">Tick everything the morning team needs to prep. Choosing tasks only updates this handover, not the restock.</p>
       {notPrepped.some((t) => !byTask.has(t.id)) ? (
         <div className="prep-carry" role="group" aria-label="Still not prepped tonight">
           <p><Icon name="warn" /><span><b>Still not prepped tonight</b> (from the Prep checklist). Add to the morning list?</span></p>
@@ -123,7 +106,6 @@ export function MorningPrepPicker({ tasks, handover, onSave, leftForMorning = []
               <input type="checkbox" checked onChange={() => save(items.filter((i) => i.id !== it.id))} />
               <span><b>{it.name}</b></span><em className="prep-tag">Needs prep</em>
             </label>
-            {extra(it)}
           </div>
         ))}
         <div className="prep-add">

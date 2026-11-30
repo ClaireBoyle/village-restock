@@ -43,7 +43,7 @@ const waitDb = async (q, check, ms = 20000) => { const end = Date.now() + ms; fo
   await P.click(`${beef} button[aria-label="One more Pulled Beef (Bao)"]`);
   for (let i = 0; i < 40 && (await P.locator(`${beef} .qty-input`).inputValue().catch(() => '')) !== '1'; i++) await P.waitForTimeout(100);
   await P.click(`${beef} button[aria-label="One more Pulled Beef (Bao)"]`);
-  await P.click(".dp-line[data-line='Pulled Beef (Bao)'] .dp-ok");
+  await P.click(`${beef} .dp-ok`); // Pulled, on the same row
 
   // 1. The walk-in fridge, on its confirmed shelves.
   await P.click('.area-btn:has-text("Walk in fridge")'); await P.waitForSelector('.area-btn.cur:has-text("Walk in fridge")');
@@ -152,16 +152,14 @@ const waitDb = async (q, check, ms = 20000) => { const end = Date.now() + ms; fo
   ok(await P.locator('.prep-qty').count() === 0 && !(await P.textContent('#morning-prep')).includes('tubs'), 'no amount fields, no amounts filled in');
   ok(!(await P.isChecked(`${task('Cut radish for Harvest Hommus')} input[type=checkbox]`)), 'cut radish: entered then cleared, so not ticked');
   await P.check(`${task('Portion defrosted pulled beef')} input[type=checkbox]`);
-  ok(await P.locator(`${task('Portion defrosted pulled beef')} .prep-note`).count() === 1, 'ticked: just an optional note');
-  await P.fill(`${task('Make vodka sauce')} .prep-note`, 'Double the chilli'); await P.keyboard.press('Enter');
+  ok(await P.locator('#morning-prep .prep-note').count() === 0 && !(await P.textContent('#morning-prep')).includes('Note (optional)'), 'ticked: just the tick (no note box)');
   await P.fill('#prep-other', 'Clean the slicer'); await P.click('.prep-add button');
-  ok(await sees(P, '.prep-sum', 'Cut carrots for Harvest Hommus') && await sees(P, '.prep-sum', 'Double the chilli') && await sees(P, '.prep-sum-g h5', 'Other'), 'handover summary, grouped, with amounts and notes');
+  ok(await sees(P, '.prep-sum', 'Cut carrots for Harvest Hommus') && await sees(P, '.prep-sum-g h5', 'Other'), 'handover summary, grouped');
   ok(await P.waitForSelector('.dock button.good:not([disabled])', { timeout: 6000 }).then(() => true, () => false), 'answered: Finish is available');
   // "No morning prep needed" is its own answer (and clears the ticks); tapped again, not answered.
   await P.click('.prep-none'); ok(await sees(P, '.prep-sum', 'No morning prep needed') && (await P.locator('.prep-row.on').count()) === 0, '"No morning prep needed" clears the tasks');
   await P.click('.prep-none'); ok(await sees(P, '.prep-sum', 'Not answered yet') && await P.waitForSelector('.dock button.good[disabled]', { timeout: 6000 }).then(() => true, () => false), 'not answered: Finish waits');
   for (const t of ['Cut carrots for Harvest Hommus', 'Portion defrosted pulled beef', 'Make vodka sauce']) await P.check(`${task(t)} input[type=checkbox]`);
-  await P.fill(`${task('Make vodka sauce')} .prep-note`, 'Double the chilli'); await P.keyboard.press('Enter');
   await P.fill('#prep-other', 'Clean the slicer'); await P.click('.prep-add button');
   await P.screenshot({ path: `${OUT}/p19-finish-prep.png`, fullPage: true });
   const [{ n: itemsAfter }] = await sql`select count(*)::int as n from session_items`;
@@ -171,7 +169,7 @@ const waitDb = async (q, check, ms = 20000) => { const end = Date.now() + ms; fo
   const [h] = await waitDb(() => sql`select h.status, s.status as restock from prep_handovers h join restock_sessions s on s.id = h.session_id`, (r) => r[0]?.restock === 'finished');
   const its = await waitDb(() => sql`select name, qty, note, task_id, done_at from prep_handover_items order by sort_order`, (r) => r.length === 4);
   ok(h?.status === 'needed' && h.restock === 'finished' && its.length === 4, `saved: 4 tasks, restock finished (${its.map((i) => i.name).join(', ')})`);
-  ok(its.find((i) => i.name === 'Make vodka sauce')?.note === 'Double the chilli' && its.find((i) => i.name === 'Clean the slicer')?.taskId === null, 'note kept; typed task saved');
+  ok(its.find((i) => i.name === 'Clean the slicer')?.taskId === null, 'typed task saved');
   ok(its.every((i) => i.qty === null), 'no amounts saved');
 
   // 4. The morning team, on another device: the Kitchen screen, each task marked Done.
@@ -182,7 +180,7 @@ const waitDb = async (q, check, ms = 20000) => { const end = Date.now() + ms; fo
   ok(await sees(M, '.prep-card .pc-n', '0 of 4 done') && await M.locator('.prep-card .pc-sec').count() === 0 && await M.getAttribute('.prep-card .pc-head', 'aria-expanded') === 'false',
     'Kitchen screen: Morning prep starts folded: "Morning prep · 0 of 4 done"');
   await M.click('.prep-card .pc-head');
-  ok(await sees(M, '.prep-card', 'Double the chilli'), 'tapped: opens');
+  ok(await sees(M, '.prep-card', 'Make vodka sauce'), 'tapped: opens');
   const kinds = await M.$$eval('.prep-card .pc-sec', (els) => els.map((e) => [e.dataset.prepKind, [...e.querySelectorAll('[data-prep]')].map((x) => x.dataset.prep)]));
   ok(JSON.stringify(kinds) === JSON.stringify([['Portioning', ['Portion defrosted pulled beef']], ['Cutting', ['Cut carrots for Harvest Hommus']], ['Sauces', ['Make vodka sauce']], ['Other', ['Clean the slicer']]]),
     'split by job: Portioning · Cutting · Sauces · Other: ' + JSON.stringify(kinds));
