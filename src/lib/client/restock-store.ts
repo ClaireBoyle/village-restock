@@ -296,6 +296,7 @@ export async function mergeSessionInto(fromId: string, intoId: string) {
 // ---------------------------------------------------------------------------
 // Admin resets
 // ---------------------------------------------------------------------------
+/** Where older versions kept the "reset by an admin" notice (no longer shown; cleared on start). */
 export const RESET_NOTICE_KEY = 'reset-notice';
 /** Ids of restocks reset recently, so lists fetched earlier from the server can hide them at once. */
 export const RESET_IDS_KEY = 'reset-ids';
@@ -309,10 +310,10 @@ const opSessionId = (op: SyncOp) => ('sessionId' in op ? op.sessionId : op.type 
 
 /**
  * An admin reset this restock: remove it from this device with everything entered and every
- * change still waiting to upload, so nothing can bring it back. `notice` leaves a short
- * message for whoever uses this device next.
+ * change still waiting to upload, so nothing can bring it back. No notice is shown (the screen just goes back to
+ * the start); `_notice` is kept so callers don't change.
  */
-export async function purgeSession(id: string, notice = true) {
+export async function purgeSession(id: string, _notice = true) { // eslint-disable-line @typescript-eslint/no-unused-vars
   const db = localDb();
   await rememberReset([id]);
   await db.transaction('rw', [db.sessions, db.items, db.areas, db.outbox, db.problems, db.kv, db.prep], async () => {
@@ -326,7 +327,6 @@ export async function purgeSession(id: string, notice = true) {
     await db.outbox.where('sessionId').equals(id).delete();
     for (const p of await db.problems.toArray()) if (opSessionId(p.op) === id) await db.problems.delete(p.seq!);
     await db.sessions.delete(id);
-    if (notice && (entered || queued || s?.status === 'open')) await db.kv.put({ key: RESET_NOTICE_KEY, value: { at: now(), departmentId: s?.departmentId ?? null } });
   });
 }
 

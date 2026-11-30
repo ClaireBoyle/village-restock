@@ -978,10 +978,6 @@ button.pnote.open span{display:block}
 .theme-navy .line.done{background:rgba(52,199,123,.16);border-color:rgba(52,199,123,.38)}
 .line.done .l-name b{text-decoration:line-through;text-decoration-thickness:1.5px;text-decoration-color:color-mix(in srgb,var(--ok) 70%,transparent)}
 .l-few{white-space:nowrap}
-/* "A restock was reset by an admin" (once per device) */
-.net.reset-note{background:var(--info-bg,var(--surface-2));border-bottom-color:var(--hair)}
-.net.reset-note .ic{color:var(--accent)}
-.net.reset-note .linkbtn{margin-left:auto;flex:none}
 /* Admin-only "⋯" menu on restock cards */
 .amenu{position:relative;margin-left:auto;flex:none}
 .amenu-btn{width:40px;height:40px;min-height:40px;border-radius:12px;color:var(--ink-2);opacity:.75}

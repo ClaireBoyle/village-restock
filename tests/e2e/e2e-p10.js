@@ -63,11 +63,10 @@ const syncNow = (p) => p.evaluate(() => window.dispatchEvent(new Event('online')
   ok((await sessionsOf('Gold Class Kitchen')).length === 1, 'server: the kitchen restock was not touched');
   ok(await has(A.p, '.type-full', 'Not started tonight'), 'department page shows the full restock as not started');
 
-  // S was on the restock screen: it goes back to the start with a notice, and the old entry is gone
+  // S was on the restock screen: it goes back to the start (no notice), and the old entry is gone
   await syncNow(S.p);
-  ok(await has(S.p, '.reset-note', 'reset by an admin', 30000), 'staff device: notice that an admin reset the restock');
-  ok(await S.p.locator('.type-full').count() === 1 && await has(S.p, '.type-full', 'Not started tonight'), 'staff device leaves the reset restock and shows it as not started');
-  await S.p.click('.reset-note .linkbtn');
+  ok(await has(S.p, '.type-full', 'Not started tonight', 30000) && await S.p.locator('.type-full').count() === 1, 'staff device leaves the reset restock and shows it as not started');
+  ok(await S.p.locator('.reset-note').count() === 0 && !(await S.p.textContent('body')).includes('reset by an admin'), 'staff device: no "reset by an admin" notice');
   await S.p.click('button:text-matches("Start (full|closing) restock")'); await S.p.waitForSelector(row('Heineken'));
   ok(await S.p.inputValue(`${row('Heineken')} .qty-input`) === '', 'a fresh restock starts straight away, empty, the same day');
   await fillQty(S.p, row('Heineken'), '1');
@@ -76,7 +75,8 @@ const syncNow = (p) => p.evaluate(() => window.dispatchEvent(new Event('online')
 
   // T comes back online: its queued Lemonade change is dropped, not uploaded into anything
   await T.c.setOffline(false); await syncNow(T.p);
-  ok(await has(T.p, '.reset-note', 'reset by an admin', 30000), 'offline device: on reconnecting, told the restock was reset');
+  await T.p.waitForSelector('.pill.ok', { timeout: 30000 });
+  ok(await T.p.locator('.reset-note').count() === 0, 'offline device: on reconnecting, no notice');
   const [lem] = await sql`select count(*)::int as n from session_items where product_name = 'Lemonade'`;
   ok(lem.n === 0, 'offline device: its queued changes were discarded, never uploaded');
   const pending = await T.p.locator('.pill').textContent();
@@ -90,7 +90,7 @@ const syncNow = (p) => p.evaluate(() => window.dispatchEvent(new Event('online')
   await A.p.reload(); await A.p.waitForSelector('.type-full .amenu'); await A.p.click('.type-full .amenu-btn'); await A.p.click('.amenu-pop button:has-text("Reset restock")');
   await A.p.waitForSelector('.rs-list li'); await A.p.check('.rs-sure input'); await A.p.click('.sheet button.danger'); await has(A.p, '.toast', 'Restock reset');
   await U.c.setOffline(false); await syncNow(U.p);
-  await U.p.waitForSelector('.reset-note', { timeout: 30000 });
+  await U.p.waitForSelector('.pill.ok', { timeout: 30000 }); await U.p.waitForTimeout(1500);
   const tonic = await waitDb(() => sql`select count(*)::int as n from session_items where product_name = 'Sparkling wine piccolo'`, () => false, 4000);
   ok(tonic[0].n === 0 && (await sessionsOf('Gold Class Bar')).length === 0, 'a restock started offline before the reset is rejected (old work never returns)');
 
