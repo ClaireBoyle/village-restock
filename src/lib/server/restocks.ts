@@ -1,5 +1,6 @@
 // Reading restocks and shortages for managers.
 import { db } from './db';
+import { autoClose } from './sync';
 import { loadCatalogue } from './catalogue';
 import { tradingDate } from '@/lib/restock-math';
 import { departmentView, scopeView, summaryText, withSuggestions, type AreaStatus, type Conflict, type ItemState, type PlacementView } from '@/lib/restock-logic';
@@ -17,6 +18,8 @@ export async function serverToday(): Promise<string> {
 export async function markUnfinished(): Promise<void> {
   const today = await serverToday();
   await db()`update restock_sessions set status = 'unfinished' where status = 'open' and trading_date < ${today}`;
+  // An hour after the last input: empty restocks removed, complete ones finished (never one still in progress).
+  try { await autoClose(); } catch (e) { console.error('autoClose', e); }
 }
 
 export interface RestockRow {

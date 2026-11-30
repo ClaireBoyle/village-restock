@@ -7,7 +7,7 @@ import {
   CONFLICT_FIELDS, EMPTY_ITEM, areaStatus, pendingRefills, isChecked, isRequired, restockOutcomes, type Conflict, collectionLines, collectPlacements, withSuggestions, departmentView, exceptions, lineGot, lineInfo, lineState,
   scopeView, type AreaStatus, type ItemState, type SessionKind,
 } from '@/lib/restock-logic';
-import { defrostWasReset, sessionWasReset, startedBeforeReset } from './reset';
+import { AUTO_EMPTY, defrostWasReset, resetSessions, resetsReady, sessionWasReset, startedBeforeReset } from './reset';
 import { opSchema, type ItemFields, type OpResult, type RemoteSession, type SyncOp } from '@/lib/sync-types';
 
 type Tx = postgres.TransactionSql<Record<string, unknown>>;
@@ -374,7 +374,7 @@ async function prepCheckTable(tx: Tx): Promise<boolean> {
   return hasPrepChecks;
 }
 
-async function prepTables(tx: Tx): Promise<boolean> {
+async function prepTables(tx: Tx | postgres.Sql<Record<string, unknown>>): Promise<boolean> {
   if (!hasPrep) hasPrep = !!(await tx`select to_regclass('public.prep_handover_items') is not null as ok`)[0]?.ok;
   return hasPrep;
 }
@@ -507,6 +507,97 @@ export async function finishUnfinished(id: string, by: string): Promise<'finishe
     const [r] = await tx`select status from restock_sessions where id = ${id}`;
     return r.status as 'finished' | 'finished_exceptions';
   });
+}
+
+/** How long a restock is left untouched before it's tidied up (empty: removed; complete: finished). */
+export const IDLE_MS = 60 * 60 * 1000;
+let lastAuto = 0;
+
+/**
+ * Restocks left alone for an hour (full and area restocks; stock top-ups are left as they are):
+ * * Opened with nothing entered: removed (like a reset, so devices drop it), and never counted as a reset of the
+ *   night's work.
+ * * Complete (every area checked or skipped; nothing still to count, decide or collect; Kitchen: morning prep
+ *   answered): finished, exactly as Finish would, as at the last thing entered and under that person's name. The
+ *   manager email goes for tonight's restocks only (an older one is just recorded).
+ * Anything still in progress is left open: a long gap mid-restock happens (busy service) and work carries on.
+ * Cheap and safe to call often (at most once a minute per server).
+ */
+export async function autoClose(now = Date.now()): Promise<{ removed: number; finished: number }> {
+  if (now - lastAuto < 60_000) return { removed: 0, finished: 0 };
+  lastAuto = now;
+  const sql = db();
+  const cutoff = new Date(now - IDLE_MS).toISOString();
+  const rows = await sql`
+    select s.id, s.department_id, s.kind, (to_jsonb(s)->>'area_id') as area_id, s.trading_date, s.status, s.people,
+      greatest(s.started_at, (select max(updated_at) from session_items i where i.session_id = s.id),
+        (select max(updated_at) from session_areas a where a.session_id = s.id)) as last_at,
+      (select count(*) from session_items i where i.session_id = s.id)::int as n_items,
+      (select count(*) from session_areas a where a.session_id = s.id)::int as n_areas
+    from restock_sessions s
+    where s.status in ('open', 'unfinished') and s.kind in ('full', 'area') and s.started_at < ${cutoff}`;
+  const idle = rows.filter((r) => new Date(r.lastAt as string).getTime() < now - IDLE_MS);
+  if (!idle.length) return { removed: 0, finished: 0 };
+  const hasPrep = await prepTables(sql);
+  // Nothing entered (no entries, no areas, no morning prep answer): removed.
+  const empty: string[] = [];
+  for (const r of idle.filter((x) => x.nItems === 0 && x.nAreas === 0)) {
+    const [h] = hasPrep ? await sql`select 1 from prep_handovers where session_id = ${r.id}` : [];
+    if (!h) empty.push(String(r.id));
+  }
+  let removed = 0;
+  if (empty.length && await resetsReady()) removed = await resetSessions(empty, { by: AUTO_EMPTY });
+  // Complete: finished.
+  let finished = 0;
+  const cat = await loadCatalogue();
+  const [today] = await sql`select (now() at time zone ${cat.settings.timeZone} - make_interval(hours => ${cat.settings.cutoffHour}))::date::text as d`;
+  for (const r of idle.filter((x) => x.nItems > 0 || x.nAreas > 0)) {
+    try {
+      const done = await db().begin(async (tx) => {
+        const [s] = await tx`select id, status from restock_sessions where id = ${r.id} for update`;
+        if (!s || !['open', 'unfinished'].includes(String(s.status))) return false;
+        const whole = departmentView(cat, String(r.departmentId));
+        const view = whole && r.kind === 'area' ? scopeView(whole, (r.areaId as string) ?? null) : whole;
+        if (!view) return false;
+        const items0 = await tx`select * from session_items where session_id = ${r.id}`;
+        // Something entered in the last hour (on another device, since the first look): not idle after all.
+        if (items0.some((i) => new Date(i.updatedAt as string).getTime() >= now - IDLE_MS)) return false;
+        const areaRows = await tx`select check_area_id, status from session_areas where session_id = ${r.id}`;
+        const recorded = new Map<string, AreaStatus>(areaRows.map((a) => [String(a.checkAreaId), a.status as AreaStatus]));
+        const raw = new Map<string, ItemState>(items0.map((i) => [String(i.placementId), { ...EMPTY_ITEM,
+          currentQty: i.currentQty as number | null, requestedQty: i.requestedQty as number | null, routineChoice: i.routineChoice as ItemState['routineChoice'],
+          collectedMode: i.collectedMode as ItemState['collectedMode'], collectedQty: i.collectedQty as number | null, shortfallReason: i.shortfallReason as ItemState['shortfallReason'],
+          flagged: Boolean(i.flagged), noneOnDisplay: Boolean(i.noneOnDisplay), refillStatus: (i.refillStatus as ItemState['refillStatus']) ?? null,
+          upstairsQty: i.upstairsQty === null || i.upstairsQty === undefined ? null : Number(i.upstairsQty), noneLeftHere: Boolean(i.noneLeftHere),
+          statusOverride: (i.statusOverride as ItemState['statusOverride']) ?? null, leftHere: (i.leftHere as ItemState['leftHere']) ?? null,
+          conflict: (i.conflict as Conflict | null) ?? null }]));
+        const [adm] = await tx`select (to_jsonb(rs)->>'forecast_admits')::int as admits from restock_sessions rs where id = ${r.id}`;
+        const items = withSuggestions(r.kind as SessionKind, view, raw, recorded, (adm?.admits as number | null) ?? null);
+        // Every area checked or skipped (a full restock walks them all; an area restock is its one area).
+        if (r.kind === 'full' && view.areas.some(({ area, placements: ps }) => !['complete', 'skipped'].includes(areaStatus(recorded.get(area.id), ps, items)))) return false;
+        // Nothing still to count, decide or collect (a skipped area is a choice, not something left to do).
+        const ex = exceptions({ kind: r.kind as SessionKind, view, placements: view.placements, recordedAreas: recorded, items }).filter((e) => !(e.kind === 'area' && e.status === 'skipped'));
+        if (ex.length) return false;
+        // Kitchen: the morning prep question answered.
+        if (r.kind === 'full' && (cat.prepTasks ?? []).some((t) => t.departmentId === String(r.departmentId)) && hasPrep) {
+          const [h] = await tx`select 1 from prep_handovers where session_id = ${r.id}`;
+          if (!h) return false;
+        }
+        const lastBy = (await tx`select updated_by from (select updated_by, updated_at from session_items where session_id = ${r.id}
+          union all select updated_by, updated_at from session_areas where session_id = ${r.id}) x where updated_by is not null order by updated_at desc limit 1`)[0]?.updatedBy as string | undefined;
+        const by = lastBy ?? ((r.people as string[]) ?? []).slice(-1)[0] ?? null;
+        const at = new Date(r.lastAt as string).toISOString();
+        const tonight = String(r.tradingDate instanceof Date ? r.tradingDate.toISOString().slice(0, 10) : r.tradingDate).slice(0, 10) === today?.d;
+        await finishSession(tx, { id: String(r.id), departmentId: String(r.departmentId), kind: r.kind as SessionKind, areaId: (r.areaId as string) ?? null },
+          null, at, by, null, by ? `${by} (auto)`.slice(0, 40) : 'Auto-finished', { email: tonight });
+        return true;
+      });
+      if (done) finished++;
+    } catch (e) {
+      console.error('autoClose: could not finish', r.id, e);
+    }
+  }
+  return { removed, finished };
 }
 
 // ---------------------------------------------------------------------------

@@ -11,6 +11,8 @@ import { db } from './db';
 type Tx = postgres.TransactionSql<Record<string, unknown>> | postgres.Sql<Record<string, unknown>>;
 
 export type ResetKind = 'full' | 'quick' | 'area';
+/** Who an automatic removal of an empty restock is recorded as. Such a removal never blocks work started elsewhere. */
+export const AUTO_EMPTY = 'Auto: nothing entered';
 export interface ResetScope { departmentId: string; kind: ResetKind; tradingDate: string; areaId?: string | null; sessionIds?: string[] }
 export interface ResetTarget {
   id: string; departmentId: string; departmentName: string; kind: ResetKind; areaName: string | null; tradingDate: string;
@@ -148,8 +150,9 @@ export async function sessionWasReset(tx: Tx, sessionId: string): Promise<boolea
 export async function startedBeforeReset(tx: Tx, s: { departmentId: string; kind: ResetKind; tradingDate: string; areaId?: string | null; startedAt: string }): Promise<boolean> {
   if (s.kind === 'quick' || !(await resetsReady(tx))) return false;
   const area = s.kind === 'area' ? tx`and area_id = ${s.areaId ?? null}` : tx``;
+  // An empty restock removed automatically isn't a reset of the night's work: never reject other restocks over it.
   const [r] = await tx`select 1 from restock_resets where department_id = ${s.departmentId} and trading_date = ${s.tradingDate}
-    and kind = ${s.kind} ${area} and reset_at >= ${s.startedAt} limit 1`;
+    and kind = ${s.kind} ${area} and reset_at >= ${s.startedAt} and coalesce(reset_by, '') <> ${AUTO_EMPTY} limit 1`;
   return !!r;
 }
 
