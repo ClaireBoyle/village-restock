@@ -6,5 +6,6 @@
 update check_areas a set guide_text = ''
   from departments d
   where d.id = a.department_id and d.name = 'Gold Class Kitchen'
-    and (lower(a.name) in ('defrost', 'freezer 1', 'walk in fridge') or a.name ilike 'Walk in fridge · %spare sauces%')
+    and (lower(a.name) in ('defrost', 'freezer 1', 'walk in fridge')
+      or (a.name ilike 'Walk in fridge · %' and a.guide_text ilike 'Bottom sauce shelf: unportioned sauces%'))
     and coalesce(a.guide_text, '') <> '';
