@@ -49,16 +49,18 @@ export function CheckStep({ ctx, phase = 'all' }: { ctx: RestockCtx; phase?: 'fo
   const [sideOn, setSideOn] = useState<Record<string, string>>(() => {
     try { return JSON.parse(localStorage.getItem('vr-stand-side') ?? '{}') as Record<string, string>; } catch { return {}; }
   });
-  // Sides already worked through on this device (left for another side): ✓ on the side's step.
-  const [seenSides, setSeenSides] = useState<Record<string, boolean>>(() => {
-    try { return JSON.parse(localStorage.getItem('vr-stand-seen') ?? '{}') as Record<string, boolean>; } catch { return {}; }
+  // Sides staff have confirmed as checked (with the bottom button, Continue to …): ✓ on that side's card. Just opening
+  // the other side to look at it doesn't count, so an untouched list still says "Check next". Per side, on this device.
+  const [checkedSides, setCheckedSides] = useState<Record<string, boolean>>(() => {
+    try { return JSON.parse(localStorage.getItem('vr-stand-checked') ?? '{}') as Record<string, boolean>; } catch { return {}; }
   });
-  const pickSide = (areaId: string, secId: string, leaving?: string) => {
-    if (leaving && leaving !== secId) setSeenSides((s) => {
-      const next = { ...s, [`${session.id}:${leaving}`]: true };
-      try { localStorage.setItem('vr-stand-seen', JSON.stringify(next)); } catch { /* private mode */ }
-      return next;
-    });
+  const confirmSide = (secId: string) => setCheckedSides((s) => {
+    const next = { ...s, [`${session.id}:${secId}`]: true };
+    try { localStorage.setItem('vr-stand-checked', JSON.stringify(next)); } catch { /* private mode */ }
+    return next;
+  });
+  /** Open a side's list (to check it or look back at it): nothing is marked checked. */
+  const pickSide = (areaId: string, secId: string) => {
     setSideOn((s) => {
       const next = { ...s, [`${session.id}:${areaId}`]: secId };
       try { localStorage.setItem('vr-stand-side', JSON.stringify(next)); } catch { /* private mode */ }
@@ -66,8 +68,8 @@ export function CheckStep({ ctx, phase = 'all' }: { ctx: RestockCtx; phase?: 'fo
     });
   };
   /** Next side: from the top of its list. */
-  const toSide = (areaId: string, secId: string, leaving?: string) => {
-    pickSide(areaId, secId, leaving);
+  const toSide = (areaId: string, secId: string) => {
+    pickSide(areaId, secId);
     window.setTimeout(() => document.getElementById('stand-side-switch')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 30);
   };
   // Long subheading groups can be folded away (open by default; remembered on this device).
@@ -345,14 +347,19 @@ export function CheckStep({ ctx, phase = 'all' }: { ctx: RestockCtx; phase?: 'fo
       onChange={(fields, resolve) => void onItem(p, fields, resolve)} />
   ) : (
     <ProductRow key={p.placementId} p={p} showArea={showArea} item={items.get(p.placementId) ?? EMPTY_ITEM} note={alsoEntered(p) ?? fromCupboard(p) ?? notes.own.get(p.placementId)}
-      suggestedQty={ctx.suggested.get(p.placementId)?.qty} noneLeft={noneLeftOn} by5={standBy5} drawerShort={shortRows.has(p.placementId)} extra={extra}
+      suggestedQty={ctx.suggested.get(p.placementId)?.qty} noneLeft={noneLeftOn} by5={standBy5} quietNeed={candyFridge} drawerShort={shortRows.has(p.placementId)} extra={extra}
       onChange={(fields, resolve) => void onItem(p, fields, resolve)} />
   );
   // A stand checked side by side (the Candy Bar confection stand, its water stand too): counted in fives.
   const sides = cur.sections.filter(x => x.mode === 'side');
   const standBy5 = sides.length > 0;
   const on = sides.find(x => x.area.id === sideOn[`${session.id}:${cur.area.id}`]) ?? sides[0];
-  const nextSide = sides[sides.indexOf(on) + 1];
+  const sideChecked = (x: (typeof sides)[number]) => !!checkedSides[`${session.id}:${x.area.id}`];
+  // Where Continue goes next: the next side not yet confirmed (after this one first, else an earlier one skipped).
+  const pendingSides = sides.filter((x) => x !== on && !sideChecked(x));
+  const nextSide = pendingSides.find((x) => sides.indexOf(x) > sides.indexOf(on)) ?? pendingSides[0];
+  // Candy Bar FOH drinks fridge: the same quiet rows as the stand (no "1 bottle to collect" under the name).
+  const candyFridge = byArea && whole.department.name === 'Candy Bar' && cur.area.name.toLowerCase() === 'foh drinks fridge';
   const renderRow = (p: (typeof cur.placements)[number], showArea = false) => {
     if (session.kind !== 'full' || whole.department.name !== 'Gold Class Kitchen' ||
         cur.area.name !== 'Freezer 2' || p.productName.toLowerCase() !== 'zucchini wedges' || portionTask(p)) return stockRow(p, showArea);
@@ -606,14 +613,16 @@ export function CheckStep({ ctx, phase = 'all' }: { ctx: RestockCtx; phase?: 'fo
                 <div id="stand-side-switch" className={`side-switch steps n-${sides.length}`} role="tablist" aria-label="Side">
                   {sides.map((x, i) => {
                     const n = x.placements.filter(chk).length;
-                    const done = x !== on && !!seenSides[`${session.id}:${x.area.id}`];
-                    const upcoming = !done && i > sides.indexOf(on);
-                    // Wordless order: the side you're on says "Start here", the one after it "Next", a finished one ✓.
-                    const label = x === on ? (n ? `${n} entered` : 'Start here') : done ? (n ? `${n} entered` : 'None needed') : upcoming ? (n ? `Next · ${n} entered` : 'Next') : n ? `${n} entered` : 'Not started';
+                    // Each side is its own list: open = solid ("Start here" the first time, then "Checking now"); confirmed
+                    // with Continue = ✓ and what was entered (or "None needed"); not confirmed yet = dashed, "Check next".
+                    const done = x !== on && sideChecked(x);
+                    const upcoming = x !== on && !done;
+                    const label = x === on ? (i === 0 && !sides.some(sideChecked) ? 'Start here' : 'Checking now')
+                      : done ? (n ? `${n} entered` : 'None needed') : n ? `Check next · ${n} entered` : 'Check next';
                     return (
                       <Fragment key={x.area.id}>
                         {i ? <span className="sw-arrow" aria-hidden="true"><Icon name="next" /></span> : null}
-                        <button type="button" role="tab" aria-selected={x === on} className={`${x === on ? 'on' : ''} ${done ? 'done' : ''} ${upcoming ? 'upcoming' : ''} sw-${i % 2 ? 'b' : 'a'}`} onClick={() => pickSide(cur.area.id, x.area.id, on.area.id)}>
+                        <button type="button" role="tab" aria-selected={x === on} className={`${x === on ? 'on' : ''} ${done ? 'done' : ''} ${upcoming ? 'upcoming' : ''} sw-${i % 2 ? 'b' : 'a'}`} onClick={() => pickSide(cur.area.id, x.area.id)}>
                           <span className="sw-n" aria-hidden="true">{done ? <Icon name="check" /> : i + 1}</span>
                           <span className="sw-t"><b>{secName(x.area.name)}</b><small>{label}</small></span>
                         </button>
@@ -682,12 +691,14 @@ export function CheckStep({ ctx, phase = 'all' }: { ctx: RestockCtx; phase?: 'fo
         </section>
       </div>
       </main>
-      {byArea && (standBy5 || (whole.department.name === 'Candy Bar' && cur.area.name.toLowerCase() === 'foh drinks fridge')) ? (
+      {byArea && (standBy5 || candyFridge) ? (
         <FixedBar>
           <div className="wrap" style={{ paddingBlock: 12 }}>
             <button type="button" className="btn primary big" style={{ width: '100%' }} onClick={() => {
+              // Continue confirms the side on screen as checked (no extra tap), then on to the next side or Collect.
+              if (on) confirmSide(on.area.id);
               if (nextSide) {
-                toSide(cur.area.id, nextSide.area.id, on.area.id);
+                toSide(cur.area.id, nextSide.area.id);
               } else {
                 ctx.go(lines.length ? 'collect' : 'finish');
               }

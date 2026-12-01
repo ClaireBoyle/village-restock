@@ -17,7 +17,7 @@ const toCollect = async (P) => {
     const btn = P.locator('.dock .btn.primary').first();
     const t = (await btn.innerText()).replace(/\s+/g, ' ').trim();
     await btn.click(); await P.waitForTimeout(300);
-    if (!/^Continue to Side/i.test(t)) return;
+    if (!/^Continue to (\d )?Side/i.test(t)) return;
   }
 };
 

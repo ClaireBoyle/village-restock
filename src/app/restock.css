@@ -2003,7 +2003,8 @@ button.room-h,button.lgrp-h{scroll-margin-top:calc(env(safe-area-inset-top,0px) 
 @media (max-width:380px){.side-switch.steps{gap:4px}.side-switch.steps button{gap:6px;padding:6px 7px}.side-switch.steps .sw-n{width:24px;height:24px;font-size:13px}.side-switch.steps .sw-n .ic{width:14px;height:14px}.side-switch.steps .sw-t b{font-size:16px}.side-switch.steps .sw-t small{font-size:12px}.side-switch.steps .sw-arrow .ic{width:14px;height:14px}}
 /* The order reads at a glance: the side after this one is dashed and dimmed ("Next"), the bottom button carries the
    same step number, and the new side's list slides in from the right. */
-.side-switch.steps button.upcoming{background:transparent;border:2px dashed color-mix(in srgb,var(--side) 70%,#fff 30%);opacity:.85}
+.side-switch.steps button.upcoming{background:#0B1440;border:2px dashed #6E95F5;opacity:1}
+.side-switch.steps button.upcoming .sw-n{background:transparent;border:2px solid #8FB0FF;color:#fff}
 .side-switch.steps button.upcoming .sw-t small{font-weight:700;color:#fff}
 .side-switch.steps .sw-arrow{color:rgba(255,255,255,.8)}
 .side-switch.steps .sw-arrow .ic{width:22px;height:22px;stroke-width:2.6}
