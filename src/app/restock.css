@@ -1909,7 +1909,6 @@ button.room-h,button.lgrp-h{scroll-margin-top:calc(env(safe-area-inset-top,0px) 
 .line.sided .lrow:has(>.l-btns) .btn.l-few{min-height:44px;padding:0 10px;font-size:13px;border-radius:11px}
 .line.sided .lrow .l-tick{width:46px;height:46px;min-height:46px}
 .l-amt-btn{border:0;cursor:pointer;color:inherit;font:inherit;-webkit-tap-highlight-color:transparent}
-.l-amt-btn .l-chev{position:absolute;right:2px;top:2px;width:14px;height:14px;stroke-width:2.4;opacity:.7}
 .l-amt-btn[aria-expanded="true"]{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--d-accent) 70%,transparent)}
 .line.sided>.l-split-sides{display:flex;flex-wrap:wrap;gap:2px 18px;margin:2px 0 0;padding-left:calc(64px + 42px + 20px);font-size:13.5px;color:var(--ink-2)}
 .line.sided:not(:has(.l-photo))>.l-split-sides{padding-left:calc(64px + 10px)}

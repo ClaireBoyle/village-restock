@@ -307,11 +307,10 @@ export function Line({ line, items, write, oneArea, tickOnly = false, displayRul
     <div ref={rowRef} tabIndex={-1} className={`line ${st === 'done' ? 'done' : st === 'short' ? (info.reason === 'insufficient' ? 'short' : 'short op') : 'todo'} ${open ? 'editing' : ''} ${isSideLine(line) ? 'sided' : ''}`} data-line={line.productName}>
       <div className="lrow">
         {line.kind === 'qty' && isSideLine(line) ? (
-          // The total for both sides; a tap shows each side's share (information only).
+          // The total for both sides; tapping the amount shows each side's share (information only, no arrow).
           <button type="button" className="l-amt l-qty l-amt-btn" aria-expanded={showSides} onClick={() => setShowSides(!showSides)}
             aria-label={`${round2(line.total)} ${u(line.total)} ${line.productName}: ${showSides ? 'hide' : 'show'} each side`}>
             <b>{st === 'short' && !open ? <>{round2(got)}<i>/{round2(line.total)}</i></> : round2(line.total)}</b><small>{u(line.total)}</small>
-            <Icon name={showSides ? 'chevup' : 'chevdown'} className="l-chev" />
           </button>
         ) : line.kind === 'qty' ? (
           <span className="l-amt l-qty" aria-label={`${round2(line.total)} ${u(line.total)}`}>

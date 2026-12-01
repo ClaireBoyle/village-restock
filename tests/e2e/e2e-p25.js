@@ -78,7 +78,7 @@ const toCollect = async (P) => {
   // 2. Collect: each product once, the total for both sides first (a fixed column), the split on a tap of it.
   await toCollect(P); await P.waitForSelector(line('Snickers'));
   ok(await P.locator(line('Snickers')).count() === 1 && (await txt(P, `${line('Snickers')} .l-qty b`)) === '5' && (await txt(P, `${line('Snickers')} .l-qty small`)) === 'packets', 'Snickers: one line, 5 above packets');
-  ok(await P.locator(`${line('Snickers')} .l-split-sides`).count() === 0 && await P.locator(`${line('Snickers')} button.l-amt-btn .l-chev`).count() === 1, 'the split is hidden; a chevron on the amount');
+  ok(await P.locator(`${line('Snickers')} .l-split-sides`).count() === 0 && await P.locator(`${line('Snickers')} button.l-amt-btn`).count() === 1 && await P.locator(`${line('Snickers')} .l-chev`).count() === 0, 'the split is hidden; the amount is the button (no arrow)');
   const tiles = await P.$$eval('.line .l-amt', (e) => e.map((x) => `${Math.round(x.getBoundingClientRect().left)}:${Math.round(x.getBoundingClientRect().width)}`));
   ok(new Set(tiles).size === 1, 'amounts in one fixed-width column: ' + [...new Set(tiles)].join(', '));
   const order = await P.$eval(line('Snickers'), (l) => [...l.querySelector('.lrow').children].map((c) => c.className.split(' ')[0]).join(' '));
