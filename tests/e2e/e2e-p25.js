@@ -59,16 +59,16 @@ const toCollect = async (P) => {
   await setQty(P, 'Snickers', 3);
   await side(P, 'Side B'); await P.waitForTimeout(300);
   ok(await P.locator('.side-switch button.on:has-text("Side B")').count() === 1 && await P.locator(`${row('Snickers')} button.padd`).count() === 1, 'Side B: its own list (Snickers not entered here yet)');
-  ok(await P.locator('.side-switch.steps button.done').count() === 0 && await sees(P, '.side-switch button.upcoming:has-text("Side A")', 'Check next · 1 entered') && await txt(P, '.side-switch button.on .sw-n') === '2',
-    'steps: tapping Side B doesn\'t tick Side A (still "Check next · 1 entered"); 2 Side B is the current one');
+  ok(await P.locator('.side-switch.steps button.done').count() === 0 && await sees(P, '.side-switch button.upcoming:has-text("Side A")', 'Check next') && await txt(P, '.side-switch button.on .sw-n') === '2',
+    'steps: tapping Side B doesn\'t tick Side A (still "Check next"); 2 Side B is the current one');
   ok(/6px 0px 0px( 0px)? inset/.test(await P.locator(`${row('Snickers')}`).evaluate((e) => getComputedStyle(e).boxShadow)), "each row has its side's colour down its left edge");
   const tintB = await tint();
   ok(tintA !== tintB && !/rgba\(0, 0, 0, 0\)/.test(tintA), `each side its own shade (Side A ${tintA}, Side B ${tintB})`);
   await P.screenshot({ path: `${OUT}/p25-side-b.png`, fullPage: true });
   await setQty(P, 'Snickers', 2); await setQty(P, 'Kit Kat', 1);
   await side(P, 'Side A'); await P.waitForTimeout(300);
-  ok(await P.locator(`${row('Snickers')} .qty-input`).inputValue() === '3' && await sees(P, '.side-switch button:has-text("Side B")', 'Check next · 2 entered'),
-    'switching sides keeps what was entered (Side A: Snickers 3 · Side B: "Check next · 2 entered")');
+  ok(await P.locator(`${row('Snickers')} .qty-input`).inputValue() === '3' && await sees(P, '.side-switch button:has-text("Side B")', 'Check next'),
+    'switching sides keeps what was entered (Side A: Snickers 3 · Side B still "Check next")');
   await P.screenshot({ path: `${OUT}/p25-side-a.png`, fullPage: true });
   // The side stays on when the screen comes back.
   await P.reload(); await P.waitForSelector('.side-switch');

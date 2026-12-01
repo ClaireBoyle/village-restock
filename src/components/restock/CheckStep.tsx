@@ -612,13 +612,11 @@ export function CheckStep({ ctx, phase = 'all' }: { ctx: RestockCtx; phase?: 'fo
                 {/* Two lists, one after the other: numbered steps (1 Side A → 2 Side B), each with how far it's got. */}
                 <div id="stand-side-switch" className={`side-switch steps n-${sides.length}`} role="tablist" aria-label="Side">
                   {sides.map((x, i) => {
-                    const n = x.placements.filter(chk).length;
                     // Each side is its own list: open = solid ("Start here" the first time, then "Checking now"); confirmed
-                    // with Continue = ✓ and what was entered (or "None needed"); not confirmed yet = dashed, "Check next".
+                    // with Continue = ✓ "Checked"; not confirmed yet = dashed, "Check next". No counts: just where it's at.
                     const done = x !== on && sideChecked(x);
                     const upcoming = x !== on && !done;
-                    const label = x === on ? (i === 0 && !sides.some(sideChecked) ? 'Start here' : 'Checking now')
-                      : done ? (n ? `${n} entered` : 'None needed') : n ? `Check next · ${n} entered` : 'Check next';
+                    const label = x === on ? (i === 0 && !sides.some(sideChecked) ? 'Start here' : 'Checking now') : done ? 'Checked' : 'Check next';
                     return (
                       <Fragment key={x.area.id}>
                         {i ? <span className="sw-arrow" aria-hidden="true"><Icon name="next" /></span> : null}

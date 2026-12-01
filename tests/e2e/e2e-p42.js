@@ -40,24 +40,24 @@ const dock = (P) => txt(P, '.dock .btn.primary');
   await P.click(sw('Side A')); await P.waitForTimeout(300);
   ok(await sub(P, 'Side A') === 'Start here' && await sub(P, 'Side B') === 'Check next', 'back on Side A: still Start here / Check next');
 
-  // Continue on Side A with nothing entered: Side A ✓ None needed; Side B open, Checking now.
+  // Continue on Side A with nothing entered: Side A ✓ Checked; Side B open, Checking now.
   await P.click('.dock .btn.primary'); await P.waitForTimeout(500);
-  ok(await P.locator(`${sw('Side A')}.done .sw-n .ic`).count() === 1 && await sub(P, 'Side A') === 'None needed', 'Continue: Side A ✓ None needed (checked, nothing to collect)');
+  ok(await P.locator(`${sw('Side A')}.done .sw-n .ic`).count() === 1 && await sub(P, 'Side A') === 'Checked', 'Continue: Side A ✓ Checked');
   ok(await P.locator(`${sw('Side B')}.on`).count() === 1 && await sub(P, 'Side B') === 'Checking now', 'Side B open: Checking now');
 
-  // Side B: enter one, look back at Side A, Side B isn't ticked (Check next · 1 entered).
+  // Side B: enter one, look back at Side A, Side B is not ticked (still Check next).
   await P.click(`${row('Kit Kat')} button.p5`); await P.waitForTimeout(300);
   await P.click(sw('Side A')); await P.waitForTimeout(300);
-  ok(await sub(P, 'Side A') === 'Checking now' && await sub(P, 'Side B') === 'Check next · 1 entered' && await P.locator(`${sw('Side B')}.done`).count() === 0,
-    'reviewing Side A: Side B not ticked yet ("Check next · 1 entered")');
+  ok(await sub(P, 'Side A') === 'Checking now' && await sub(P, 'Side B') === 'Check next' && await P.locator(`${sw('Side B')}.done`).count() === 0,
+    'reviewing Side A: Side B not ticked yet ("Check next", even with something entered)');
   ok(/^Continue to 2 Side B/.test(await dock(P)), 'bottom button: Continue to Side B (it still needs checking)');
   await P.click('.dock .btn.primary'); await P.waitForTimeout(500);
   ok(/^Continue to collection list/.test(await dock(P)), 'on Side B with Side A checked: Continue to collection list');
   await P.click('.dock .btn.primary'); await P.waitForSelector('.line'); await P.waitForTimeout(300);
   await P.click('.stage:has-text("Check"), .stage:has-text("What")'); await P.waitForSelector('.side-switch'); await P.waitForTimeout(300);
-  ok(await P.locator('.side-switch button.done').count() === 1 && await sub(P, 'Side A') === 'None needed', 'back on Check: Side A ✓ None needed');
+  ok(await P.locator('.side-switch button.done').count() === 1 && await sub(P, 'Side A') === 'Checked', 'back on Check: Side A ✓ Checked');
   await P.click(sw('Side A')); await P.waitForTimeout(300);
-  ok(await P.locator(`${sw('Side B')}.done .sw-n .ic`).count() === 1 && await sub(P, 'Side B') === '1 entered', 'Side B ✓ "1 entered" (confirmed with the collection list button)');
+  ok(await P.locator(`${sw('Side B')}.done .sw-n .ic`).count() === 1 && await sub(P, 'Side B') === 'Checked', 'Side B ✓ Checked (confirmed with the collection list button)');
   await P.screenshot({ path: `${OUT}/p42-both.png` });
 
   // FOH drinks fridge: no "1 bottle to collect" under the name.
