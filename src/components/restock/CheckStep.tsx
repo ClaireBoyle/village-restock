@@ -347,7 +347,7 @@ export function CheckStep({ ctx, phase = 'all' }: { ctx: RestockCtx; phase?: 'fo
       onChange={(fields, resolve) => void onItem(p, fields, resolve)} />
   ) : (
     <ProductRow key={p.placementId} p={p} showArea={showArea} item={items.get(p.placementId) ?? EMPTY_ITEM} note={alsoEntered(p) ?? fromCupboard(p) ?? notes.own.get(p.placementId)}
-      suggestedQty={ctx.suggested.get(p.placementId)?.qty} noneLeft={noneLeftOn} by5={standBy5} quietNeed={candyFridge} drawerShort={shortRows.has(p.placementId)} extra={extra}
+      suggestedQty={ctx.suggested.get(p.placementId)?.qty} noneLeft={noneLeftOn} by5={standBy5} highlight={standBy5 || candyFridge} drawerShort={shortRows.has(p.placementId)} extra={extra}
       onChange={(fields, resolve) => void onItem(p, fields, resolve)} />
   );
   // A stand checked side by side (the Candy Bar confection stand, its water stand too): counted in fives.
@@ -358,7 +358,7 @@ export function CheckStep({ ctx, phase = 'all' }: { ctx: RestockCtx; phase?: 'fo
   // Where Continue goes next: the next side not yet confirmed (after this one first, else an earlier one skipped).
   const pendingSides = sides.filter((x) => x !== on && !sideChecked(x));
   const nextSide = pendingSides.find((x) => sides.indexOf(x) > sides.indexOf(on)) ?? pendingSides[0];
-  // Candy Bar FOH drinks fridge: the same quiet rows as the stand (no "1 bottle to collect" under the name).
+  // Candy Bar FOH drinks fridge: the same bottom bar and entered-row highlight as the stand.
   const candyFridge = byArea && whole.department.name === 'Candy Bar' && cur.area.name.toLowerCase() === 'foh drinks fridge';
   const renderRow = (p: (typeof cur.placements)[number], showArea = false) => {
     if (session.kind !== 'full' || whole.department.name !== 'Gold Class Kitchen' ||

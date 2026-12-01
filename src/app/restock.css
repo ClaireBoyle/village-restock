@@ -2027,3 +2027,8 @@ button.room-h,button.lgrp-h{scroll-margin-top:calc(env(safe-area-inset-top,0px) 
 /* Stand rows: the photo is nudged 4px right for the side stripe, so the name moves over the same again. */
 .stand-sides .card.prow>.pphoto+.pt{margin-left:10px}
 @media (max-width:640px){.stand-sides .card.prow>.pphoto+.pt{margin-left:9px}}
+/* Candy Bar stand and drinks fridge: once an amount is entered the row lights up in its side's blue and the number
+   gets a thick white outline on a solid blue box, so what's been entered stands out at a glance. */
+.card.prow.lit.has-need,.theme-navy .card.prow.lit.has-need,.theme-navy .stand-sides .card.prow.lit.has-need{background:color-mix(in srgb,var(--side,#4588F4) 38%,#101B47);border-color:color-mix(in srgb,var(--side,#4588F4) 90%,#fff 10%)}
+.card.prow.lit.has-need .pstep .qty-input,.card.prow.lit.has-need .pstep .qty-input:focus{border:3px solid #fff;background:var(--side,#4588F4);color:#fff;font-weight:800}
+.card.prow.lit.has-need .pt h3{font-weight:700}

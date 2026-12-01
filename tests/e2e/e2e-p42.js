@@ -47,6 +47,8 @@ const dock = (P) => txt(P, '.dock .btn.primary');
 
   // Side B: enter one, look back at Side A, Side B is not ticked (still Check next).
   await P.click(`${row('Kit Kat')} button.p5:not(.count-start)`); await P.waitForTimeout(300);
+  const lit = await P.locator(row('Kit Kat')).evaluate((e) => { const q = e.querySelector('.qty-input'), o = e.parentElement.querySelector('article.prow:not(.has-need)'); return { cls: e.className, bw: getComputedStyle(q).borderTopWidth, bc: getComputedStyle(q).borderTopColor, bg: getComputedStyle(e).backgroundColor, other: o && getComputedStyle(o).backgroundColor }; });
+  ok(/has-need/.test(lit.cls) && lit.bw === '3px' && lit.bc === 'rgb(255, 255, 255)' && lit.bg !== lit.other, `entered row lights up; its number has a thick white outline (${JSON.stringify(lit)})`);
   await P.click(sw('Side A')); await P.waitForTimeout(300);
   ok(await sub(P, 'Side A') === 'Checking now' && await sub(P, 'Side B') === 'Check next' && await P.locator(`${sw('Side B')}.done`).count() === 0,
     'reviewing Side A: Side B not ticked yet ("Check next", even with something entered)');

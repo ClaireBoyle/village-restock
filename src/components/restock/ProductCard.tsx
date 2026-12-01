@@ -21,7 +21,7 @@ function focusNext(from: HTMLInputElement) {
  * its restock method. Blank = not checked yet; 0 = checked, nothing needed.
  * Typing is kept as text until it's a valid number, so a half-typed "2." is never lost.
  */
-export function ProductRow({ p, item, onChange, showArea, onRemove, note, suggestedQty, noneLeft = false, by5 = false, quietNeed = false, drawerShort = false, extra }: {
+export function ProductRow({ p, item, onChange, showArea, onRemove, note, suggestedQty, noneLeft = false, by5 = false, highlight = false, drawerShort = false, extra }: {
   p: PlacementView; item: ItemState; onChange: (fields: Partial<ItemState>, resolve?: boolean) => void;
   showArea?: boolean; onRemove?: () => void;
   /** Refill FOH: the amount suggested from what was grabbed for front of house (staff can change or remove it). */
@@ -32,8 +32,8 @@ export function ProductRow({ p, item, onChange, showArea, onRemove, note, sugges
   noneLeft?: boolean;
   /** Counted in fives (the Candy Bar confection stand): a "+5" button beside the stepper. */
   by5?: boolean;
-  /** No "1 bottle to collect" line under the name (the number in the box says it): Candy Bar's FOH drinks fridge. */
-  quietNeed?: boolean;
+  /** Light the row up once an amount is entered (Candy Bar confection stand and FOH drinks fridge). */
+  highlight?: boolean;
   /** Kitchen: this product's working drawer was left short ("Need stock"), so its amount is entered here. */
   drawerShort?: boolean;
   /** Another control beside Add (e.g. Zucchini Wedges' "Needs portioning"). */
@@ -102,9 +102,8 @@ export function ProductRow({ p, item, onChange, showArea, onRemove, note, sugges
   // Made or portioned in morning prep (e.g. cut carrot): it goes to the morning team, not the collection list.
   // Made in morning prep: needed or not (no amount); it goes on the next morning's prep list.
   else if (progressive && p.prepTaskId) status = (need ?? 0) > 0 ? <><Icon name="clock" /><b>Needs prep</b>{' '}<span>&middot; on tomorrow&rsquo;s prep list</span></> : <span className="sr-only">Not needed</span>;
-  // Counted in fives (the confection stand): the number in the box says it all, so no "1 packet to collect" line.
-  else if (progressive && (need ?? 0) > 0 && (by5 || quietNeed)) status = <span className="sr-only">{formatQty(need!, p.unitSingular, p.unitPlural)} to collect</span>;
-  else if (progressive && (need ?? 0) > 0) status = <><b>{formatQty(need!, p.unitSingular, p.unitPlural)}</b><span>to collect</span></>;
+  // Entered amounts: the number in the box says it all, so no "1 bottle to collect" line (kept for screen readers).
+  else if (progressive && (need ?? 0) > 0) status = <span className="sr-only">{formatQty(need!, p.unitSingular, p.unitPlural)} to collect</span>;
   else if (progressive && sug) status = <><Icon name="check" />Removed: none needed</>;
   else if (progressive) status = <><Icon name="check" />None needed</>;
   // A container refilled from an upstairs spot (e.g. sugar, Flake): its instructions are on the Refill FOH list.
@@ -190,7 +189,7 @@ export function ProductRow({ p, item, onChange, showArea, onRemove, note, sugges
   // Gold Class Bar: added to collect, so say if this spot is empty (off by default; an open bottle still in use is stock).
   const showNone = noneLeft && progressive && !c && (need ?? 0) > 0 && !p.prepTaskId;
   return (
-    <article className={`prow card s-${st} m-${p.method} ${quiet ? 'quiet' : ''} ${sug ? 'suggested' : ''} ${drawerShort ? 'drawer-short' : ''} ${by5 ? 'by5' : ''}`} data-placement={p.placementId}>
+    <article className={`prow card s-${st} m-${p.method} ${quiet ? 'quiet' : ''} ${sug ? 'suggested' : ''} ${drawerShort ? 'drawer-short' : ''} ${by5 ? 'by5' : ''} ${highlight ? 'lit' : ''} ${progressive && !p.prepTaskId && (need ?? 0) > 0 ? 'has-need' : ''}`} data-placement={p.placementId}>
       {/* A fixed photo slot, so adding a photo never moves anything (none at all where photos are off: Kitchen). */}
       {!photos ? null : p.photoPath ? <ProductThumb src={p.photoPath} name={p.productName} credit={p.photoCredit} className="pphoto" />
         : <span className="pphoto ph" aria-hidden="true"><Icon name="box" /></span>}

@@ -82,19 +82,19 @@ const waitDb = async (q, check, ms = 20000) => { const end = Date.now() + ms; fo
   ok(vs.loc === null, 'prepared sauces: no assumed collection source');
   // A prepared sauce: one tap, Needs prep (no amount), puts its task on tomorrow's prep list.
   const vodka = sec('Sauces (shelf to confirm)', 'Vodka Sauce');
-  await P.click(`${vodka} button:is(.padd,.count-start)-prep`);
+  await P.click(`${vodka} button.padd-prep`);
   ok(await sees(P, `${vodka} .ps`, 'Needs prep') && await sees(P, `${vodka} .ps`, 'on tomorrow’s prep list') && await P.locator(`${vodka} .qty-input`).count() === 0
-    && (await P.locator(`${vodka} button:is(.padd,.count-start)-prep`).innerText()).trim() === 'Needs prep', 'vodka sauce: "Needs prep · on tomorrow’s prep list" (no amount)');
-  await P.click(`${sec('Prep tubs', 'Cut Carrot')} button:is(.padd,.count-start)-prep`);
+    && (await P.locator(`${vodka} button.padd-prep`).innerText()).trim() === 'Needs prep', 'vodka sauce: "Needs prep · on tomorrow’s prep list" (no amount)');
+  await P.click(`${sec('Prep tubs', 'Cut Carrot')} button.padd-prep`);
   // Ticked then unticked: the task goes again.
-  await P.click(`${sec('Prep tubs', 'Cut Radish')} button:is(.padd,.count-start)-prep`); await P.waitForTimeout(400);
-  await P.click(`${sec('Prep tubs', 'Cut Radish')} button:is(.padd,.count-start)-prep`); await P.waitForTimeout(300);
-  ok((await P.locator(`${sec('Prep tubs', 'Cut Radish')} button:is(.padd,.count-start)-prep`).innerText()).trim() === 'Add prep', 'tap again to undo');
+  await P.click(`${sec('Prep tubs', 'Cut Radish')} button.padd-prep`); await P.waitForTimeout(400);
+  await P.click(`${sec('Prep tubs', 'Cut Radish')} button.padd-prep`); await P.waitForTimeout(300);
+  ok((await P.locator(`${sec('Prep tubs', 'Cut Radish')} button.padd-prep`).innerText()).trim() === 'Add prep', 'tap again to undo');
   // Made in morning prep: "Add prep" (never mistaken for stock to grab); stock: "Add".
   const btn = async (s, n) => (await P.locator(`${sec(s, n)} button:is(.padd,.count-start)`).innerText()).trim();
   const sauceBtns = [await btn('Second sauce shelf', 'BBQ Sauce'), await btn('Second sauce shelf', 'Sweet Chilli Sauce')];
   ok(sauceBtns.every((t) => t === 'Add prep') && await btn('Prep tubs', 'Cut Cucumber') === 'Add prep' && await btn('Third shelf', 'Brie') === 'Add'
-    && await P.locator(`${sec('Third shelf', 'Brie')} button:is(.padd,.count-start)-prep`).count() === 0, 'prep rows say "Add prep" (portioned sauces, Harvest Hommus veg); stock says "Add": ' + JSON.stringify({ sauceBtns, cuc: await btn('Prep tubs', 'Cut Cucumber').catch(() => '?'), brie: await btn('Third shelf', 'Brie').catch(() => '?') }));
+    && await P.locator(`${sec('Third shelf', 'Brie')} button.padd-prep`).count() === 0, 'prep rows say "Add prep" (portioned sauces, Harvest Hommus veg); stock says "Add": ' + JSON.stringify({ sauceBtns, cuc: await btn('Prep tubs', 'Cut Cucumber').catch(() => '?'), brie: await btn('Third shelf', 'Brie').catch(() => '?') }));
   await P.screenshot({ path: `${OUT}/p19-add-prep.png`, fullPage: true });
   await P.click(`${sec('Third shelf', 'Brie')} button:is(.padd,.count-start)`);
   await P.click(`${sec('Second sauce shelf', 'Soy Sauce')} button:is(.padd,.count-start)`);
