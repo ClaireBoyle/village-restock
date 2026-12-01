@@ -80,6 +80,7 @@ export function RestockApp({ departmentId, isAdmin = false }: { departmentId: st
   const [step, setStep] = useState<Step>('check');
   const [opening, setOpening] = useState(false);
   const [remoteAll, setRemote] = useState<RemoteSession[]>([]);
+  const [lookup, setLookup] = useState<{ key: string; ok: boolean } | null>(null);
   const resetIds = useResetIds();
   const remote = remoteAll.filter((s) => !resetIds.has(s.id));
   // The quick or area restock being worked on. Kept by id so it stays on screen after it's finished.
@@ -102,12 +103,17 @@ export function RestockApp({ departmentId, isAdmin = false }: { departmentId: st
   // What other devices have done tonight: a full restock already started, or area restocks. (Skipped quietly when offline.)
   useEffect(() => {
     if (!today || mode) return;
-    const load = () => fetch(`/api/sessions?date=${today}`, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null))
-      .then((b: { sessions: RemoteSession[] } | null) => b && setRemote(b.sessions.filter((s) => s.departmentId === departmentId)))
-      .catch(() => undefined);
+    let active = true;
+    const key = `${departmentId}:${today}`;
+    const load = () => fetch(`/api/sessions?date=${today}`, { cache: 'no-store', signal: AbortSignal.timeout(10000) }).then((r) => (r.ok ? r.json() : null))
+      .then((b: { sessions: RemoteSession[] } | null) => {
+        if (!active) return;
+        if (b) setRemote(b.sessions.filter((s) => s.departmentId === departmentId));
+        setLookup({ key, ok: !!b });
+      }).catch(() => { if (active) setLookup({ key, ok: false }); });
     void load();
     const id = window.setInterval(load, 20_000); // keep other devices' progress current while choosing
-    return () => window.clearInterval(id);
+    return () => { active = false; window.clearInterval(id); };
   }, [today, fullSession, departmentId, mode, refresh]);
   const remoteFull = fullSession ? null : remote.find((s) => s.kind === 'full') ?? null;
 
@@ -245,7 +251,7 @@ export function RestockApp({ departmentId, isAdmin = false }: { departmentId: st
   if (!mode && view.department.restockByArea) {
     return (
       <div className={themeCls}>{top}
-        <AreaPicker view={view} remote={remote} quickSession={quickSession} today={today!} opening={opening}
+        <AreaPicker view={view} remote={lookup?.key === `${departmentId}:${today}` ? remote : []} lookupStatus={lookup?.key !== `${departmentId}:${today}` ? 'checking' : lookup.ok ? 'ready' : 'unavailable'} quickSession={quickSession} today={today!} opening={opening}
           onStart={(a) => void begin('area', undefined, a)} onSummary={showAreaSummary} onQuick={() => void begin('quick')}
           onReset={isAdmin ? (r) => void startReset(r) : undefined} />
         {resetSheet}{toastEl}

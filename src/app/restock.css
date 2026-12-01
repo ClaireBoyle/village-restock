@@ -2020,3 +2020,7 @@ button.room-h,button.lgrp-h{scroll-margin-top:calc(env(safe-area-inset-top,0px) 
   .prow.by5 .pstep .qty-input{width:46px;font-size:19px}
   .prow.by5 .pstep button.p5{min-width:42px;padding:0 6px}
 }
+
+/* Keep the current list visible as staff move down the stand. */
+.stand-sides .side-switch { position: relative; top: auto; }
+.stand-current-side { position: sticky; top: calc(env(safe-area-inset-top, 0px) + var(--top-h)); z-index: 4; padding: 6px 10px; background: var(--surface); color: var(--ink); font-weight: 700; }

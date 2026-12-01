@@ -15,8 +15,8 @@ interface AreaRun { id: string; status: LocalSession['status']; startedAt: strin
  * Departments restocked area by area (Candy Bar): pick the area you're about to restock.
  * Each area is its own restock (enter what's needed, collect, finish), at any time and in any order.
  */
-export function AreaPicker({ view, remote, quickSession, today, opening, onStart, onSummary, onQuick, onReset }: {
-  view: DepartmentView; remote: RemoteSession[]; quickSession: LocalSession | null; today: string; opening: boolean;
+export function AreaPicker({ view, remote, lookupStatus, quickSession, today, opening, onStart, onSummary, onQuick, onReset }: {
+  lookupStatus: 'checking' | 'ready' | 'unavailable'; view: DepartmentView; remote: RemoteSession[]; quickSession: LocalSession | null; today: string; opening: boolean;
   onStart: (areaId: string) => void; onSummary: (sessionId: string, areaId: string) => void; onQuick: () => void;
   /** Admins only: reset tonight's restocks of an area, or this device's quick restock. */
   onReset?: (r: ResetFor) => void;
@@ -59,6 +59,8 @@ export function AreaPicker({ view, remote, quickSession, today, opening, onStart
           // Carry on with one that has something entered; an opened-but-empty one just counts as not started.
           const open = runs.find((r) => r.status === 'open' && r.entered > 0);
           const last = runs.find((r) => r.status === 'finished' || r.status === 'finished_exceptions');
+          const checking = !open && !last && lookupStatus === 'checking';
+          const startLabel = /fridge/i.test(area.name) ? 'Start fridge restock' : `Start ${area.name.toLowerCase()} restock`;
           const photos = placements.filter((p) => p.photoPath).slice(0, 4);
           // How much this open restock still needs collecting (this device's copy only).
           const toCollect = open?.local ? collectionLines(placements, new Map<string, ItemState>(items.filter((i) => i.sessionId === open.id).map((r) => [r.placementId, { ...EMPTY_ITEM, ...r }]))).length : null;
@@ -78,12 +80,12 @@ export function AreaPicker({ view, remote, quickSession, today, opening, onStart
               <p className="ac-st">
                 {open ? <Badge st="info">In progress &middot; {open.entered} entered{toCollect !== null ? ` · ${toCollect} to collect` : ''}{open.people.length ? ` · ${open.people.join(', ')}` : ''}</Badge>
                   : last ? (last.status === 'finished_exceptions' ? <Badge st="warn" icon="warn">Finished with exceptions {timeOf(last.finishedAt)}</Badge> : <Badge st="ok">Restocked {timeOf(last.finishedAt)}{last.people.length ? ` · ${last.people.join(', ')}` : ''}</Badge>)
-                  : <Badge st="none">Not restocked tonight</Badge>}
+                  : <Badge st="none">{checking ? 'Checking tonight’s restock…' : lookupStatus === 'unavailable' ? 'Other devices’ status unavailable' : 'Not restocked tonight'}</Badge>}
               </p>
               <div className="ac-acts">
                 {last && !open && last.local ? <button className="btn" onClick={() => onSummary(last.id, area.id)}>Summary</button> : null}
-                <button className="btn primary big" disabled={opening} onClick={() => onStart(area.id)}>
-                  {open ? 'Resume' : last ? 'Restock again' : 'Start'}<Icon name="next" />
+                <button className={`btn big ${last && !open ? '' : 'primary'}`} disabled={opening || checking} onClick={() => onStart(area.id)}>
+                  {open ? 'Resume' : last ? 'Restock again' : checking ? 'Checking…' : startLabel}<Icon name="next" />
                 </button>
               </div>
             </section>

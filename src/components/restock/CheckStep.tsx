@@ -631,6 +631,7 @@ export function CheckStep({ ctx, phase = 'all' }: { ctx: RestockCtx; phase?: 'fo
                   })}
                 </div>
                 {on.area.guideText ? <p className="psec-hint"><Icon name="info" /><span>{on.area.guideText}</span></p> : null}
+                <div className="stand-current-side">Checking {secName(on.area.name)} · {sides.indexOf(on) + 1} of {sides.length}</div>
                 <div key={on.area.id} className="prows side-list" role="tabpanel" aria-label={secName(on.area.name)}>{renderList(rest(on.placements))}</div>
               </section>
             );
