@@ -1597,7 +1597,7 @@ button.pnote.open span{display:block}
 .pleft-b{white-space:nowrap}
 /* Candy Bar confection stand: each side its own shade of blue, so it's clear which side is being entered
    (Side A light sky blue, Side B deep royal blue): the switch, the panel and its rows. */
-.side-switch .sw-a,.stand-sides.side-a{--side:#62D0FF;--side-ink:#06233A;--side-bg:rgba(98,208,255,.17)}
+.side-switch .sw-a,.stand-sides.side-a{--side:#4588F4;--side-ink:#FFFFFF;--side-bg:rgba(69,136,244,.13)}
 .side-switch .sw-b,.stand-sides.side-b{--side:#2E4FC9;--side-ink:#FFFFFF;--side-bg:#0A1442}
 .side-switch button.sw-a,.side-switch button.sw-b{border:2px solid color-mix(in srgb,var(--side) 45%,transparent)}
 .side-switch button.on{background:var(--side);border-color:var(--side);box-shadow:var(--shadow-sm)}
@@ -1607,6 +1607,7 @@ button.pnote.open span{display:block}
 .stand-sides .card.prow,.theme-navy .stand-sides .card.prow{background:color-mix(in srgb,var(--side) 12%,rgba(10,18,51,.55));border-color:color-mix(in srgb,var(--side) 35%,transparent)}
 .stand-sides .prows>.phead{color:var(--side)}
 .stand-sides.side-b .prows>.phead{color:#A9B9FF}
+.stand-sides.side-a .prows>.phead{color:#9DC0FF}
 .stand-sides .prows>.phead::after{background:color-mix(in srgb,var(--side) 45%,transparent)}
 /* "+5": counted in fives (the confection stand). */
 .pstep button.p5,.padd5 .p5{width:auto;min-width:46px;padding:0 8px;font-size:16px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--ink)}
@@ -2000,3 +2001,14 @@ button.room-h,button.lgrp-h{scroll-margin-top:calc(env(safe-area-inset-top,0px) 
 .stand-sides .card.prow,.theme-navy .stand-sides .card.prow{box-shadow:inset 6px 0 0 var(--side)}
 .stand-sides .card.prow>*:first-child{margin-left:4px}
 @media (max-width:380px){.side-switch.steps{gap:4px}.side-switch.steps button{gap:6px;padding:6px 7px}.side-switch.steps .sw-n{width:24px;height:24px;font-size:13px}.side-switch.steps .sw-n .ic{width:14px;height:14px}.side-switch.steps .sw-t b{font-size:16px}.side-switch.steps .sw-t small{font-size:12px}.side-switch.steps .sw-arrow .ic{width:14px;height:14px}}
+/* The order reads at a glance: the side after this one is dashed and dimmed ("Next"), the bottom button carries the
+   same step number, and the new side's list slides in from the right. */
+.side-switch.steps button.upcoming{background:transparent;border:2px dashed color-mix(in srgb,var(--side) 70%,#fff 30%);opacity:.85}
+.side-switch.steps button.upcoming .sw-t small{font-weight:700;color:#fff}
+.side-switch.steps .sw-arrow{color:rgba(255,255,255,.8)}
+.side-switch.steps .sw-arrow .ic{width:22px;height:22px;stroke-width:2.6}
+.stand-sides .side-list{animation:side-in .28s ease-out}
+@keyframes side-in{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.stand-sides .side-list{animation:none}}
+.dock-side{display:inline-flex;align-items:center;gap:8px}
+.dock-side .sw-n{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#fff;color:var(--accent,#2E5BFF);font-weight:800;font-size:15px}

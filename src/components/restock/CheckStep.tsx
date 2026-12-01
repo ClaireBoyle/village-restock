@@ -607,19 +607,22 @@ export function CheckStep({ ctx, phase = 'all' }: { ctx: RestockCtx; phase?: 'fo
                   {sides.map((x, i) => {
                     const n = x.placements.filter(chk).length;
                     const done = x !== on && !!seenSides[`${session.id}:${x.area.id}`];
+                    const upcoming = !done && i > sides.indexOf(on);
+                    // Wordless order: the side you're on says "Start here", the one after it "Next", a finished one ✓.
+                    const label = x === on ? (n ? `${n} entered` : 'Start here') : done ? (n ? `${n} entered` : 'None needed') : upcoming ? (n ? `Next · ${n} entered` : 'Next') : n ? `${n} entered` : 'Not started';
                     return (
                       <Fragment key={x.area.id}>
                         {i ? <span className="sw-arrow" aria-hidden="true"><Icon name="next" /></span> : null}
-                        <button type="button" role="tab" aria-selected={x === on} className={`${x === on ? 'on' : ''} ${done ? 'done' : ''} sw-${i % 2 ? 'b' : 'a'}`} onClick={() => pickSide(cur.area.id, x.area.id, on.area.id)}>
+                        <button type="button" role="tab" aria-selected={x === on} className={`${x === on ? 'on' : ''} ${done ? 'done' : ''} ${upcoming ? 'upcoming' : ''} sw-${i % 2 ? 'b' : 'a'}`} onClick={() => pickSide(cur.area.id, x.area.id, on.area.id)}>
                           <span className="sw-n" aria-hidden="true">{done ? <Icon name="check" /> : i + 1}</span>
-                          <span className="sw-t"><b>{secName(x.area.name)}</b><small>{n ? `${n} entered` : done ? 'None needed' : 'Not started'}</small></span>
+                          <span className="sw-t"><b>{secName(x.area.name)}</b><small>{label}</small></span>
                         </button>
                       </Fragment>
                     );
                   })}
                 </div>
                 {on.area.guideText ? <p className="psec-hint"><Icon name="info" /><span>{on.area.guideText}</span></p> : null}
-                <div className="prows" role="tabpanel" aria-label={secName(on.area.name)}>{renderList(rest(on.placements))}</div>
+                <div key={on.area.id} className="prows side-list" role="tabpanel" aria-label={secName(on.area.name)}>{renderList(rest(on.placements))}</div>
               </section>
             );
           })()}
@@ -689,7 +692,7 @@ export function CheckStep({ ctx, phase = 'all' }: { ctx: RestockCtx; phase?: 'fo
                 ctx.go(lines.length ? 'collect' : 'finish');
               }
             }}>
-              {nextSide ? `Continue to ${secName(nextSide.area.name)}` : lines.length ? 'Continue to collection list' : 'Nothing needed? Finish check'}
+              {nextSide ? <span className="dock-side">Continue to <span className="sw-n" aria-hidden="true">{sides.indexOf(nextSide) + 1}</span>{secName(nextSide.area.name)}</span> : lines.length ? 'Continue to collection list' : 'Nothing needed? Finish check'}
               <Icon name="next" />
             </button>
           </div>
