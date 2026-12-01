@@ -1613,6 +1613,7 @@ button.pnote.open span{display:block}
 .pstep button.p5,.padd5 .p5{width:auto;min-width:46px;padding:0 8px;font-size:16px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--ink)}
 .padd5{display:flex;align-items:center;gap:6px}
 .padd5 .p5{height:44px;border-radius:12px;border:1px solid var(--hair);background:var(--surface-2)}
+.padd5 .count-start{background:rgba(65,133,255,.30);border-color:#689fff;color:#fff;font-size:22px;line-height:1}
 .padd5 .p5:active,.pstep button.p5:active{transform:scale(.92)}
 /* Collection list: a storeroom (or a group in it) folds up once everything in it is collected. */
 button.lgrp-h{width:100%;min-height:36px;padding:0 2px;border:0;background:none;cursor:pointer;text-align:left;align-items:center;font:inherit;font-size:13px}
