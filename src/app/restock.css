@@ -2012,3 +2012,10 @@ button.room-h,button.lgrp-h{scroll-margin-top:calc(env(safe-area-inset-top,0px) 
 @media (prefers-reduced-motion:reduce){.stand-sides .side-list{animation:none}}
 .dock-side{display:inline-flex;align-items:center;gap:8px}
 .dock-side .sw-n{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#fff;color:var(--accent,#2E5BFF);font-weight:800;font-size:15px}
+/* Confection stand rows on phones: a little narrower − / number / + / +5 so the product name has room. */
+@media (max-width:640px){
+  .prow.by5 .pstep{gap:3px}
+  .prow.by5 .pstep button{width:38px}
+  .prow.by5 .pstep .qty-input{width:46px;font-size:19px}
+  .prow.by5 .pstep button.p5{min-width:42px;padding:0 6px}
+}

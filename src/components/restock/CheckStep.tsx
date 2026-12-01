@@ -19,7 +19,7 @@ import { setAdmits, setArea, setItems, updateLocalSession } from '@/lib/client/r
 import { localDb } from '@/lib/client/local-db';
 import { OneEachChip, PhotoZoom, ProductRow, ProductThumb } from './ProductCard';
 import { useProductPhotos } from './product-photos';
-import { AREA_BADGE, Badge, Dock, Ring, timeOf } from './shared';
+import { AREA_BADGE, Badge, Dock, FixedBar, Ring, timeOf } from './shared';
 import type { RestockCtx } from './RestockApp';
 
 /** Remember, per area and per device, whether staff opened the full area guide (it starts as a two-line preview). */
@@ -683,7 +683,7 @@ export function CheckStep({ ctx, phase = 'all' }: { ctx: RestockCtx; phase?: 'fo
       </div>
       </main>
       {byArea && (standBy5 || (whole.department.name === 'Candy Bar' && cur.area.name.toLowerCase() === 'foh drinks fridge')) ? (
-        <div className="dock">
+        <FixedBar>
           <div className="wrap" style={{ paddingBlock: 12 }}>
             <button type="button" className="btn primary big" style={{ width: '100%' }} onClick={() => {
               if (nextSide) {
@@ -696,7 +696,7 @@ export function CheckStep({ ctx, phase = 'all' }: { ctx: RestockCtx; phase?: 'fo
               <Icon name="next" />
             </button>
           </div>
-        </div>
+        </FixedBar>
       ) : (
       <Dock icon="list" progress={all.req ? all.counted / all.req : undefined}
         above={review && lines.length ? (

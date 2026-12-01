@@ -69,10 +69,10 @@ export function Ring({ pct, st }: { pct: number; st: BadgeState }) {
 }
 
 /**
- * The bottom bar. Fixed to the bottom of the screen (a sticky bar can get left mid-screen while scrolling on an
- * iPhone), with a spacer of the same height at the end of the page so nothing is hidden behind it.
+ * A bar fixed to the bottom of the screen (a sticky bar can get left mid-screen while scrolling on an iPhone), with a
+ * spacer of the same height at the end of the page so nothing is hidden behind it. Every bottom bar goes through this.
  */
-export function Dock({ icon, title, sub, progress, above, children }: { icon: IconName; title: React.ReactNode; sub?: React.ReactNode; progress?: number; above?: React.ReactNode; children: React.ReactNode }) {
+export function FixedBar({ children }: { children: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const [h, setH] = useState(0);
   useLayoutEffect(() => {
@@ -88,7 +88,15 @@ export function Dock({ icon, title, sub, progress, above, children }: { icon: Ic
   return (
     <>
     <div className="dock-space" aria-hidden="true" style={{ height: h }} />
-    <div className="dock" ref={ref}>
+    <div className="dock" ref={ref}>{children}</div>
+    </>
+  );
+}
+
+/** The bottom bar: status on the left, buttons on the right (optionally a progress line and something above it). */
+export function Dock({ icon, title, sub, progress, above, children }: { icon: IconName; title: React.ReactNode; sub?: React.ReactNode; progress?: number; above?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <FixedBar>
       {above}
       {progress !== undefined ? <div className="dock-bar" aria-hidden="true"><i style={{ width: `${Math.round(Math.min(1, Math.max(0, progress)) * 100)}%` }} /></div> : null}
       <div className="wrap dock-in">
@@ -96,8 +104,7 @@ export function Dock({ icon, title, sub, progress, above, children }: { icon: Ic
         {title || sub ? <div className="dock-txt"><Icon name={icon} /><div><b>{title}</b>{sub ? <small>{sub}</small> : null}</div></div> : <span className="dock-txt" />}
         <div className="dock-acts">{children}</div>
       </div>
-    </div>
-    </>
+    </FixedBar>
   );
 }
 

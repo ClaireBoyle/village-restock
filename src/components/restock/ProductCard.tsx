@@ -100,6 +100,8 @@ export function ProductRow({ p, item, onChange, showArea, onRemove, note, sugges
   // Made or portioned in morning prep (e.g. cut carrot): it goes to the morning team, not the collection list.
   // Made in morning prep: needed or not (no amount); it goes on the next morning's prep list.
   else if (progressive && p.prepTaskId) status = (need ?? 0) > 0 ? <><Icon name="clock" /><b>Needs prep</b>{' '}<span>&middot; on tomorrow&rsquo;s prep list</span></> : <span className="sr-only">Not needed</span>;
+  // Counted in fives (the confection stand): the number in the box says it all, so no "1 packet to collect" line.
+  else if (progressive && (need ?? 0) > 0 && by5) status = <span className="sr-only">{formatQty(need!, p.unitSingular, p.unitPlural)} to collect</span>;
   else if (progressive && (need ?? 0) > 0) status = <><b>{formatQty(need!, p.unitSingular, p.unitPlural)}</b><span>to collect</span></>;
   else if (progressive && sug) status = <><Icon name="check" />Removed: none needed</>;
   else if (progressive) status = <><Icon name="check" />None needed</>;
@@ -186,7 +188,7 @@ export function ProductRow({ p, item, onChange, showArea, onRemove, note, sugges
   // Gold Class Bar: added to collect, so say if this spot is empty (off by default; an open bottle still in use is stock).
   const showNone = noneLeft && progressive && !c && (need ?? 0) > 0 && !p.prepTaskId;
   return (
-    <article className={`prow card s-${st} m-${p.method} ${quiet ? 'quiet' : ''} ${sug ? 'suggested' : ''} ${drawerShort ? 'drawer-short' : ''}`} data-placement={p.placementId}>
+    <article className={`prow card s-${st} m-${p.method} ${quiet ? 'quiet' : ''} ${sug ? 'suggested' : ''} ${drawerShort ? 'drawer-short' : ''} ${by5 ? 'by5' : ''}`} data-placement={p.placementId}>
       {/* A fixed photo slot, so adding a photo never moves anything (none at all where photos are off: Kitchen). */}
       {!photos ? null : p.photoPath ? <ProductThumb src={p.photoPath} name={p.productName} credit={p.photoCredit} className="pphoto" />
         : <span className="pphoto ph" aria-hidden="true"><Icon name="box" /></span>}
