@@ -1983,3 +1983,20 @@ button.room-h,button.lgrp-h{scroll-margin-top:calc(env(safe-area-inset-top,0px) 
 .sr-again.low{background:var(--warn-fill);color:#1b1205}
 .lastnight .ln-h{display:flex;align-items:center;gap:10px;margin:0;padding:10px 12px;font-size:inherit}
 .lastnight .ln-h .count{margin-left:auto}
+
+/* Candy Bar confection stand: the two sides are two lists, done one after the other. Numbered steps (1 Side A → 2
+   Side B, ✓ once worked through), every product carries its side's colour down its left edge. */
+.side-switch.steps.n-2{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center}
+.side-switch.steps button{flex-direction:row;justify-content:flex-start;gap:10px;padding:6px 12px;min-height:58px;text-align:left}
+.side-switch.steps .sw-n{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:15px;background:color-mix(in srgb,var(--side) 30%,transparent);color:var(--ink)}
+.side-switch.steps .sw-n .ic{width:17px;height:17px;stroke-width:2.8}
+.side-switch.steps button.on .sw-n{background:var(--side-ink);color:var(--side)}
+.side-switch.steps button.done .sw-n{background:var(--ok);color:#fff}
+.side-switch.steps .sw-t{display:flex;flex-direction:column;min-width:0;line-height:1.15}
+.side-switch.steps .sw-t b{font-size:17px}
+.side-switch.steps .sw-t small{font-size:12.5px}
+.side-switch.steps .sw-arrow{display:grid;place-items:center;color:rgba(255,255,255,.55)}
+.side-switch.steps .sw-arrow .ic{width:18px;height:18px}
+.stand-sides .card.prow,.theme-navy .stand-sides .card.prow{box-shadow:inset 6px 0 0 var(--side)}
+.stand-sides .card.prow>*:first-child{margin-left:4px}
+@media (max-width:380px){.side-switch.steps button{gap:7px;padding:6px 8px}.side-switch.steps .sw-t b{font-size:16px}}

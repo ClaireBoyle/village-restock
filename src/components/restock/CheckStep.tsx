@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Icon } from '@/components/Icon';
 import {
@@ -49,11 +49,27 @@ export function CheckStep({ ctx, phase = 'all' }: { ctx: RestockCtx; phase?: 'fo
   const [sideOn, setSideOn] = useState<Record<string, string>>(() => {
     try { return JSON.parse(localStorage.getItem('vr-stand-side') ?? '{}') as Record<string, string>; } catch { return {}; }
   });
-  const pickSide = (areaId: string, secId: string) => setSideOn((s) => {
-    const next = { ...s, [`${session.id}:${areaId}`]: secId };
-    try { localStorage.setItem('vr-stand-side', JSON.stringify(next)); } catch { /* private mode */ }
-    return next;
+  // Sides already worked through on this device (left for another side): ✓ on the side's step.
+  const [seenSides, setSeenSides] = useState<Record<string, boolean>>(() => {
+    try { return JSON.parse(localStorage.getItem('vr-stand-seen') ?? '{}') as Record<string, boolean>; } catch { return {}; }
   });
+  const pickSide = (areaId: string, secId: string, leaving?: string) => {
+    if (leaving && leaving !== secId) setSeenSides((s) => {
+      const next = { ...s, [`${session.id}:${leaving}`]: true };
+      try { localStorage.setItem('vr-stand-seen', JSON.stringify(next)); } catch { /* private mode */ }
+      return next;
+    });
+    setSideOn((s) => {
+      const next = { ...s, [`${session.id}:${areaId}`]: secId };
+      try { localStorage.setItem('vr-stand-side', JSON.stringify(next)); } catch { /* private mode */ }
+      return next;
+    });
+  };
+  /** Next side: from the top of its list. */
+  const toSide = (areaId: string, secId: string, leaving?: string) => {
+    pickSide(areaId, secId, leaving);
+    window.setTimeout(() => document.getElementById('stand-side-switch')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 30);
+  };
   // Long subheading groups can be folded away (open by default; remembered on this device).
   const [shut, setShut] = useState<Record<string, boolean>>({});
   useEffect(() => { try { setShut(JSON.parse(localStorage.getItem('vr-shut-groups') ?? '{}')); } catch { /* private mode */ } }, []);
@@ -586,13 +602,19 @@ export function CheckStep({ ctx, phase = 'all' }: { ctx: RestockCtx; phase?: 'fo
             if (!sides.length) return null;
             return (
               <section className={`stand-sides side-${sides.indexOf(on) % 2 ? 'b' : 'a'}`} aria-label="Sides of the stand">
-                <div id="stand-side-switch" className="side-switch" role="tablist" aria-label="Side">
-                  {sides.map((x) => {
+                {/* Two lists, one after the other: numbered steps (1 Side A → 2 Side B), each with how far it's got. */}
+                <div id="stand-side-switch" className={`side-switch steps n-${sides.length}`} role="tablist" aria-label="Side">
+                  {sides.map((x, i) => {
                     const n = x.placements.filter(chk).length;
+                    const done = x !== on && !!seenSides[`${session.id}:${x.area.id}`];
                     return (
-                      <button key={x.area.id} type="button" role="tab" aria-selected={x === on} className={`${x === on ? 'on' : ''} sw-${sides.indexOf(x) % 2 ? 'b' : 'a'}`} onClick={() => pickSide(cur.area.id, x.area.id)}>
-                        <b>{secName(x.area.name)}</b><small>{n ? `${n} entered` : 'Not started'}</small>
-                      </button>
+                      <Fragment key={x.area.id}>
+                        {i ? <span className="sw-arrow" aria-hidden="true"><Icon name="next" /></span> : null}
+                        <button type="button" role="tab" aria-selected={x === on} className={`${x === on ? 'on' : ''} ${done ? 'done' : ''} sw-${i % 2 ? 'b' : 'a'}`} onClick={() => pickSide(cur.area.id, x.area.id, on.area.id)}>
+                          <span className="sw-n" aria-hidden="true">{done ? <Icon name="check" /> : i + 1}</span>
+                          <span className="sw-t"><b>{secName(x.area.name)}</b><small>{n ? `${n} entered` : done ? 'Nothing needed' : 'Not started'}</small></span>
+                        </button>
+                      </Fragment>
                     );
                   })}
                 </div>
@@ -662,8 +684,7 @@ export function CheckStep({ ctx, phase = 'all' }: { ctx: RestockCtx; phase?: 'fo
           <div className="wrap" style={{ paddingBlock: 12 }}>
             <button type="button" className="btn primary big" style={{ width: '100%' }} onClick={() => {
               if (nextSide) {
-                pickSide(cur.area.id, nextSide.area.id);
-                document.getElementById('stand-side-switch')?.scrollIntoView({ block: 'center' });
+                toSide(cur.area.id, nextSide.area.id, on.area.id);
               } else {
                 ctx.go(lines.length ? 'collect' : 'finish');
               }

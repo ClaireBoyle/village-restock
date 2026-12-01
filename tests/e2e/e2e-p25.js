@@ -59,6 +59,8 @@ const toCollect = async (P) => {
   await setQty(P, 'Snickers', 3);
   await side(P, 'Side B'); await P.waitForTimeout(300);
   ok(await P.locator('.side-switch button.on:has-text("Side B")').count() === 1 && await P.locator(`${row('Snickers')} button.padd`).count() === 1, 'Side B: its own list (Snickers not entered here yet)');
+  ok(await P.locator('.side-switch.steps button.done:has-text("Side A") .sw-n .ic').count() === 1 && await txt(P, '.side-switch button.on .sw-n') === '2', 'steps: 1 Side A gets a ✓ once left, 2 Side B is the current one');
+  ok(/6px 0px 0px( 0px)? inset/.test(await P.locator(`${row('Snickers')}`).evaluate((e) => getComputedStyle(e).boxShadow)), "each row has its side's colour down its left edge");
   const tintB = await tint();
   ok(tintA !== tintB && !/rgba\(0, 0, 0, 0\)/.test(tintA), `each side its own shade (Side A ${tintA}, Side B ${tintB})`);
   await P.screenshot({ path: `${OUT}/p25-side-b.png`, fullPage: true });
