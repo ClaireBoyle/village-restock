@@ -23,13 +23,13 @@ const items = async () => (await sql`select count(*)::int n, coalesce(sum(reques
   // Someone else starts and enters something.
   await P.click('.jl-bar button:has-text("Turn off")'); ok(await P.locator('.jl-bar').count() === 0, 'Turn off: banner gone');
   await P.click('.type-full button.btn.primary'); await P.waitForSelector('article.prow');
-  await P.click('article.prow button.padd >> nth=0'); await P.waitForTimeout(1500);
+  await P.click('article.prow button:is(.padd,.count-start) >> nth=0'); await P.waitForTimeout(1500);
   const before = await items(); ok(before.n === 1, 'normal: one item entered ' + JSON.stringify(before));
   // Just looking again, inside the restock.
   await P.evaluate(() => { localStorage.setItem('vr-just-looking', '1'); window.dispatchEvent(new Event('vr-just-looking')); }); await P.waitForSelector('.jl-bar');
-  await P.click('article.prow button.padd >> nth=1'); await P.waitForSelector('.jl-note');
-  await P.click('article.prow button.padd >> nth=0'); await P.waitForTimeout(300);
-  const op = await P.locator('article.prow button.padd >> nth=0').evaluate((e) => getComputedStyle(e).opacity);
+  await P.click('article.prow button:is(.padd,.count-start) >> nth=1'); await P.waitForSelector('.jl-note');
+  await P.click('article.prow button:is(.padd,.count-start) >> nth=0'); await P.waitForTimeout(300);
+  const op = await P.locator('article.prow button:is(.padd,.count-start) >> nth=0').evaluate((e) => getComputedStyle(e).opacity);
   ok(Number(op) < 0.5, '+ greyed out (opacity ' + op + ')');
   const inp = P.locator('article.prow input').first();
   if (await inp.count()) { await inp.click({ force: true }); await P.keyboard.type('7'); }

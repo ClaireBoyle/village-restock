@@ -7,7 +7,7 @@ const B = process.env.E2E_URL || 'http://localhost:3100', out = __dirname + '/ou
 const sql = postgres(process.env.E2E_DATABASE_URL || 'postgres://vr:vr@localhost:5432/village_restock', { onnotice: () => {}, transform: postgres.camel });
 const ok = (c, m) => { if (!c) throw new Error('FAIL: ' + m); console.log('PASS:', m); };
 // Staff-entered products start as "+ Add": tap it first, then type the amount.
-const fillQty = async (pg, rowSel, v) => { if (await pg.$(`${rowSel} button.padd`)) { await pg.click(`${rowSel} button.padd`); await pg.waitForSelector(`${rowSel} .qty-input`); } await pg.fill(`${rowSel} .qty-input`, v); };
+const fillQty = async (pg, rowSel, v) => { if (await pg.$(`${rowSel} button:is(.padd,.count-start)`)) { await pg.click(`${rowSel} button:is(.padd,.count-start)`); await pg.waitForSelector(`${rowSel} .qty-input`); } await pg.fill(`${rowSel} .qty-input`, v); };
 const card = (name) => `article.card:has(h3:text-is("${name}"))`;
 
 (async () => {

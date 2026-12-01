@@ -8,7 +8,7 @@ const B = process.env.E2E_URL || 'http://localhost:3100';
 const OUT = process.env.E2E_OUT || 'tests/e2e/out';
 const sql = postgres(process.env.E2E_DATABASE_URL || 'postgres://vr:vr@localhost:5432/village_restock', { onnotice: () => {}, transform: postgres.camel });
 const ok = (c, m) => { if (!c) throw new Error('FAIL: ' + m); console.log('PASS:', m); };
-const has = (p, sel, t, ms = 8000) => p.locator(sel).filter({ hasText: t }).first().waitFor({ timeout: ms }).then(() => true, () => false);
+const has = (p, sel, t, ms = 8000) => p.locator(sel).filter({ hasText: t }).first().waitFor({ timeout: ms, state: /\.ps$/.test(sel) ? 'attached' : 'visible' }).then(() => true, () => false);
 const waitDb = async (q, check, ms = 20000) => { const end = Date.now() + ms; for (;;) { const r = await q(); if (check(r)) return r; if (Date.now() > end) return r; await new Promise((res) => setTimeout(res, 300)); } };
 const row = (n) => `article.prow:has(h3:text-is("${n}"))`;
 const MIX = ['Cranberry Juice', 'Orange Juice', 'Apple Juice', 'Pineapple Juice', 'Mount Franklin Sparkling Water 750ml', 'Skinny Milk', 'Kirks Indian Tonic Water',
@@ -56,9 +56,9 @@ const BEER = ['Heineken Zero', 'James Squire Ginger Beer', 'Little Creatures Rog
       ok(JSON.stringify(seq.filter((x) => !x.startsWith('#')).slice(0, 25)) === JSON.stringify([...MIX, ...BEER].map((n) => (n === 'Whipped Cream' ? 'Whipped cream' : n))), 'staff see all 24 in the physical order');
       ok(await has(P, '.aguide-line', 'Refill FOH first.'), 'one-line reminder: Refill FOH first.');
       ok(await P.locator('.psec, .psec-h').count() === 0, 'no collapsible sections or extra steps');
-      await P.click(`${row('Orange Juice')} button.padd`); await P.click(`${row('Orange Juice')} button[aria-label="One more Orange Juice"]`);
-      await P.click(`${row('Whipped cream')} button.padd`);
-      await P.click(`${row('Guinness')} button.padd`);
+      await P.click(`${row('Orange Juice')} button:is(.padd,.count-start)`); await P.click(`${row('Orange Juice')} button[aria-label="One more Orange Juice"]`);
+      await P.click(`${row('Whipped cream')} button:is(.padd,.count-start)`);
+      await P.click(`${row('Guinness')} button:is(.padd,.count-start)`);
       await P.screenshot({ path: `${OUT}/p11-phone.png` });
       await P.click('.dock .dock-acts button:has-text("Collect")'); await P.waitForSelector('.line');
       const rooms = await P.$$eval('.room', (els) => els.map((e) => `${e.querySelector('h3').textContent}: ${[...e.querySelectorAll('.line')].map((l) => l.dataset.line).join(', ')}`));

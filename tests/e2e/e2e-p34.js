@@ -29,9 +29,9 @@ const toCollect = async (P) => {
   await P.goto(B + '/'); await P.waitForSelector('.dcard2');
   await P.click('.who'); await P.fill('#staffname', 'Mia'); await P.click('.sheet .btn.primary');
   await P.click('.dcard2:has-text("Candy Bar")'); await P.click('.acard:has(h2:text-is("Confection stand")) button:has-text("Start")'); await P.waitForSelector('.side-switch');
-  await P.click(`${row('Snickers')} button.p5`);
+  await P.click(`${row('Snickers')} button.p5:not(.count-start)`);
   await P.click('.side-switch button:has-text("Side B")'); await P.waitForTimeout(300);
-  await P.click(`${row('Kit Kat')} button.padd`); await P.waitForTimeout(300);
+  await P.click(`${row('Kit Kat')} button:is(.padd,.count-start)`); await P.waitForTimeout(300);
   await toCollect(P); await P.waitForSelector(line('Snickers'));
 
   // The storeroom with both on its list.

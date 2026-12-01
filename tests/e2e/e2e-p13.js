@@ -11,14 +11,14 @@ const ok = (c, m) => { if (!c) throw new Error('FAIL: ' + m); console.log('PASS:
 const waitDb = async (q, check, ms = 20000) => { const end = Date.now() + ms; for (;;) { const r = await q(); if (check(r)) return r; if (Date.now() > end) return r; await new Promise((res) => setTimeout(res, 300)); } };
 const row = (n) => `article.prow:has(h3:text-is("${n}"))`;
 const line = (n) => `.line[data-line="${n}"]`;
-const add = async (P, n, qty = 1) => { await P.click(`${row(n)} button.padd`); for (let k = 1; k < qty; k++) await P.click(`${row(n)} button[aria-label="One more ${n}"]`); };
+const add = async (P, n, qty = 1) => { await P.click(`${row(n)} button:is(.padd,.count-start)`); for (let k = 1; k < qty; k++) await P.click(`${row(n)} button[aria-label="One more ${n}"]`); };
 const goArea = async (P, n) => { await P.click(`.area-btn:has-text("${n}")`); await P.waitForSelector(`.area-btn.cur:has-text("${n}")`); await P.waitForTimeout(150); };
 const rail = (P) => P.$$eval('.area-btn b', (els) => els.map((e) => e.textContent));
 const text = (P, sel) => P.locator(sel).first().innerText();
 // Waits for the screen to show it (rows update a moment after a tap).
 const valueIs = async (P, n, v) => { const end = Date.now() + 6000; while (Date.now() < end) { if (await P.inputValue(`${row(n)} input.qty-input`).catch(() => '') === v) return true; await P.waitForTimeout(150); } return false; };
 const primaryIs = async (P, t) => { const end = Date.now() + 6000; while (Date.now() < end) { if ((await P.locator('.dock .dock-acts .btn.primary').innerText().catch(() => '')).replace(/\s+/g, ' ').trim() === t) return true; await P.waitForTimeout(150); } return false; };
-const sees = (P, sel, t) => P.locator(sel).filter({ hasText: t }).first().waitFor({ timeout: 6000 }).then(() => true, () => false);
+const sees = (P, sel, t) => P.locator(sel).filter({ hasText: t }).first().waitFor({ timeout: 6000, state: /\.ps$/.test(sel) ? 'attached' : 'visible' }).then(() => true, () => false);
 const rooms = (P) => P.$$eval('.room', (els) => els.map((r) => [r.querySelector('h3').textContent,
   [...r.querySelectorAll('.line')].map((l) => `${l.querySelector('.l-amt b')?.textContent ?? '✓'} ${l.querySelector('.l-amt small')?.textContent ?? ''} ${l.dataset.line}`.replace(/\s+/g, ' ').trim())]));
 
@@ -65,20 +65,20 @@ const rooms = (P) => P.$$eval('.room', (els) => els.map((r) => [r.querySelector(
   const grabLines = (P) => P.$$eval('.grab .line', (els) => els.map((l) => `${l.querySelector('.l-amt b')?.textContent ?? '✓'} ${l.dataset.line}`));
   ok(JSON.stringify(await grabLines(P)) === JSON.stringify(['3 Heineken', '2 Kirks Indian Tonic Water', '4 Mount Franklin Sparkling Water 330ml'])
     && await sees(P, '.grab .line[data-line="Heineken"]', 'For FOH beer fridge'), 'BOH bar fridge: "Grab for the bar" first, with how many and where each goes');
-  ok(await sees(P, '.bring-h', 'Bring up from downstairs') && await P.locator(`.prows ${row('Mount Franklin Sparkling Water 330ml')} button.padd`).count() === 1,
+  ok(await sees(P, '.bring-h', 'Bring up from downstairs') && await P.locator(`.prows ${row('Mount Franklin Sparkling Water 330ml')} button:is(.padd,.count-start)`).count() === 1,
     '"Bring up from downstairs" below; nothing suggested until it\'s grabbed');
   await P.click(`.grab ${line('Mount Franklin Sparkling Water 330ml')} button.l-all`);
   ok(await valueIs(P, 'Mount Franklin Sparkling Water 330ml', '4') && await sees(P, `${row('Mount Franklin Sparkling Water 330ml')} .pnote`, 'Suggested: 4 taken for FOH beer fridge'),
     'ticked: 4 Sparkling suggested straight away, on the same screen');
   await P.click(`.grab ${line('Heineken')} button.l-all`); await P.click(`.grab ${line('Kirks Indian Tonic Water')} button.l-all`);
-  ok(await P.locator(`.prows ${row('Heineken')} button.padd`).count() === 1, 'beers are not suggested (the fridge is counted in packs)');
+  ok(await P.locator(`.prows ${row('Heineken')} button:is(.padd,.count-start)`).count() === 1, 'beers are not suggested (the fridge is counted in packs)');
   await add(P, 'Kirks Indian Tonic Water');
   ok(await sees(P, `.prows ${row('Kirks Indian Tonic Water')} .ps`, '1 pack'), 'and anything else that looks low can be added (Kirks, in packs)');
   await P.screenshot({ path: `${OUT}/p13-upstairs-fridge.png`, fullPage: true });
   ok(await primaryIs(P, 'Done → Walk in fridge'), '"Done → Walk in fridge"');
   await P.click('.dock .dock-acts .btn.primary'); await P.waitForSelector('.area-btn.cur:has-text("Walk in fridge")');
   await P.click(`.grab ${line('Mount Franklin Still Water')} button.l-all`);
-  ok(await P.locator(`.prows ${row('Mount Franklin Still Water')} button.padd`).count() === 1 && await sees(P, `.prows ${row('Mount Franklin Still Water')}`, 'less than ¼'), 'Still Water: grabbed, not suggested; a slab only when under ¼ is left');
+  ok(await P.locator(`.prows ${row('Mount Franklin Still Water')} button:is(.padd,.count-start)`).count() === 1 && await sees(P, `.prows ${row('Mount Franklin Still Water')}`, 'less than ¼'), 'Still Water: grabbed, not suggested; a slab only when under ¼ is left');
   await add(P, 'Mount Franklin Still Water');
   ok(await sees(P, `.prows ${row('Mount Franklin Still Water')} .ps`, '1 slab'), 'Still Water counted in slabs upstairs');
   await P.click('.dock .dock-acts .btn.primary'); await P.waitForSelector('.area-btn.cur:has-text("Upstairs cupboards")');

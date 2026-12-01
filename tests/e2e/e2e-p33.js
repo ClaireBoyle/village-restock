@@ -34,10 +34,10 @@ async function open(b, name) {
   const M = await open(b, 'Mia'); M.on('pageerror', (e) => errs.push(e.message));
   ok(await M.locator('.area-head .amenu-btn').isHidden(), 'nothing entered here yet: no ⋯ (and no extra row on the phone)');
   // Mia: patties and 7" bases; Sam (another phone): gluten-free bases.
-  await M.click(`${row('Beef Patties')} button.padd`); await M.click(`${row('7" Pizza Bases')} button.padd`);
+  await M.click(`${row('Beef Patties')} button:is(.padd,.count-start)`); await M.click(`${row('7" Pizza Bases')} button:is(.padd,.count-start)`);
   await waitDb(() => qty('7" Pizza Bases'), (r) => r[0]?.q === 1);
   const S = await open(b, 'Sam'); S.on('pageerror', (e) => errs.push(e.message));
-  await S.click(`${row('Gluten-Free Pizza Bases')} button.padd`);
+  await S.click(`${row('Gluten-Free Pizza Bases')} button:is(.padd,.count-start)`);
   await waitDb(() => qty('Gluten-Free Pizza Bases'), (r) => r[0]?.q === 1);
   // The patties are collected already (downstairs list).
   await M.click('.rbar .stage:has-text("Collect")'); await M.waitForSelector(line('Beef Patties'));
@@ -54,8 +54,8 @@ async function open(b, name) {
   ok(txt.includes('Kept: 1 already collected or pulled') && txt.includes('undo it straight after'), 'sheet: the collected patties kept; undo offered');
   await M.waitForTimeout(500); await M.screenshot({ path: `${OUT}/p33-sheet.png` });
   await M.click('.sheet .so-go');
-  await M.waitForSelector(`${row('Gluten-Free Pizza Bases')} button.padd`, { timeout: 6000 }).catch(() => {});
-  ok(await M.locator(`${row('7" Pizza Bases')} button.padd`).count() === 1 && await M.locator(`${row('Gluten-Free Pizza Bases')} button.padd`).count() === 1, 'cleared: both back to + Add');
+  await M.waitForSelector(`${row('Gluten-Free Pizza Bases')} button:is(.padd,.count-start)`, { timeout: 6000 }).catch(() => {});
+  ok(await M.locator(`${row('7" Pizza Bases')} button:is(.padd,.count-start)`).count() === 1 && await M.locator(`${row('Gluten-Free Pizza Bases')} button:is(.padd,.count-start)`).count() === 1, 'cleared: both back to + Add');
   ok(await M.locator('.so-toast').innerText().then((t) => t.includes('Freezer 1 started over')), 'toast: "Freezer 1 started over · Undo"');
   // Undo puts it all back.
   await M.click('.so-toast .so-undo'); await M.waitForSelector(`${row('Gluten-Free Pizza Bases')} .qty-input`, { timeout: 6000 }).catch(() => {});
@@ -67,7 +67,7 @@ async function open(b, name) {
   const pat = await qty('Beef Patties');
   ok(pat[0]?.q === 2 || pat[0]?.c === 'all', 'the collected patties untouched');
   await S.reload(); await S.waitForSelector('.area-btn'); await S.click('.area-btn:has-text("Freezer 1")'); await S.waitForTimeout(1500);
-  ok(await S.locator(`${row('Gluten-Free Pizza Bases')} button.padd`).count() === 1, 'Sam’s phone: cleared there too');
+  ok(await S.locator(`${row('Gluten-Free Pizza Bases')} button:is(.padd,.count-start)`).count() === 1, 'Sam’s phone: cleared there too');
   // iPad / laptop: the ⋯ menu on the area heading.
   const L = await (await b.newContext({ viewport: { width: 1180, height: 820 } })).newPage(); L.on('pageerror', (e) => errs.push(e.message));
   await L.goto(B + '/'); await L.waitForSelector('.dcard2'); await L.click('.who'); await L.fill('#staffname', 'Jo'); await L.click('.sheet .btn.primary');

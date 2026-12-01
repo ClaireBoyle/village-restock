@@ -9,7 +9,7 @@ const B = process.env.E2E_URL || 'http://localhost:3100';
 const OUT = process.env.E2E_OUT || 'tests/e2e/out';
 const sql = postgres(process.env.E2E_DATABASE_URL || 'postgres://vr:vr@localhost:5432/village_restock', { onnotice: () => {}, transform: postgres.camel });
 const ok = (c, m) => { if (!c) throw new Error('FAIL: ' + m); console.log('PASS:', m); };
-const sees = (P, sel, t, ms = 6000) => P.locator(sel).filter({ hasText: t }).first().waitFor({ timeout: ms }).then(() => true, () => false);
+const sees = (P, sel, t, ms = 6000) => P.locator(sel).filter({ hasText: t }).first().waitFor({ timeout: ms, state: /\.ps$/.test(sel) ? 'attached' : 'visible' }).then(() => true, () => false);
 const row = (n) => `article.prow:has(h3:text-is("${n}"))`;
 const rail = (P) => P.$$eval('.area-btn b', (els) => els.map((e) => e.textContent));
 const primary = (P) => P.locator('.dock .dock-acts .btn.primary');
@@ -78,14 +78,14 @@ const waitCur = async (P, name) => { await P.waitForSelector(`.area-btn.cur:has-
   const [hc] = await sql`select unit_plural from products p join departments d on d.id = p.department_id where d.name = 'Gold Class Bar' and p.name = 'Hot Chocolate Powder'`;
   ok(hc?.unitPlural === 'bags', 'hot chocolate counted in bags');
   ok(await P.locator('.flow-end .area-skip-flow').isVisible(), 'Skip is still there (end of the list) for an area not checked');
-  await P.click(`${row('De Kuyper Crème de Café')} button.padd`);
-  await P.click(`${row('Red Claw Shiraz')} button.padd`);
+  await P.click(`${row('De Kuyper Crème de Café')} button:is(.padd,.count-start)`);
+  await P.click(`${row('Red Claw Shiraz')} button:is(.padd,.count-start)`);
   ok(await sees(P, `${row('Red Claw Shiraz')} .pnote`, 'Grab it from the Wine cupboard') && await P.locator(`${row('De Kuyper Crème de Café')} .pnote`).count() === 0, 'Shiraz: grab from the Wine cupboard; Crème de Café: straight from downstairs');
   ok(await primaryText(P) === 'Done → Back shelves', 'Back bench: "Done → Back shelves"');
 
   // Phone: stacked list, easy-to-tap controls.
   const xs = await P.$$eval('.area > .prows > article.prow', (els) => [...new Set(els.map((e) => Math.round(e.getBoundingClientRect().left)))]);
-  const sizes = await P.$$eval('.area article.prow button.padd, .area article.prow .pstep button, .area article.prow .pseg button, .dock .dock-acts .btn', (els) => els.map((e) => Math.round(e.getBoundingClientRect().height)));
+  const sizes = await P.$$eval('.area article.prow button:is(.padd,.count-start), .area article.prow .pstep button, .area article.prow .pseg button, .dock .dock-acts .btn', (els) => els.map((e) => Math.round(e.getBoundingClientRect().height)));
   ok(xs.length === 1, 'phone: one stacked column');
   ok(Math.min(...sizes) >= 44, `phone: controls at least 44px tall (smallest ${Math.min(...sizes)}px)`);
   ok(await P.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'phone: no sideways scrolling');
@@ -120,7 +120,7 @@ const waitCur = async (P, name) => { await P.waitForSelector(`.area-btn.cur:has-
   await tea.locator('.psec-h').click();
   ok(JSON.stringify(await tea.locator('article.prow h3').allInnerTexts()) === JSON.stringify(['Earl Grey Tea Bags', 'English Breakfast Tea Bags', 'Chamomile Tea Bags', 'Green Tea Bags', 'Peppermint Tea Bags'])
     && await sees(P, '.psec:has-text("Tea bags") .psec-hint', 'tea bag tubs'), '...opens to the five teas, with "check the tea bag tubs"');
-  await tea.locator('article.prow:has(h3:text-is("Earl Grey Tea Bags")) button.padd').click();
+  await tea.locator('article.prow:has(h3:text-is("Earl Grey Tea Bags")) button:is(.padd,.count-start)').click();
   ok(await sees(P, '.psec:has-text("Coffee machine")', 'Sugar container'), 'the sugar container is at the coffee machine');
   const [cord] = await sql`select count(*)::int as n from products p join departments d on d.id = p.department_id where d.name = 'Gold Class Bar' and p.status = 'active' and p.name = 'Lemon Lime Cordial'`;
   const [alcs] = await sql`select count(*)::int as n from product_placements pl join products p on p.id = pl.product_id join check_areas a on a.id = pl.check_area_id
@@ -129,7 +129,7 @@ const waitCur = async (P, name) => { await P.waitForSelector(`.area-btn.cur:has-
   ok(await P.locator(`${row('Sugar container')} .pseg button`).innerText() === 'Needs refill' && await P.locator(`${row('Sugar container')} .pnote.task`).count() === 0, 'sugar: one "Needs refill" button (instructions are on the pickup list)');
   await P.click(`${row('Sugar container')} .pseg button`);
   ok(await sees(P, `${row('Sugar container')} .ps`, 'To grab upstairs'), '...then "To grab upstairs"');
-  await P.click(`${row('Coffee Beans')} button.padd`);
+  await P.click(`${row('Coffee Beans')} button:is(.padd,.count-start)`);
   ok(await sees(P, `${row('Coffee Beans')} .ps`, '1 bag'), 'stock keeps + Add and quantity controls');
   ok(await primaryText(P) === 'Done → FOH beer fridge', 'then the FOH beer fridge, the last stop before upstairs: "Done → FOH beer fridge"');
   await primary(P).click(); await waitCur(P, 'FOH beer fridge');

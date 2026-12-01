@@ -10,7 +10,7 @@ const B = process.env.E2E_URL || 'http://localhost:3100';
 const OUT = process.env.E2E_OUT || 'tests/e2e/out';
 const sql = postgres(process.env.E2E_DATABASE_URL || 'postgres://vr:vr@localhost:5432/village_restock', { onnotice: () => {}, transform: postgres.camel });
 const ok = (c, m) => { if (!c) throw new Error('FAIL: ' + m); console.log('PASS:', m); };
-const sees = (P, sel, t, ms = 8000) => P.locator(sel).filter({ hasText: t }).first().waitFor({ timeout: ms }).then(() => true, () => false);
+const sees = (P, sel, t, ms = 8000) => P.locator(sel).filter({ hasText: t }).first().waitFor({ timeout: ms, state: /\.ps$/.test(sel) ? 'attached' : 'visible' }).then(() => true, () => false);
 const waitDb = async (q, check, ms = 20000) => { const end = Date.now() + ms; for (;;) { const r = await q(); if (check(r)) return r; if (Date.now() > end) return r; await new Promise((res) => setTimeout(res, 300)); } };
 const chip = (n) => `.pcl-chip[data-chip="${n}"]`;
 const todo = (n) => `.pcl-tr[data-todo="${n}"]`;

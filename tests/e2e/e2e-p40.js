@@ -48,7 +48,7 @@ const box = (P, sel) => P.locator(sel).first().boundingBox();
   ok(!noted.length, 'no "i" notes on those spare stock rows ' + noted.join(', '));
   // Zucchini Wedges: + Add, and beside it Needs portioning (onto the morning prep list).
   const zw = `${SPARE} ${row('Zucchini Wedges')}`;
-  const zAdd = await box(P, `${zw} button.padd`), zPor = await box(P, `${zw} button[aria-label="Zucchini wedges: needs portioning"]`);
+  const zAdd = await box(P, `${zw} button:is(.padd,.count-start)`), zPor = await box(P, `${zw} button[aria-label="Zucchini wedges: needs portioning"]`);
   ok(zAdd && zPor && Math.abs((zAdd.y + zAdd.height / 2) - (zPor.y + zPor.height / 2)) < 4 && (await P.innerText(`${zw} button[aria-label="Zucchini wedges: needs portioning"]`)).trim() === 'Needs portioning',
     'Zucchini Wedges: + Add and Needs portioning side by side, in the row');
   await P.click(`${zw} button[aria-label="Zucchini wedges: needs portioning"]`);
@@ -102,7 +102,7 @@ const box = (P, sel) => P.locator(sel).first().boundingBox();
 
   // At the stock row: 2 from downstairs, entered once.
   await P.locator(S('Chicken tenders')).scrollIntoViewIfNeeded();
-  await P.click(`${S('Chicken tenders')} button.padd`); await P.click(`${S('Chicken tenders')} button[aria-label="One more Chicken tenders"]`);
+  await P.click(`${S('Chicken tenders')} button:is(.padd,.count-start)`); await P.click(`${S('Chicken tenders')} button[aria-label="One more Chicken tenders"]`);
   await P.waitForTimeout(600);
   ok(await P.locator(`${S('Chicken tenders')} .qty-input`).inputValue() === '2' && await P.locator(`${S('Chicken tenders')}.drawer-short`).count() === 1, 'stock row: 2 entered, still marked Drawer short');
   await P.locator(S('Chicken tenders')).screenshot({ path: `${OUT}/p40-stock-row.png` });

@@ -15,7 +15,7 @@ const gone = (P, sel, ms = 6000) => P.locator(sel).first().waitFor({ state: 'det
 const row = (n) => `article.prow:has(h3:text-is("${n}"))`;
 const line = (n) => `.line[data-line="${n}"]`;
 const card = (n) => `.acard:has(h2:text-is("${n}"))`;
-const add = async (P, n, qty) => { await P.click(`${row(n)} button.padd`); for (let k = 1; k < qty; k++) await P.click(`${row(n)} button[aria-label="One more ${n}"]`); };
+const add = async (P, n, qty) => { await P.click(`${row(n)} button:is(.padd,.count-start)`); for (let k = 1; k < qty; k++) await P.click(`${row(n)} button[aria-label="One more ${n}"]`); };
 const fewer = async (P, n, got) => {
   await P.click(`${line(n)} .l-few`); await P.waitForSelector(`${line(n)} .fewer`);
   if (got) await P.fill(`${line(n)} .fewer .qty-input`, String(got));

@@ -7,9 +7,9 @@ const B = process.env.E2E_URL || 'http://localhost:3100';
 const OUT = process.env.E2E_OUT || 'tests/e2e/out';
 const sql = postgres(process.env.E2E_DATABASE_URL || 'postgres://vr:vr@localhost:5432/village_restock', { onnotice: () => {}, transform: postgres.camel });
 const ok = (c, m) => { if (!c) throw new Error('FAIL: ' + m); console.log('PASS:', m); };
-const has = (p, sel, t, ms = 8000) => p.locator(sel).filter({ hasText: t }).first().waitFor({ timeout: ms }).then(() => true, () => false);
+const has = (p, sel, t, ms = 8000) => p.locator(sel).filter({ hasText: t }).first().waitFor({ timeout: ms, state: /\.ps$/.test(sel) ? 'attached' : 'visible' }).then(() => true, () => false);
 const waitDb = async (q, check, ms = 30000) => { const end = Date.now() + ms; for (;;) { const r = await q(); if (check(r)) return r; if (Date.now() > end) return r; await new Promise((res) => setTimeout(res, 400)); } };
-const fillQty = async (pg, rowSel, v) => { if (await pg.$(`${rowSel} button.padd`)) { await pg.click(`${rowSel} button.padd`); await pg.waitForSelector(`${rowSel} .qty-input`); } await pg.fill(`${rowSel} .qty-input`, v); };
+const fillQty = async (pg, rowSel, v) => { if (await pg.$(`${rowSel} button:is(.padd,.count-start)`)) { await pg.click(`${rowSel} button:is(.padd,.count-start)`); await pg.waitForSelector(`${rowSel} .qty-input`); } await pg.fill(`${rowSel} .qty-input`, v); };
 const row = (n) => `article.prow:has(h3:text-is("${n}"))`;
 const card = (n) => `.acard:has(h2:text-is("${n}"))`;
 const sessionsOf = (dept) => sql`select s.id, s.kind, s.status, (select count(*)::int from session_items i where i.session_id = s.id) as items
@@ -96,7 +96,7 @@ const syncNow = (p) => p.evaluate(() => window.dispatchEvent(new Event('online')
 
   // ---------- 2. Finished area restock with a shortage (Candy Bar) ----------
   await S.p.goto(`${B}/d/${candy.id}`); await S.p.click(`${card('Confection stand')} button:has-text("Start")`); await S.p.waitForSelector('article.prow');
-  await S.p.click(`${row('Maltesers')} button.padd`); await S.p.click(`${row('Kit Kat')} button.padd`); await S.p.click(`${row('Kit Kat')} button[aria-label="One more Kit Kat"]`);
+  await S.p.click(`${row('Maltesers')} button:is(.padd,.count-start)`); await S.p.click(`${row('Kit Kat')} button:is(.padd,.count-start)`); await S.p.click(`${row('Kit Kat')} button[aria-label="One more Kit Kat"]`);
   await S.p.click('.dock button.primary:text-matches("Collect|collection list", "i")'); await S.p.waitForSelector('.line');
   await S.p.click('.line[data-line="Maltesers"] .l-all');
   await S.p.click('.line[data-line="Kit Kat"] .l-few'); await S.p.fill(`.line[data-line="Kit Kat"] .fewer .qty-input`, String(Number(await S.p.textContent(`.line[data-line="Kit Kat"] .l-amt b`)) - 1)); await S.p.click('.line[data-line="Kit Kat"] .fw-ok');
@@ -121,8 +121,8 @@ const syncNow = (p) => p.evaluate(() => window.dispatchEvent(new Event('online')
   await syncNow(S.p);
   ok(await has(S.p, card('Confection stand'), 'Not restocked tonight', 30000), 'staff picker updates: confection stand not restocked tonight');
   await S.p.click(`${card('Confection stand')} button:has-text("Start")`); await S.p.waitForSelector('article.prow');
-  ok(await S.p.locator(`${row('Maltesers')} button.padd`).count() === 1, 'and a fresh confection stand restock starts empty');
-  await S.p.click(`${row('Pods')} button.padd`);
+  ok(await S.p.locator(`${row('Maltesers')} button:is(.padd,.count-start)`).count() === 1, 'and a fresh confection stand restock starts empty');
+  await S.p.click(`${row('Pods')} button:is(.padd,.count-start)`);
   await waitDb(() => sessionsOf('Candy Bar'), (r) => r.length === 1 && r[0].items === 1);
 
   // Stock Insights no longer sees the reset data

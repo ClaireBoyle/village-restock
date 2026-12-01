@@ -36,7 +36,7 @@ const text = async (P, sel) => (await P.locator(sel).first().innerText()).replac
   await goArea(P, 'Coffee cupboard');
   const order = await P.$$eval('article.prow h3', (e) => e.map((x) => x.textContent));
   ok(order.indexOf('Equal packets') === order.indexOf('Sugar container') + 1, 'Coffee machine: Equal straight after the sugar');
-  ok(await P.locator(`${row('Equal packets')} .pseg button`).count() >= 1 && await P.locator(`${row('Equal packets')} .qty-input, ${row('Equal packets')} button.padd`).count() === 0,
+  ok(await P.locator(`${row('Equal packets')} .pseg button`).count() >= 1 && await P.locator(`${row('Equal packets')} .qty-input, ${row('Equal packets')} button:is(.padd,.count-start)`).count() === 0,
     'Equal: the same refill button as the sugar, no amount');
   ok(await P.locator(`${row('Equal packets')} .pseg button`).first().innerText() === await P.locator(`${row('Sugar container')} .pseg button`).first().innerText(), 'same wording as the sugar: ' + await P.locator(`${row('Equal packets')} .pseg button`).first().innerText());
   await P.click(`${row('Sugar container')} .pseg button >> nth=0`); await P.click(`${row('Equal packets')} .pseg button >> nth=0`); await P.waitForTimeout(300);

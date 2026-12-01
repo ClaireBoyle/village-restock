@@ -46,7 +46,7 @@ const dock = (P) => txt(P, '.dock .btn.primary');
   ok(await P.locator(`${sw('Side B')}.on`).count() === 1 && await sub(P, 'Side B') === 'Checking now', 'Side B open: Checking now');
 
   // Side B: enter one, look back at Side A, Side B is not ticked (still Check next).
-  await P.click(`${row('Kit Kat')} button.p5`); await P.waitForTimeout(300);
+  await P.click(`${row('Kit Kat')} button.p5:not(.count-start)`); await P.waitForTimeout(300);
   await P.click(sw('Side A')); await P.waitForTimeout(300);
   ok(await sub(P, 'Side A') === 'Checking now' && await sub(P, 'Side B') === 'Check next' && await P.locator(`${sw('Side B')}.done`).count() === 0,
     'reviewing Side A: Side B not ticked yet ("Check next", even with something entered)');
@@ -63,7 +63,7 @@ const dock = (P) => txt(P, '.dock .btn.primary');
   // FOH drinks fridge: no "1 bottle to collect" under the name.
   await P.goto(B + '/'); await P.click('.dcard2:has-text("Candy Bar")'); await P.click(`${card('FOH drinks fridge')} button:has-text("Start")`); await P.waitForSelector('article.prow');
   const first = P.locator('article.prow').first();
-  await first.locator('button.padd').click(); await P.waitForTimeout(300);
+  await first.locator('button:is(.padd,.count-start)').click(); await P.waitForTimeout(300);
   const ps = await first.evaluate((e) => { const s = e.querySelector('.ps'); return { text: s?.textContent ?? '', shown: s ? s.getBoundingClientRect().height > 1 && getComputedStyle(s).display !== 'none' && !s.querySelector('.sr-only') : false }; });
   ok(/to collect/.test(ps.text) && !ps.shown, `drinks fridge: no visible "to collect" line under the name (kept for screen readers: "${ps.text}")`);
   ok(!errs.length, 'no page errors ' + JSON.stringify(errs));

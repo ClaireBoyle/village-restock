@@ -9,7 +9,7 @@ const B = process.env.E2E_URL || 'http://localhost:3100';
 const OUT = process.env.E2E_OUT || 'tests/e2e/out';
 const sql = postgres(process.env.E2E_DATABASE_URL || 'postgres://vr:vr@localhost:5432/village_restock', { onnotice: () => {}, transform: postgres.camel });
 const ok = (c, m) => { if (!c) throw new Error('FAIL: ' + m); console.log('PASS:', m); };
-const sees = (P, sel, t, ms = 6000) => P.locator(sel).filter({ hasText: t }).first().waitFor({ timeout: ms }).then(() => true, () => false);
+const sees = (P, sel, t, ms = 6000) => P.locator(sel).filter({ hasText: t }).first().waitFor({ timeout: ms, state: /\.ps$/.test(sel) ? 'attached' : 'visible' }).then(() => true, () => false);
 const row = (n) => `article.prow:has(h3:text-is('${n}'))`;
 const line = (n) => `.line[data-line='${n}']`;
 const drow = (n) => `article.drow2:has(h3:text-is('${n}'))`;
@@ -126,7 +126,7 @@ const waitDb = async (q, check, ms = 20000) => { const end = Date.now() + ms; fo
   ok(await sees(P, `${row('9" Pizza Bases')} .ps`, '26 bases') && await sees(P, `${row('Pulled Beef (Bao)')} .ps`, '4 × 1 kg bags') && await sees(P, `${row('Bao Buns')} .ps`, '2 buns'),
     'Freezer 1: 26 bases, 4 bags of beef (none was upstairs: still 4 back), 2 bao buns suggested');
   ok(await P.locator(`${row('Brownie')}.suggested`).count() === 0, 'Freezer 1: nothing suggested for what wasn\'t needed');
-  ok(await P.locator('.admits, .drow2').count() === 0 && await sees(P, `${row('Beef Patties')} button.padd`, 'Add'), 'Freezer 1 is a normal top-up screen (+ Add), not Defrost rows');
+  ok(await P.locator('.admits, .drow2').count() === 0 && await sees(P, `${row('Beef Patties')} button:is(.padd,.count-start)`, 'Add'), 'Freezer 1 is a normal top-up screen (+ Add), not Defrost rows');
   const comps1 = await P.locator('.psec-t b').allInnerTexts();
   ok(comps1.join('|') === "Upper left|Upper right|Lower left|Lower right|Fisherman's Basket spares", `Freezer 1 compartments: ${comps1.join(', ')}`);
   ok(await P.locator(`.psec:has(.psec-t b:text-is("Lower left")) ${row('Pulled Beef (Bao)')}`).count() === 1 && await P.locator(row('Pulled Beef (Bao)')).count() === 1,
@@ -136,7 +136,7 @@ const waitDb = async (q, check, ms = 20000) => { const end = Date.now() + ms; fo
   const f1 = (c, n) => `.psec:has(.psec-t b:text-is("${c}")) ${row(n)}`;
   ok(await P.locator(f1('Lower right', 'Portioned Lamb')).count() === 1
     && await P.locator('.psec:has(.psec-t b:text-is("Fisherman\'s Basket spares")) article.prow h3').filter({ hasText: "Fisherman's Basket" }).count() === 1, 'lamb (lower right) and Fisherman\'s Baskets (with their spares) are Freezer 1 stock');
-  await P.click(`${f1('Lower right', 'Cauliflower Popcorn')} button.padd`);
+  await P.click(`${f1('Lower right', 'Cauliflower Popcorn')} button:is(.padd,.count-start)`);
   ok(await sees(P, `${f1('Lower right', 'Cauliflower Popcorn')} .ps`, 'to collect'), 'cauliflower popcorn: "1 portion to collect" (from downstairs)');
   ok(await P.locator(row('Brownie')).count() === 0 && await P.locator(row('Potato Coins')).count() === 0, 'no desserts or potato coins in Freezer 1');
   await P.screenshot({ path: `${OUT}/p18-freezer1.png`, fullPage: true });
@@ -173,7 +173,7 @@ const waitDb = async (q, check, ms = 20000) => { const end = Date.now() + ms; fo
   await checklist.close();
   const [{ n: noItem }] = await sql`select count(*)::int as n from session_items i join product_placements x on x.id = i.placement_id join products q on q.id = x.product_id where q.name = 'Portioned Lamb'`;
   ok(noItem === 0, 'the tick only updates the handover (nothing in the restock)');
-  ok(await P.locator(`${R('Arancini')} button.padd`).count() === 0 && await P.locator(`${R('Arancini')} .rr-acts button`).count() === 2
+  ok(await P.locator(`${R('Arancini')} button:is(.padd,.count-start)`).count() === 0 && await P.locator(`${R('Arancini')} .rr-acts button`).count() === 2
     && await P.locator(`${R('Arancini')} button.rr-tick[aria-label="Arancini: drawer full"]`).count() === 1 && (await P.locator(`${R('Arancini')} button.rr-ns`).innerText()).trim() === 'Need stock', 'drawer: just ✓ (full) · Need stock (no Add)');
   const refillSec = '.psec:has(.psec-t b:text-is("Refill working drawers and tubs"))';
   const nDrawers = await P.locator(`${refillSec} article.rrow`).count();
@@ -185,8 +185,8 @@ const waitDb = async (q, check, ms = 20000) => { const end = Date.now() + ms; fo
   ok((await P.locator(`${refillSec} .psec-h small`).innerText()) === `3 of ${nDrawers} checked`, `"3 of ${nDrawers} checked"`);
   ok(await P.locator(`${R('Chicken tenders')} .qty-input, ${R('Chicken tenders')} .rr-note`).count() === 0, 'Needs stock: just the answer (no amount, no extra text)');
   // 5c. Then the spare stock: the total needed from downstairs, entered once.
-  await P.click(`${S('Arancini')} button.padd`);
-  await P.click(`${S('Vegetarian Spring Rolls')} button.padd`);
+  await P.click(`${S('Arancini')} button:is(.padd,.count-start)`);
+  await P.click(`${S('Vegetarian Spring Rolls')} button:is(.padd,.count-start)`);
   await P.screenshot({ path: `${OUT}/p18-freezer2.png`, fullPage: true });
   // 5d. Walk-in fridge: no dessert shelf (desserts are on Defrost only); burger buns still linked to Defrost.
   await P.click('.area-btn:has-text("Walk in fridge")'); await P.waitForSelector('.area-btn.cur:has-text("Walk in fridge")');

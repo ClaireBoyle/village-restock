@@ -16,7 +16,7 @@ const toFinishScreen = async (P) => {
     if (await next.count()) await next.click({ timeout: 3000 }).catch(() => {});
   }
 };
-const sees = (P, sel, t, ms = 8000) => P.locator(sel).filter({ hasText: t }).first().waitFor({ timeout: ms }).then(() => true, () => false);
+const sees = (P, sel, t, ms = 8000) => P.locator(sel).filter({ hasText: t }).first().waitFor({ timeout: ms, state: /\.ps$/.test(sel) ? 'attached' : 'visible' }).then(() => true, () => false);
 const waitDb = async (q, check, ms = 20000) => { const end = Date.now() + ms; for (;;) { const r = await q(); if (check(r)) return r; if (Date.now() > end) return r; await new Promise((res) => setTimeout(res, 300)); } };
 const row = (n) => `article.prow:has(h3:text-is("${n}"))`;
 const line = (n) => `.line[data-line="${n}"]`;
@@ -41,7 +41,7 @@ const fewer = async (P, n, total, got) => {
   // 1. Confection stand: nothing short. "Completed by" is there anyway, prefilled with the run's name.
   await P.click('.dcard2:has-text("Candy Bar")'); await P.waitForSelector('.acard');
   await P.click(`${card('Confection stand')} button:has-text("Start")`); await P.waitForSelector('article.prow');
-  await P.click(`${row('Kit Kat')} button.padd`);
+  await P.click(`${row('Kit Kat')} button:is(.padd,.count-start)`);
   await P.click('.dock button.primary:text-matches("Collect|collection list", "i")'); await P.waitForSelector('.line');
   await P.click(`${line('Kit Kat')} button.l-all`);
   await toFinishScreen(P); await P.waitForSelector('.finish-title');
@@ -63,7 +63,7 @@ const fewer = async (P, n, total, got) => {
   await P.click('.dock button:has-text("Back to Candy Bar")'); await P.waitForSelector('.acard');
   await P.click(`${card('FOH drinks fridge')} button:has-text("Start")`); await P.waitForSelector('article.prow');
   const drinks = await P.locator('article.prow h3').allInnerTexts();
-  for (const n of drinks.slice(0, 2)) { await P.click(`${row(n)} button.padd`); await P.click(`${row(n)} button[aria-label="One more ${n}"]`); }
+  for (const n of drinks.slice(0, 2)) { await P.click(`${row(n)} button:is(.padd,.count-start)`); await P.click(`${row(n)} button[aria-label="One more ${n}"]`); }
   await P.click('.dock button.primary:text-matches("Collect|collection list", "i")'); await P.waitForSelector('.line');
   for (const n of drinks.slice(0, 2)) await fewer(P, n, 2, 1);
   await toFinishScreen(P); await P.waitForSelector('.finish-title');

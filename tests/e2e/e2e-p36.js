@@ -31,7 +31,7 @@ const lane = '.lane:has-text("Bar"):not(:has-text("Candy")):not(:has-text("Kitch
 
   // Enter one thing: now it's started.
   await P.click('.type-full button.btn.primary'); await P.waitForSelector('article.prow');
-  await P.click('article.prow button.padd >> nth=0'); await P.waitForTimeout(600);
+  await P.click('article.prow button:is(.padd,.count-start) >> nth=0'); await P.waitForTimeout(600);
   await P.goto(B + '/'); await P.waitForSelector(lane);
   ok((await text(P, lane)).includes('In progress') && (await text(P, lane)).includes('Mia'), 'home: one item entered → "In progress · Mia": ' + await text(P, lane));
   await P.click('.dcard2:has-text("Bar") >> nth=0'); await P.waitForSelector('.type-full');

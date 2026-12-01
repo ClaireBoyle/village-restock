@@ -6,10 +6,10 @@ const B = process.env.E2E_URL || 'http://localhost:3100', out = __dirname + '/ou
 const sql = postgres(process.env.E2E_DATABASE_URL || 'postgres://vr:vr@localhost:5432/village_restock', { onnotice: () => {}, transform: postgres.camel });
 const ok = (c, m) => { if (!c) throw new Error('FAIL: ' + m); console.log('PASS:', m); };
 // Staff-entered products start as "+ Add": tap it first, then type the amount.
-const fillQty = async (pg, rowSel, v) => { if (await pg.$(`${rowSel} button.padd`)) { await pg.click(`${rowSel} button.padd`); await pg.waitForSelector(`${rowSel} .qty-input`); } await pg.fill(`${rowSel} .qty-input`, v); };
+const fillQty = async (pg, rowSel, v) => { if (await pg.$(`${rowSel} button:is(.padd,.count-start)`)) { await pg.click(`${rowSel} button:is(.padd,.count-start)`); await pg.waitForSelector(`${rowSel} .qty-input`); } await pg.fill(`${rowSel} .qty-input`, v); };
 const row = (n) => `article.prow:has(h3:text-is("${n}"))`;
 const names = (p) => p.$$eval('article.prow h3', (els) => els.map((e) => e.textContent));
-const has = (p, sel, t) => p.locator(sel).filter({ hasText: t }).first().waitFor({ timeout: 8000 }).then(() => true, () => false);
+const has = (p, sel, t) => p.locator(sel).filter({ hasText: t }).first().waitFor({ timeout: 8000, state: /\.ps$/.test(sel) ? 'attached' : 'visible' }).then(() => true, () => false);
 const val = async (p, sel, v) => { for (let k = 0; k < 40; k++) { if (await p.inputValue(sel) === v) return true; await p.waitForTimeout(100); } return false; };
 const waitSynced = (p) => p.waitForSelector('.pill.ok', { timeout: 20000 });
 const STAND = ["Milk M&M's", "Peanut M&M's", "Crispy M&M's", 'Maltesers', 'Pods'];
@@ -46,9 +46,9 @@ const FRIDGE = ['Fuze Peach Iced Tea', 'Monster Original', 'Monster White', 'Mon
   ok(await has(P, `${row("Peanut M&M's")} .ps`, 'None needed'), 'typing 0 = checked, nothing needed (still different from blank)');
   await fillQty(P, `${row("Milk M&M's")}`, '5');
   ok(await has(P, `${row("Milk M&M's")} .ps`, '5 packets'), 'typed 5 -> 5 packets to collect');
-  await P.click(`${row('Maltesers')} button.padd`); await P.click(`${row('Maltesers')} button[aria-label^="One more"]`);
+  await P.click(`${row('Maltesers')} button:is(.padd,.count-start)`); await P.click(`${row('Maltesers')} button[aria-label^="One more"]`);
   ok(await val(P, `${row('Maltesers')} .qty-input`, '2'), 'Add then + = 2');
-  await P.click(`${row('Pods')} button.padd`); await P.click(`${row('Pods')} button[aria-label^="One less"]`);
+  await P.click(`${row('Pods')} button:is(.padd,.count-start)`); await P.click(`${row('Pods')} button[aria-label^="One less"]`);
   ok(await val(P, `${row('Pods')} .qty-input`, '0') && await has(P, `${row('Pods')} .ps`, 'None needed'), 'Add then − = 0 (checked, none needed)');
   await fillQty(P, `${row("Peanut M&M's")}`, '');
   ok(await P.locator(`${row("Peanut M&M's")}.quiet`).waitFor({ timeout: 8000 }).then(() => true, () => false), 'clearing the box returns it to blank (not entered)');
@@ -58,14 +58,14 @@ const FRIDGE = ['Fuze Peach Iced Tea', 'Monster Original', 'Monster White', 'Mon
   ok(await has(P, '.entered', "Milk M&M's") && await has(P, '.entered', 'Maltesers'), 'tapping "to collect" lists everything entered for a quick review');
   await P.click('.dock-review');
   // Enter jumps to the next product
-  await P.click(`${row('Skittles')} button.padd`); await P.click(`${row('Starburst')} button.padd`);
+  await P.click(`${row('Skittles')} button:is(.padd,.count-start)`); await P.click(`${row('Starburst')} button:is(.padd,.count-start)`);
   await P.waitForSelector(`${row('Starburst')} .qty-input`); await P.waitForSelector(`${row('Skittles')} .qty-input`);
   await P.focus(`${row('Skittles')} .qty-input`); await P.keyboard.type('4'); await P.keyboard.press('Enter');
   ok(await P.evaluate(() => document.activeElement?.closest('article')?.querySelector('h3')?.textContent) === 'Starburst', 'Enter moves straight to the next product');
   ok(await P.locator('.area-end.s-none').count() === 0, 'exception-based: blanks are fine, no "go back and check" prompt');
 
   // Fill the rest of the stand -> completes by itself
-  for (const n of stand) { if (await P.$(`${row(n)} button.padd`)) await fillQty(P, `${row(n)}`, '0'); }
+  for (const n of stand) { if (await P.$(`${row(n)} button:is(.padd,.count-start)`)) await fillQty(P, `${row(n)}`, '0'); }
   await fillQty(P, `${row('Coca-Cola Bottle')}`, '3');
   await P.waitForSelector('.banner.s-ok:has-text("Confection stand complete")');
   ok(true, 'area completes by itself once every product is checked');
@@ -75,7 +75,7 @@ const FRIDGE = ['Fuze Peach Iced Tea', 'Monster Original', 'Monster White', 'Mon
   ok(JSON.stringify(fridge) === JSON.stringify(FRIDGE), 'FOH drinks fridge: Fuze first, then Monster, water/soft drinks, juice and milk');
   ok(!(await P.textContent('.area')).match(/top shelf|middle shelf|bottom shelf/i), 'no shelf headings shown');
   for (const [n, v] of [['Pump', '2'], ['Mount Franklin Still Water', '12'], ['Sprite Bottle', '2'], ['Oat Milk', '1'], ['Coca-Cola Bottle', '5']]) await fillQty(P, `${row(n)}`, v);
-  for (const n of FRIDGE) { if (await P.$(`${row(n)} button.padd`)) await fillQty(P, `${row(n)}`, '0'); }
+  for (const n of FRIDGE) { if (await P.$(`${row(n)} button:is(.padd,.count-start)`)) await fillQty(P, `${row(n)}`, '0'); }
   await P.waitForSelector('.banner.s-ok:has-text("FOH drinks fridge complete")');
   ok(await P.locator('.area-btn.s-ok').count() === 2, 'every product answered: both area tabs show done');
   ok(await P.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'no sideways scrolling on a phone (check)');

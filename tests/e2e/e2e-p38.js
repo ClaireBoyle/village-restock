@@ -23,7 +23,7 @@ const qty = (n) => sql`select i.requested_qty::float as q, i.left_here as l from
   await P.click('.who'); await P.fill('#staffname', 'Mia'); await P.click('.sheet .btn.primary');
   await P.click('.dcard2:has-text("Bar") >> nth=0'); await P.click('.type-full button.btn.primary'); await P.waitForSelector('.area-btn');
   await P.click('.area-btn:has-text("Back shelves")'); await P.waitForSelector('.one-chip');
-  ok(await P.locator('.one-chip').count() === n && await P.locator('.prows.one-each .qty-input, .prows.one-each button.padd').count() === 0, `all ${n} bottles as chips, no + Add or amounts`);
+  ok(await P.locator('.one-chip').count() === n && await P.locator('.prows.one-each .qty-input, .prows.one-each button:is(.padd,.count-start)').count() === 0, `all ${n} bottles as chips, no + Add or amounts`);
   ok(await P.locator('.one-hint').count() === 1, 'hint: "Tap each bottle that needs replacing (1 each)"');
   await P.click(chip('Grey Goose')); await P.click(chip('Bundaberg'));
   await P.waitForSelector(`${chip('Bundaberg')}.on`);

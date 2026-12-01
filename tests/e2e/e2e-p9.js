@@ -16,8 +16,8 @@ const toFinishScreen = async (P) => {
   }
 };
 // Staff-entered products start as "+ Add": tap it first, then type the amount.
-const fillQty = async (pg, rowSel, v) => { if (await pg.$(`${rowSel} button.padd`)) { await pg.click(`${rowSel} button.padd`); await pg.waitForSelector(`${rowSel} .qty-input`); } await pg.fill(`${rowSel} .qty-input`, v); };
-const has = (p, sel, t, ms = 8000) => p.locator(sel).filter({ hasText: t }).first().waitFor({ timeout: ms }).then(() => true, () => false);
+const fillQty = async (pg, rowSel, v) => { if (await pg.$(`${rowSel} button:is(.padd,.count-start)`)) { await pg.click(`${rowSel} button:is(.padd,.count-start)`); await pg.waitForSelector(`${rowSel} .qty-input`); } await pg.fill(`${rowSel} .qty-input`, v); };
+const has = (p, sel, t, ms = 8000) => p.locator(sel).filter({ hasText: t }).first().waitFor({ timeout: ms, state: /\.ps$/.test(sel) ? 'attached' : 'visible' }).then(() => true, () => false);
 const waitDb = async (q, check, ms = 20000) => { const end = Date.now() + ms; for (;;) { const r = await q(); if (check(r)) return r; if (Date.now() > end) return r; await new Promise((res) => setTimeout(res, 300)); } };
 const row = (n) => `article.prow:has(h3:text-is("${n}"))`;
 const card = (n) => `.acard:has(h2:text-is("${n}"))`;
@@ -43,19 +43,19 @@ const card = (n) => `.acard:has(h2:text-is("${n}"))`;
   ok(await P.locator('article.prow:has-text("Monster")').count() === 0, 'no drinks fridge products on the confection stand');
   const order = await P.$$eval('article.prow h3', (els) => els.slice(0, 3).map((e) => e.textContent));
   ok(JSON.stringify(order) === JSON.stringify(["Milk M&M's", "Peanut M&M's", "Crispy M&M's"]), 'products in physical stand order (not alphabetical): ' + order.join(', '));
-  ok(await P.locator(`${row('Maltesers')} .qty-input`).count() === 0 && await P.locator(`${row('Maltesers')} button.padd`).count() === 1, 'untouched product shows only "+ Add"');
+  ok(await P.locator(`${row('Maltesers')} .qty-input`).count() === 0 && await P.locator(`${row('Maltesers')} button:is(.padd,.count-start)`).count() === 1, 'untouched product shows only "+ Add"');
   ok(await P.locator('article.prow .pphoto').count() === await P.locator('article.prow').count(), 'every row has the same photo slot (placeholder when no photo)');
   // Add → 1, + → 2
-  await P.click(`${row('Maltesers')} button.padd`);
+  await P.click(`${row('Maltesers')} button:is(.padd,.count-start)`);
   await P.waitForSelector(`${row('Maltesers')} .qty-input`);
   ok(await P.inputValue(`${row('Maltesers')} .qty-input`) === '1', 'Add records 1 and reveals − 1 +');
   await P.click(`${row('Maltesers')} button[aria-label="One more Maltesers"]`);
-  await P.click(`${row('Kit Kat')} button.padd`); await P.click(`${row('Kit Kat')} button[aria-label="One more Kit Kat"]`); await P.click(`${row('Kit Kat')} button[aria-label="One more Kit Kat"]`);
+  await P.click(`${row('Kit Kat')} button:is(.padd,.count-start)`); await P.click(`${row('Kit Kat')} button[aria-label="One more Kit Kat"]`); await P.click(`${row('Kit Kat')} button[aria-label="One more Kit Kat"]`);
   // Explicit zero, then back to untouched
-  await P.click(`${row('Skittles')} button.padd`); await P.click(`${row('Skittles')} button[aria-label="One less Skittles"]`);
+  await P.click(`${row('Skittles')} button:is(.padd,.count-start)`); await P.click(`${row('Skittles')} button[aria-label="One less Skittles"]`);
   ok(await has(P, row('Skittles'), 'None needed') && await P.locator(`${row('Skittles')}.s-ok`).count() === 1, 'explicit 0 shows "None needed" (different from untouched)');
-  await P.click(`${row('Twix')} button.padd`); await P.click(`${row('Twix')} button[aria-label="One less Twix"]`); await P.click(`${row('Twix')} button[aria-label="Clear Twix"]`);
-  ok(await P.locator(`${row('Twix')} button.padd`).waitFor({ timeout: 5000 }).then(() => true, () => false), 'clearing a 0 returns the product to untouched');
+  await P.click(`${row('Twix')} button:is(.padd,.count-start)`); await P.click(`${row('Twix')} button[aria-label="One less Twix"]`); await P.click(`${row('Twix')} button[aria-label="Clear Twix"]`);
+  ok(await P.locator(`${row('Twix')} button:is(.padd,.count-start)`).waitFor({ timeout: 5000 }).then(() => true, () => false), 'clearing a 0 returns the product to untouched');
   ok(await has(P, '.dock', '2 to collect') && !(await P.textContent('.dock')).includes('entered'), 'bottom bar: just "2 to collect" (no repeated "entered" count)');
   await P.screenshot({ path: `${OUT}/p9-check.png` });
   // Typed amounts still work
@@ -113,7 +113,7 @@ const card = (n) => `.acard:has(h2:text-is("${n}"))`;
   // Offline: restock the confection stand again with no connection; it all uploads once back online
   await ctx.setOffline(true);
   await P.click(`${card('Confection stand')} button:has-text("Restock again")`); await P.waitForSelector('article.prow');
-  await P.click(`${row('Pods')} button.padd`); await P.waitForSelector(`${row('Pods')} .qty-input`);
+  await P.click(`${row('Pods')} button:is(.padd,.count-start)`); await P.waitForSelector(`${row('Pods')} .qty-input`);
   await P.click('.dock .dock-acts button:has-text("Collect")'); await P.waitForSelector('.line');
   await P.click('.line[data-line="Pods"] .l-all'); await toFinishScreen(P);
   await P.waitForSelector('.dock button.good:not([disabled])'); await P.click('.dock button.good:has-text("Finish")'); await P.waitForSelector('.finish-hero');
@@ -137,7 +137,7 @@ const card = (n) => `.acard:has(h2:text-is("${n}"))`;
     const c2 = await b.newContext({ viewport: vp }); const T = await c2.newPage(); T.on('pageerror', (e) => errs.push(e.message));
     await T.goto(B + '/'); await T.waitForSelector('.dcard2'); await T.click('.dcard2:has-text("Candy Bar")');
     await T.click(`${card('Confection stand')} button:has-text("Restock again")`); await T.waitForSelector('article.prow');
-    await T.click(`${row('Pods')} button.padd`);
+    await T.click(`${row('Pods')} button:is(.padd,.count-start)`);
     const cols = await T.$eval('.area .prows', (el) => getComputedStyle(el).gridTemplateColumns.split(' ').length);
     ok(name === 'desktop' ? cols === 2 : true, `${name}: rows laid out in ${cols} column(s)`);
     const box = await T.$$eval('article.prow', (els) => els.slice(0, 6).map((e) => { const r = e.querySelector('.pc').getBoundingClientRect(); const t = e.getBoundingClientRect(); return Math.round(t.right - r.right); }));

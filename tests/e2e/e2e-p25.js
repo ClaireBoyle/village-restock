@@ -10,7 +10,7 @@ const B = process.env.E2E_URL || 'http://localhost:3100';
 const OUT = process.env.E2E_OUT || 'tests/e2e/out';
 const sql = postgres(process.env.E2E_DATABASE_URL || 'postgres://vr:vr@localhost:5432/village_restock', { onnotice: () => {}, transform: postgres.camel });
 const ok = (c, m) => { if (!c) throw new Error('FAIL: ' + m); console.log('PASS:', m); };
-const sees = (P, sel, t, ms = 6000) => P.locator(sel).filter({ hasText: t }).first().waitFor({ timeout: ms }).then(() => true, () => false);
+const sees = (P, sel, t, ms = 6000) => P.locator(sel).filter({ hasText: t }).first().waitFor({ timeout: ms, state: /\.ps$/.test(sel) ? 'attached' : 'visible' }).then(() => true, () => false);
 const waitDb = async (q, check, ms = 15000) => { const end = Date.now() + ms; for (;;) { const r = await q(); if (check(r)) return r; if (Date.now() > end) return r; await new Promise((res) => setTimeout(res, 300)); } };
 const card = (n) => `.acard:has(h2:text-is("${n}"))`;
 const row = (n) => `.stand-sides article.prow:has(h3:text-is("${n}"))`;
@@ -18,7 +18,7 @@ const line = (n) => `.line[data-line="${n}"]`;
 const side = (P, s) => P.click(`.side-switch button:has-text("${s}")`);
 const setQty = async (P, n, v) => {
   const r = row(n);
-  if (await P.locator(`${r} button.padd`).count()) { await P.click(`${r} button.padd`); await P.waitForTimeout(250); }
+  if (await P.locator(`${r} button:is(.padd,.count-start)`).count()) { await P.click(`${r} button:is(.padd,.count-start)`); await P.waitForTimeout(250); }
   await P.fill(`${r} .qty-input`, String(v)); await P.locator(`${r} .qty-input`).blur(); await P.waitForTimeout(250);
 };
 const txt = async (P, sel) => (await P.locator(sel).first().innerText()).replace(/\s+/g, ' ').trim();
@@ -52,13 +52,13 @@ const toCollect = async (P) => {
   const tint = () => P.$eval('.stand-sides', (e) => getComputedStyle(e).backgroundColor);
   const tintA = await tint();
   // +5: from untouched straight to 5, then 5 more, then − back to 9.
-  await P.click(`${row('Snickers')} button.p5`); await P.waitForTimeout(250);
+  await P.click(`${row('Snickers')} button.p5:not(.count-start)`); await P.waitForTimeout(250);
   ok(await P.locator(`${row('Snickers')} .qty-input`).inputValue() === '5', '+5 from untouched: 5');
-  await P.click(`${row('Snickers')} button.p5`); await P.click(`${row('Snickers')} button[aria-label="One less Snickers"]`); await P.waitForTimeout(250);
+  await P.click(`${row('Snickers')} button.p5:not(.count-start)`); await P.click(`${row('Snickers')} button[aria-label="One less Snickers"]`); await P.waitForTimeout(250);
   ok(await P.locator(`${row('Snickers')} .qty-input`).inputValue() === '9', '+5 again then −: 9');
   await setQty(P, 'Snickers', 3);
   await side(P, 'Side B'); await P.waitForTimeout(300);
-  ok(await P.locator('.side-switch button.on:has-text("Side B")').count() === 1 && await P.locator(`${row('Snickers')} button.padd`).count() === 1, 'Side B: its own list (Snickers not entered here yet)');
+  ok(await P.locator('.side-switch button.on:has-text("Side B")').count() === 1 && await P.locator(`${row('Snickers')} button:is(.padd,.count-start)`).count() === 1, 'Side B: its own list (Snickers not entered here yet)');
   ok(await P.locator('.side-switch.steps button.done').count() === 0 && await sees(P, '.side-switch button.upcoming:has-text("Side A")', 'Check next') && await txt(P, '.side-switch button.on .sw-n') === '2',
     'steps: tapping Side B doesn\'t tick Side A (still "Check next"); 2 Side B is the current one');
   ok(/6px 0px 0px( 0px)? inset/.test(await P.locator(`${row('Snickers')}`).evaluate((e) => getComputedStyle(e).boxShadow)), "each row has its side's colour down its left edge");
