@@ -147,7 +147,7 @@ export function ProductRow({ p, item, onChange, showArea, onRemove, note, sugges
     controls = value === null && !err
       ? <button type="button" className={by5 ? 'p5' : 'padd'} onClick={() => commit(1)}
           aria-label={by5 ? `Add one ${p.productName}` : `Add ${p.productName}`}>
-          {by5 ? '+1' : <><Icon name="plus" />Add</>}
+          {by5 ? '+' : <><Icon name="plus" />Add</>}
         </button>
       : stepper;
     if (plus5 && value === null && !err) controls = <div className="padd5">{controls}{plus5}</div>;
