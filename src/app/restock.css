@@ -1994,9 +1994,9 @@ button.room-h,button.lgrp-h{scroll-margin-top:calc(env(safe-area-inset-top,0px) 
 .side-switch.steps button.done .sw-n{background:var(--ok);color:#fff}
 .side-switch.steps .sw-t{display:flex;flex-direction:column;min-width:0;line-height:1.15}
 .side-switch.steps .sw-t b{font-size:17px}
-.side-switch.steps .sw-t small{font-size:12.5px}
+.side-switch.steps .sw-t small{font-size:12.5px;white-space:nowrap}
 .side-switch.steps .sw-arrow{display:grid;place-items:center;color:rgba(255,255,255,.55)}
 .side-switch.steps .sw-arrow .ic{width:18px;height:18px}
 .stand-sides .card.prow,.theme-navy .stand-sides .card.prow{box-shadow:inset 6px 0 0 var(--side)}
 .stand-sides .card.prow>*:first-child{margin-left:4px}
-@media (max-width:380px){.side-switch.steps button{gap:7px;padding:6px 8px}.side-switch.steps .sw-t b{font-size:16px}}
+@media (max-width:380px){.side-switch.steps{gap:4px}.side-switch.steps button{gap:6px;padding:6px 7px}.side-switch.steps .sw-n{width:24px;height:24px;font-size:13px}.side-switch.steps .sw-n .ic{width:14px;height:14px}.side-switch.steps .sw-t b{font-size:16px}.side-switch.steps .sw-t small{font-size:12px}.side-switch.steps .sw-arrow .ic{width:14px;height:14px}}

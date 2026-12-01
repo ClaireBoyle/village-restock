@@ -612,7 +612,7 @@ export function CheckStep({ ctx, phase = 'all' }: { ctx: RestockCtx; phase?: 'fo
                         {i ? <span className="sw-arrow" aria-hidden="true"><Icon name="next" /></span> : null}
                         <button type="button" role="tab" aria-selected={x === on} className={`${x === on ? 'on' : ''} ${done ? 'done' : ''} sw-${i % 2 ? 'b' : 'a'}`} onClick={() => pickSide(cur.area.id, x.area.id, on.area.id)}>
                           <span className="sw-n" aria-hidden="true">{done ? <Icon name="check" /> : i + 1}</span>
-                          <span className="sw-t"><b>{secName(x.area.name)}</b><small>{n ? `${n} entered` : done ? 'Nothing needed' : 'Not started'}</small></span>
+                          <span className="sw-t"><b>{secName(x.area.name)}</b><small>{n ? `${n} entered` : done ? 'None needed' : 'Not started'}</small></span>
                         </button>
                       </Fragment>
                     );
