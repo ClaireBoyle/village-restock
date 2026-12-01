@@ -145,10 +145,10 @@ export function ProductRow({ p, item, onChange, showArea, onRemove, note, sugges
   } else if (p.method === 'manual') {
     // Untouched: one compact Add. Leaving it alone already means nothing is needed.
     controls = value === null && !err
-      // Made in morning prep (e.g. portioned sauces, cut veg for the Harvest Hommus): "Add prep", so it's never
-      // mistaken for stock to grab.
-      ? <button type="button" className={`padd ${p.prepTaskId ? 'padd-prep' : ''}`} onClick={() => commit(1)}
-          aria-label={p.prepTaskId ? `Add prep: ${p.productName}` : `Add ${p.productName}`}><Icon name={p.prepTaskId ? 'clock' : 'plus'} />{p.prepTaskId ? 'Add prep' : 'Add'}</button>
+      ? <button type="button" className={by5 ? 'p5' : 'padd'} onClick={() => commit(1)}
+          aria-label={by5 ? `Add one ${p.productName}` : `Add ${p.productName}`}>
+          {by5 ? '+1' : <><Icon name="plus" />Add</>}
+        </button>
       : stepper;
     if (plus5 && value === null && !err) controls = <div className="padd5">{controls}{plus5}</div>;
   } else if (p.method === 'par') {
