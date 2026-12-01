@@ -145,7 +145,7 @@ export function ProductRow({ p, item, onChange, showArea, onRemove, note, sugges
   } else if (p.method === 'manual') {
     // Untouched: one compact Add. Leaving it alone already means nothing is needed.
     controls = value === null && !err
-      ? <button type="button" className={by5 ? 'p5' : 'padd'} onClick={() => commit(1)}
+      ? <button type="button" className={by5 ? 'p5 count-start' : 'padd'} onClick={() => commit(1)}
           aria-label={by5 ? `Add one ${p.productName}` : `Add ${p.productName}`}>
           {by5 ? '+' : <><Icon name="plus" />Add</>}
         </button>
