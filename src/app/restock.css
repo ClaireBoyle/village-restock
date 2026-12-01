@@ -2020,3 +2020,10 @@ button.room-h,button.lgrp-h{scroll-margin-top:calc(env(safe-area-inset-top,0px) 
   .prow.by5 .pstep .qty-input{width:46px;font-size:19px}
   .prow.by5 .pstep button.p5{min-width:42px;padding:0 6px}
 }
+/* A little breathing room between a product's photo and its name (check rows, Collect and Fill rows). */
+.card.prow>.pphoto+.pt{margin-left:6px}
+.lrow>.l-photo+.l-nm{margin-left:6px}
+@media (max-width:640px){.card.prow>.pphoto+.pt,.lrow>.l-photo+.l-nm{margin-left:5px}}
+/* Stand rows: the photo is nudged 4px right for the side stripe, so the name moves over the same again. */
+.stand-sides .card.prow>.pphoto+.pt{margin-left:10px}
+@media (max-width:640px){.stand-sides .card.prow>.pphoto+.pt{margin-left:9px}}
