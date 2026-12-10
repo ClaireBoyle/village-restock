@@ -1,10 +1,10 @@
 'use client';
-// Morning prep handover. On the Finish screen the closing team ticks what the morning team needs
-// to prep (grouped, several at once, optional amount and note each, plus tasks typed in), or says
-// "No morning prep needed". On the Kitchen screen the morning team marks each task Done.
-import { useEffect, useRef, useState } from 'react';
+// Morning prep handover. The closing team flags what the morning team needs to prep (Prep step and Finish:
+// see PrepStep.tsx); nothing flagged is "No morning prep needed". On the Kitchen screen the morning team marks each
+// task Done.
+import { useEffect, useState } from 'react';
 import { Icon } from '@/components/Icon';
-import { PREP_GROUPS, PREP_KINDS, prepGroupLabel, prepKind, sortedItems, type PrepGroup, type PrepItem, type PrepTask } from '@/lib/prep';
+import { PREP_KINDS, prepGroupLabel, prepKind, sortedItems, type PrepGroup, type PrepItem, type PrepTask } from '@/lib/prep';
 import { localDb, type LocalPrep } from '@/lib/client/local-db';
 import { useLive } from '@/lib/client/hooks';
 import { importRemotePrep, setPrepDone } from '@/lib/client/prep-store';
@@ -14,110 +14,6 @@ import type { PrepCheck } from '@/lib/prep';
 import { timeOf } from './shared';
 
 
-
-export function MorningPrepPicker({ tasks, handover, onSave, leftForMorning = [], notPrepped = [] }: {
-  tasks: PrepTask[]; handover: LocalPrep | undefined;
-  onSave: (status: 'needed' | 'none' | null, items: PrepItem[]) => void;
-  /** Jobs already left for morning on tonight's Prep checklist (they're on the handover too). */
-  leftForMorning?: string[];
-  /** Tonight's Prep checklist: marked Needs prep and not done yet. Offered here as one-tap adds. */
-  notPrepped?: PrepTask[];
-}) {
-  // Shown straight away (a tick never waits for the device's database), then saved.
-  const [local, setLocal] = useState<{ status: 'needed' | 'none' | null; items: PrepItem[] }>({ status: handover?.status ?? null, items: handover?.items ?? [] });
-  const savedAt = handover?.updatedAt ?? '';
-  // Take in what's saved (or came from another device), but never an older save over a newer tap.
-  const lastTap = useRef(0);
-  useEffect(() => {
-    if (savedAt && Date.parse(savedAt) < lastTap.current) return;
-    setLocal({ status: handover?.status ?? null, items: handover?.status === 'needed' ? handover.items : [] });
-  }, [savedAt, !handover]); // eslint-disable-line react-hooks/exhaustive-deps
-  const onSaveNow = (st: 'needed' | 'none' | null, list: PrepItem[]) => {
-    lastTap.current = Date.now();
-    setLocal({ status: st, items: st === 'needed' ? list : [] }); onSave(st, list);
-  };
-  const status = local.status;
-  const items = status === 'needed' ? local.items : [];
-  const byTask = new Map(items.filter((i) => i.taskId).map((i) => [i.taskId!, i]));
-  const typed = items.filter((i) => !i.taskId);
-  const [other, setOther] = useState('');
-  const save = (next: PrepItem[]) => onSaveNow(next.length ? 'needed' : null, next);
-  const toggle = (t: PrepTask) => {
-    const cur = byTask.get(t.id);
-    if (cur) { save(items.filter((i) => i.id !== cur.id)); return; }
-    save([...items, { id: crypto.randomUUID(), taskId: t.id, group: t.group, name: t.name, qty: null, note: null, doneAt: null, doneBy: null }]);
-  };
-  const addOther = () => {
-    const name = other.trim().slice(0, 80);
-    if (!name) return;
-    save([...items, { id: crypto.randomUUID(), taskId: null, group: 'other', name, qty: null, note: null, doneAt: null, doneBy: null }]);
-    setOther('');
-  };
-  // "Other" tasks (e.g. Make GC seasoning) go in the one Other group, with anything typed in.
-  const groups = PREP_GROUPS.filter(([g]) => g !== 'other').map(([g, label]) => ({ g, label, tasks: tasks.filter((t) => t.group === g) })).filter((x) => x.tasks.length);
-  const otherTasks = tasks.filter((t) => t.group === 'other');
-  const taskRow = (t: PrepTask) => {
-    const it = byTask.get(t.id);
-    return (
-      <div key={t.id} className={`prep-row ${it ? 'on' : ''}`} data-task={t.name}>
-        <label className="prep-pick">
-          <input type="checkbox" checked={!!it} onChange={() => toggle(t)} />
-          <span><b>{t.name}</b></span>
-          {it ? <em className="prep-tag">Needs prep</em> : null}
-        </label>
-      </div>
-    );
-  };
-
-  return (
-    <section className={`prep ${status ? '' : 'unanswered'}`} aria-labelledby="prep-h" id="morning-prep">
-      <h3 id="prep-h"><Icon name="clock" />Morning prep needed</h3>
-      <p className="prep-hint">Tick everything the morning team needs to prep. Choosing tasks only updates this handover, not the restock.</p>
-      {notPrepped.some((t) => !byTask.has(t.id)) ? (
-        <div className="prep-carry" role="group" aria-label="Still not prepped tonight">
-          <p><Icon name="warn" /><span><b>Still not prepped tonight</b> (from the Prep checklist). Add to the morning list?</span></p>
-          <div className="prep-carry-btns">
-            {notPrepped.filter((t) => !byTask.has(t.id)).map((t) => (
-              <button key={t.id} type="button" className="chip" onClick={() => toggle(t)} aria-label={`Add to morning prep: ${t.name}`}><Icon name="plus" />{t.checklistName?.trim() || t.name}</button>
-            ))}
-            {notPrepped.filter((t) => !byTask.has(t.id)).length > 1 ? (
-              <button type="button" className="chip prep-carry-all" onClick={() => save([...items, ...notPrepped.filter((t) => !byTask.has(t.id)).map((t) => ({ id: crypto.randomUUID(), taskId: t.id, group: t.group, name: t.name, qty: null, note: null, doneAt: null, doneBy: null }))])}>
-                <Icon name="plus" />Add all</button>
-            ) : null}
-          </div>
-        </div>
-      ) : null}
-      {leftForMorning.length ? <p className="prep-left"><Icon name="info" /><span>Already left for morning on the Prep checklist: <b>{leftForMorning.join(', ')}</b></span></p> : null}
-      <button type="button" className={`prep-none ${status === 'none' ? 'on' : ''}`} aria-pressed={status === 'none'}
-        onClick={() => onSaveNow(status === 'none' ? null : 'none', [])}>
-        <Icon name={status === 'none' ? 'check' : 'circle'} />No morning prep needed</button>
-      {groups.map(({ g, label, tasks: ts }) => (
-        <fieldset key={g} className="prep-group">
-          <legend>{label}</legend>
-          {ts.map(taskRow)}
-        </fieldset>
-      ))}
-      <fieldset className="prep-group">
-        <legend>Other</legend>
-        {otherTasks.map(taskRow)}
-        {typed.map((it) => (
-          <div key={it.id} className="prep-row on" data-task={it.name}>
-            <label className="prep-pick">
-              <input type="checkbox" checked onChange={() => save(items.filter((i) => i.id !== it.id))} />
-              <span><b>{it.name}</b></span><em className="prep-tag">Needs prep</em>
-            </label>
-          </div>
-        ))}
-        <div className="prep-add">
-          <input id="prep-other" type="text" maxLength={80} placeholder="Add another task" value={other} aria-label="Add another morning prep task"
-            onChange={(e) => setOther(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addOther(); } }} />
-          <button type="button" className="btn" onClick={addOther} disabled={!other.trim()}><Icon name="plus" />Add</button>
-        </div>
-      </fieldset>
-      <PrepSummary handover={status ? { ...(handover ?? { sessionId: '', departmentId: '', tradingDate: '', updatedBy: null, updatedAt: '' }), status, items } : undefined} />
-    </section>
-  );
-}
 
 /** The handover as the morning team will see it (shown before finishing, and after). */
 export function PrepSummary({ handover, title = 'Handover for the morning team' }: { handover: LocalPrep | undefined; title?: string }) {

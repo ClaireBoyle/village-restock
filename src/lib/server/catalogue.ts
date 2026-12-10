@@ -80,7 +80,8 @@ export async function loadCatalogue(): Promise<Catalogue> {
     const prepTasks = hasPrep ? await tx`
       select t.id, t.department_id, t.grp as "group", t.name, t.sort_order, t.active,
              coalesce((to_jsonb(t)->>'on_checklist')::boolean, false) as on_checklist,
-             to_jsonb(t)->>'checklist_group' as checklist_group, to_jsonb(t)->>'checklist_name' as checklist_name
+             to_jsonb(t)->>'checklist_group' as checklist_group, to_jsonb(t)->>'checklist_name' as checklist_name,
+             to_jsonb(t)->>'restock_group' as restock_group, to_jsonb(t)->>'restock_name' as restock_name, (to_jsonb(t)->>'restock_sort')::int as restock_sort
       from prep_tasks t join departments d on d.id = t.department_id and d.active
       where t.active or coalesce((to_jsonb(t)->>'on_checklist')::boolean, false) order by t.sort_order, t.name` : [];
     return {

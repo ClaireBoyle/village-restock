@@ -698,7 +698,7 @@ export function CheckStep({ ctx, phase = 'all' }: { ctx: RestockCtx; phase?: 'fo
               if (nextSide) {
                 toSide(cur.area.id, nextSide.area.id);
               } else {
-                ctx.go(lines.length ? 'collect' : 'finish');
+                ctx.go(lines.length ? 'collect' : ctx.toFinish);
               }
             }}>
               {nextSide ? <span className="dock-side">Continue to <span className="sw-n" aria-hidden="true">{sides.indexOf(nextSide) + 1}</span>{secName(nextSide.area.name)}</span> : lines.length ? 'Continue to collection list' : 'Nothing needed? Finish check'}
@@ -744,7 +744,7 @@ export function CheckStep({ ctx, phase = 'all' }: { ctx: RestockCtx; phase?: 'fo
                   <span className="fn-n">{nextOpen ? `Next: ${nextOpen.area.name}` : stepName}</span><Icon name="next" /></button>
         ) : (byArea || allChecked) && !lines.length
           // Nothing on the collection list and nothing left to check: straight to sign-off.
-          ? <button className="btn primary big" onClick={() => ctx.go('finish')}><span className="lg">Nothing needed: finish</span><span className="sm">Finish</span><Icon name="next" /></button>
+          ? <button className="btn primary big" onClick={() => ctx.go(ctx.toFinish)}>{ctx.prepStep ? <><span className="lg">Nothing needed: Morning prep</span><span className="sm">Prep</span></> : <><span className="lg">Nothing needed: finish</span><span className="sm">Finish</span></>}<Icon name="next" /></button>
           : <button className="btn primary big" onClick={() => ctx.go('collect')}><span className="lg">Collection list</span><span className="sm">Collect</span><Icon name="next" /></button>}
       </Dock>
       )}

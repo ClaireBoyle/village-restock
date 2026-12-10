@@ -85,7 +85,7 @@ export function CollectStep({ ctx }: { ctx: RestockCtx }) {
       </main>
       <Dock icon={handled === lines.length ? 'check' : 'list'} progress={lines.length ? handled / lines.length : 1}
         title={lines.length ? <>{handled} of {lines.length} resolved{shorts ? <span className="short-tag">{plural(shorts, 'shortage')}</span> : null}</> : 'Nothing to collect'}>
-        <button className="btn primary big" onClick={() => ctx.go(fillNext ? 'fill' : 'finish')}>{fillNext ? 'Fill the stand' : handled === lines.length ? 'All done → Finish' : <><span className="lg">Review and finish</span><span className="sm">{lines.length ? 'Review' : 'Finish'}</span></>}<Icon name="next" /></button>
+        <button className="btn primary big" onClick={() => ctx.go(fillNext ? 'fill' : ctx.toFinish)}>{fillNext ? 'Fill the stand' : ctx.prepStep ? (handled === lines.length ? 'All done → Prep' : <><span className="lg">Review and prep</span><span className="sm">{lines.length ? 'Review' : 'Prep'}</span></>) : handled === lines.length ? 'All done → Finish' : <><span className="lg">Review and finish</span><span className="sm">{lines.length ? 'Review' : 'Finish'}</span></>}<Icon name="next" /></button>
       </Dock>
     </>
   );

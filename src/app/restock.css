@@ -2075,3 +2075,44 @@ button.room-h,button.lgrp-h{scroll-margin-top:calc(env(safe-area-inset-top,0px) 
 .prev-grp.g-short h4{color:var(--ink-2)}
 .prev-grp.g-short h4 .count{background:var(--surface-2);color:var(--ink)}
 .ln-row .sr-dot.short{background:#8D96AB}
+
+/* Kitchen restock: Prep step and Finish → Morning prep. Compact text rows: the task, Needs prep on the right.
+   Flagged: the whole row amber with ✓ Needs prep. Sections fold and show how many are flagged. */
+.prep-title{font-size:28px;letter-spacing:-.025em;line-height:1.05;margin:4px 0 2px}
+.theme-navy .prep-title{color:#fff}
+@media (max-width:640px){.prep-title{font-size:22px}}
+.ptk{display:flex;flex-direction:column;gap:10px}
+.ptk-intro{margin:0;font-size:15px;font-weight:600;color:var(--ink-2)}
+.ptk-g{border-radius:14px;border:1px solid var(--hair);background:var(--surface);overflow:hidden}
+.theme-navy .ptk-g{background:rgba(255,255,255,.045);border-color:rgba(255,255,255,.1)}
+.ptk-h{width:100%;display:flex;align-items:center;gap:8px;min-height:48px;padding:6px 12px;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.ptk-h b{flex:1;min-width:0;font-size:13.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
+.theme-navy .ptk-h b{color:rgba(255,255,255,.78)}
+.ptk-h>.ic{width:18px;height:18px;flex:none;color:var(--ink-2)}
+.ptk-n{flex:none;font-size:12.5px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--warn-fill);color:#1b1205}
+.ptk-g ul{list-style:none;margin:0;padding:0}
+.ptk-g li+li .ptk-row{border-top:1px solid var(--hair)}
+.theme-navy .ptk-g li+li .ptk-row{border-top-color:rgba(255,255,255,.07)}
+.ptk-row{width:100%;display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 8px 6px 12px;border:0;border-radius:0;background:transparent;color:var(--ink);font:inherit;text-align:left;cursor:pointer;box-shadow:inset 4px 0 0 transparent;transition:background .12s}
+.theme-navy .ptk-row{color:#fff}
+.ptk-t{flex:1;min-width:0;font-size:15.5px;font-weight:500;overflow-wrap:anywhere}
+.ptk-tog{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:112px;min-height:40px;padding:0 10px;border-radius:12px;border:1px solid var(--hair);background:var(--surface-2);color:var(--ink-2);font-size:13.5px;font-weight:600;white-space:nowrap}
+.theme-navy .ptk-tog{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.18);color:rgba(255,255,255,.85)}
+.ptk-tog .ic{width:15px;height:15px;stroke-width:2.6}
+.ptk-row:active .ptk-tog{transform:scale(.96)}
+.ptk-row.on,.theme-navy .ptk-row.on{background:color-mix(in srgb,var(--warn-fill) 22%,transparent);box-shadow:inset 4px 0 0 var(--warn-fill)}
+.ptk-row.on .ptk-t{font-weight:700}
+.ptk-row.on .ptk-tog,.theme-navy .ptk-row.on .ptk-tog{background:var(--warn-fill);border-color:var(--warn-fill);color:#1b1205}
+@media (max-width:359px){.ptk-tog{min-width:96px;font-size:12.5px;padding:0 6px}}
+
+.prep-review h3{display:flex;align-items:center;gap:8px;margin:0}
+.prep-review h3 .count{font-size:12px;font-weight:700;min-width:22px;height:22px;padding:0 7px;border-radius:999px;display:inline-grid;place-items:center;background:var(--warn-fill);color:#1b1205}
+.prep-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.prep-list li{display:flex;align-items:center;gap:10px;min-height:40px;padding:6px 2px;font-size:15.5px;font-weight:600;border-top:1px solid var(--hair)}
+.theme-navy .prep-list li{border-top-color:rgba(255,255,255,.08);color:#fff}
+.prep-list li:first-child{border-top:0}
+.prep-list .sr-dot{background:var(--warn-fill)}
+.prep-empty{margin:0;font-weight:600;color:var(--ink-2)}
+.prep-add-btn{align-self:flex-start;min-height:44px}
+.prep-done{align-self:stretch;min-height:48px}
+.prep-list .sr-dot{margin-top:0}

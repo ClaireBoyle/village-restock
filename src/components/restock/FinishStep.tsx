@@ -9,7 +9,8 @@ import { useLive } from '@/lib/client/hooks';
 import { localDb } from '@/lib/client/local-db';
 import { setPrep } from '@/lib/client/prep-store';
 import { importRemotePrepChecks } from '@/lib/client/prep-check-store';
-import { MorningPrepPicker, PrepSummary } from './MorningPrep';
+import { PrepSummary } from './MorningPrep';
+import { MorningPrepReview } from './PrepStep';
 import { PendingRefills } from './KitchenRows';
 import { formatQty, round2 } from '@/lib/restock-math';
 import { finishSession, reopenSession, setItems, updateLocalSession } from '@/lib/client/restock-store';
@@ -54,6 +55,8 @@ export function FinishStep({ ctx }: { ctx: RestockCtx }) {
     window.clearTimeout(byTimer.current);
     try {
       await updateLocalSession(session.id, { completedBy: doneBy });
+      // Kitchen: nothing flagged for the morning is an answer too ("No morning prep needed" on the Kitchen screen).
+      if (prepOn && !(await localDb().prep.get(session.id))) await setPrep(session, 'none', [], who);
       await finishSession(session.id, reason, who, finalNote, doneBy.trim() || null);
       window.scrollTo({ top: 0 });
     } catch {
@@ -64,17 +67,11 @@ export function FinishStep({ ctx }: { ctx: RestockCtx }) {
   // Morning prep handover (Kitchen full restocks): its own record, answered before finishing.
   const prepOn = ctx.prepTasks.length > 0 && session.kind === 'full';
   const handover = useLive(async () => (prepOn ? localDb().prep.get(session.id) : undefined), [session.id, prepOn], undefined);
-  const prepMissing = prepOn && !handover && !finished;
-  // Jobs left for morning on tonight's Prep checklist: already on the opener's handover.
-  const leftChecks = useLive(async () => (prepOn ? (await localDb().prepChecks.where('[departmentId+tradingDate]').equals([session.departmentId, session.tradingDate]).toArray()).filter((c) => c.morning) : []),
-    [session.departmentId, session.tradingDate, prepOn], []);
-  const leftForMorning = leftChecks.map((c) => ctx.allPrepTasks.find((t) => t.id === c.taskId)?.name).filter((n): n is string => !!n);
   // Tonight's Prep checklist: jobs marked Needs prep and not ticked done yet, offered to the morning team in one tap.
   const openChecks = useLive(async () => (prepOn ? (await localDb().prepChecks.where('[departmentId+tradingDate]').equals([session.departmentId, session.tradingDate]).toArray()).filter((c) => c.status === 'needs') : []),
     [session.departmentId, session.tradingDate, prepOn], []);
   useEffect(() => { if (prepOn && !finished) void importRemotePrepChecks(session.departmentId, session.tradingDate); }, [prepOn, finished, session.departmentId, session.tradingDate]);
   const notPrepped = openChecks.map((c) => ctx.allPrepTasks.find((t) => t.id === c.taskId)).filter((t): t is NonNullable<typeof t> => !!t);
-  const goPrep = () => document.getElementById('morning-prep')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
   const ex = finished ? [] : exceptions({ kind: session.kind, view, placements, recordedAreas: recorded, items });
   // Area restocks (e.g. Candy Bar's confection stand) are named after their area.
   const areaName = session.kind === 'area' ? view.areas[0]?.area.name ?? 'Area' : null;
@@ -198,8 +195,7 @@ export function FinishStep({ ctx }: { ctx: RestockCtx }) {
             {/* Kitchen: drawers still waiting for their refill (not a shortage). */}
             <PendingRefills list={pendingRefills(session.kind, placements, recorded, items)}
               onRefilled={(p) => void setItems(session.id, [{ placementId: p.placementId, fields: { refillStatus: 'refilled' } }], who)} />
-            {prepOn ? <MorningPrepPicker tasks={ctx.prepTasks} handover={handover} leftForMorning={leftForMorning} notPrepped={notPrepped}
-              onSave={(st, list) => void setPrep(session, st, list, who)} /> : null}
+            {prepOn ? <MorningPrepReview ctx={ctx} notPrepped={notPrepped} /> : null}
 
             {/* Always shown (also when there are no shortages): who is signing this restock off. */}
             <section className="note-box by-box">
@@ -231,9 +227,9 @@ export function FinishStep({ ctx }: { ctx: RestockCtx }) {
           <button className="btn primary big" onClick={ctx.done}><Icon name={areaName ? 'back' : 'home'} />{ctx.doneLabel}</button>
         </Dock>
       ) : (
-        <Dock icon={ex.length || prepMissing ? 'warn' : 'check'} title={ex.length ? `${plural(ex.length, 'thing')} still to do` : prepMissing ? <button type="button" className="dock-2 linkbtn" onClick={goPrep}>Answer Morning prep first</button> : ''}>
-          {ex.length ? <button className="btn caution big" disabled={prepMissing} onClick={() => { setExOpen(true); window.setTimeout(() => document.getElementById('expanel')?.scrollIntoView({ block: 'start' }), 50); }}><span className="lg">Finish with exceptions&hellip;</span><span className="sm">With exceptions&hellip;</span></button> : null}
-          <button className="btn good big" disabled={ex.length > 0 || prepMissing} onClick={() => void finish(finishReason(null))}><Icon name="check" />{areaName ? 'Finish' : 'Finish restock'}</button>
+        <Dock icon={ex.length ? 'warn' : 'check'} title={ex.length ? `${plural(ex.length, 'thing')} still to do` : ''}>
+          {ex.length ? <button className="btn caution big" onClick={() => { setExOpen(true); window.setTimeout(() => document.getElementById('expanel')?.scrollIntoView({ block: 'start' }), 50); }}><span className="lg">Finish with exceptions&hellip;</span><span className="sm">With exceptions&hellip;</span></button> : null}
+          <button className="btn good big" disabled={ex.length > 0} onClick={() => void finish(finishReason(null))}><Icon name="check" />{areaName ? 'Finish' : 'Finish restock'}</button>
         </Dock>
       )}
     </>

@@ -13,6 +13,27 @@ export interface PrepTask {
   active?: boolean;
   /** On the Prep checklist, and how it's shown there (needs migration 021). Blank = its group / task name. */
   onChecklist?: boolean; checklistGroup?: string | null; checklistName?: string | null;
+  /** Kitchen restock's prep checklist (Prep step, + Add prep on Finish; migration 028): its section, short label, order. */
+  restockGroup?: string | null; restockName?: string | null; restockSort?: number | null;
+}
+
+/**
+ * The restock's prep checklist: sections ("Salad bar", "Freezer portioning") in the order of their first task, each
+ * task with its short label. Before migration 028 (no sections set): the morning handover's groups and task names.
+ */
+export function restockPrepGroups(tasks: PrepTask[]): { name: string; tasks: (PrepTask & { label: string })[] }[] {
+  const set = tasks.filter((t) => t.restockGroup?.trim());
+  const list = set.length
+    ? [...set].sort((a, b) => (a.restockSort ?? 1e6) - (b.restockSort ?? 1e6) || a.sortOrder - b.sortOrder || a.name.localeCompare(b.name))
+    : [...tasks].filter((t) => t.active !== false).sort((a, b) => PREP_GROUPS.findIndex((g) => g[0] === a.group) - PREP_GROUPS.findIndex((g) => g[0] === b.group) || a.sortOrder - b.sortOrder);
+  const out: { name: string; tasks: (PrepTask & { label: string })[] }[] = [];
+  for (const t of list) {
+    const name = set.length ? t.restockGroup!.trim() : prepGroupLabel(t.group);
+    let g = out.find((x) => x.name === name);
+    if (!g) out.push((g = { name, tasks: [] }));
+    g.tasks.push({ ...t, label: (set.length && t.restockName?.trim()) || t.name });
+  }
+  return out;
 }
 
 /** Prep checklist jobs, grouped by shelf ("Make sauces"), groups in the order of their first job. */

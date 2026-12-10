@@ -12,7 +12,7 @@ const sees = (P, sel, t, ms = 6000) => P.locator(sel).filter({ hasText: t }).fir
 const row = (n) => `article.prow:has(h3:text-is('${n}'))`;
 const sec = (c, n) => `.psec:has(.psec-t b:text-is("${c}")) ${row(n)}`;
 const line = (n) => `.line[data-line='${n}']`;
-const task = (n) => `.prep-row[data-task="${n}"]`;
+const task = (n) => `.ptk-row[data-task="${n}"]`;
 // "+ Add", wait for it to save, then one more (as staff would).
 const addTwo = async (P, r, name) => {
   await P.click(`${r} button:is(.padd,.count-start)`);
@@ -120,7 +120,7 @@ const waitDb = async (q, check, ms = 20000) => { const end = Date.now() + ms; fo
   ok(await P.locator(line('Pulled Beef (Bao)')).count() === 1, 'the 2 bags pulled for defrost are replaced from downstairs');
   for (const n of ['Brie', 'Pulled Beef (Bao)', 'Soy Sauce', 'Taco Seasoning']) await P.click(`${line(n)} button.l-all`);
   // Count once everything ticked so far has reached the server.
-  const itemsBefore = (await waitDb(() => sql`select count(*)::int as n from session_items i where i.collected_mode is not null`, (r) => r[0].n >= 4)).length
+  const settled = (await waitDb(() => sql`select count(*)::int as n from session_items i where i.collected_mode is not null`, (r) => r[0].n >= 4)).length
     && (await waitDb(async () => { const a = await sql`select count(*)::int as n from session_items`; await new Promise((r) => setTimeout(r, 1500)); const b = await sql`select count(*)::int as n from session_items`; return [a[0].n, b[0].n]; }, ([a, b]) => a === b))[1];
 
   // Tonight's Prep checklist: tartare still to prep, burger sauce done, vodka sauce still to prep (already on the handover).
@@ -132,67 +132,68 @@ const waitDb = async (q, check, ms = 20000) => { const end = Date.now() + ms; fo
       on conflict do nothing`;
   }
 
-  // 3. Finish: Morning prep needed.
-  await P.click('.dock .dock-acts button:text-matches("Review|All done")'); await P.waitForSelector('#morning-prep');
+  // 3. The Prep step (before the restock prep script: grouped as the handover), then Finish → Morning prep.
+  await P.click('.dock .dock-acts button:text-matches("Review|All done")'); await P.waitForSelector('.ptk');
+  const groups = await P.$$eval('.ptk-g', (e) => e.map((g) => g.dataset.group));
+  ok(groups.join('|') === 'Vegetables|Proteins|Sauces|Other', `Prep step, grouped: ${groups.join(', ')}`);
+  ok((await P.locator('.ptk-row').count()) === 20, '20 tasks on the checklist (incl. Make GC seasoning, Portion chocolate sauce)');
+  ok(await P.locator('.ptk-g[data-group="Proteins"] .ptk-row[data-task="Portion lamb"]').count() === 1 && await P.locator(`.ptk-g[data-group="Proteins"] .ptk-row[data-task="Portion Fisherman's Baskets"]`).count() === 1
+    && await P.locator('.ptk-g[data-group="Vegetables"] .ptk-row[data-task="Portion cauliflower popcorn"]').count() === 1, 'portion tasks: lamb and Fisherman\'s Baskets (proteins), cauliflower popcorn (vegetables)');
+  const isOn = async (n) => (await P.getAttribute(task(n), 'aria-pressed')) === 'true';
+  // Entered to prepare on the stock check: already ticked. Cleared again: not.
+  ok(await isOn('Make vodka sauce') && await isOn('Cut carrots for Harvest Hommus'), 'vodka sauce and cut carrots: ticked from the stock check');
+  ok(!(await isOn('Cut radish for Harvest Hommus')), 'cut radish: entered then cleared, so not ticked');
+  ok(await P.locator('.prep-qty, .prep-note').count() === 0 && !(await P.textContent('.ptk')).includes('tubs'), 'no amounts or notes, just the tick');
+  // Restock items that go on Collect, before choosing prep tasks.
+  const collectable = async () => (await sql`select count(*)::int as n from session_items i join product_placements x on x.id = i.placement_id where x.prep_task_id is null`)[0].n;
+  const itemsBefore = await collectable();
+  await P.click(task('Portion defrosted pulled beef')); await P.waitForSelector(`${task('Portion defrosted pulled beef')}[aria-pressed="true"]`);
+  await P.click('.dock .btn.primary:has-text("Continue to Finish")'); await P.waitForSelector('#morning-prep');
   // Still not prepped tonight (from the Prep checklist): offered, one tap to add; done or already ticked ones aren't.
   await P.waitForSelector('.prep-carry', { timeout: 10000 });
   const carry = await P.$$eval('.prep-carry-btns button', (e) => e.map((x) => x.textContent.trim()));
   ok(carry.length === 1 && /tartare/i.test(carry[0]), '"Still not prepped tonight": only Tartare (burger sauce was done; vodka sauce already ticked): ' + carry.join(', '));
   await P.click('.prep-carry-btns button:has-text("artare")');
-  ok(await P.isChecked(`${task('Make tartare')} input[type=checkbox]`) && await P.locator('.prep-carry').count() === 0, 'one tap: Make tartare ticked for the morning, the suggestion goes');
-  await P.click(`${task('Make tartare')} input[type=checkbox]`);
+  await P.waitForSelector('#morning-prep .prep-list [data-prep="Make tartare"]');
+  ok(await P.locator('.prep-carry').count() === 0, 'one tap: Make tartare on the morning list, the suggestion goes');
+  // Added by mistake: + Add prep, untick, Done.
+  await P.click('#morning-prep .prep-add-btn'); await P.waitForSelector(`#morning-prep ${task('Make tartare')}[aria-pressed="true"]`);
+  await P.click(task('Make tartare')); await P.waitForSelector(`${task('Make tartare')}[aria-pressed="false"]`);
+  await P.click('#morning-prep .prep-done'); await P.waitForSelector('#morning-prep .prep-list');
   ok(await P.locator('.prep-carry').count() === 1, 'unticked again: offered again');
-  const groups = await P.locator('.prep-group legend').allTextContents();
-  ok(groups.join('|') === 'Vegetables|Proteins|Sauces|Other', `grouped: ${groups.join(', ')}`);
-  ok((await P.locator('.prep-row').count()) === 20, '20 tasks on the checklist (incl. Make GC seasoning, Portion chocolate sauce)');
-  ok(await sees(P, '.prep-group:has(legend:text-is("Proteins"))', 'Portion lamb') && await sees(P, '.prep-group:has(legend:text-is("Proteins"))', "Portion Fisherman's Baskets")
-    && await sees(P, '.prep-group:has(legend:text-is("Vegetables"))', 'Portion cauliflower popcorn'), 'portion tasks: lamb and Fisherman\'s Baskets (proteins), cauliflower popcorn (vegetables)');
-  // Entered to prepare: already ticked, with the amount. Cleared again: not there.
-  ok(await P.isChecked(`${task('Make vodka sauce')} input[type=checkbox]`) && await P.isChecked(`${task('Cut carrots for Harvest Hommus')} input[type=checkbox]`), 'vodka sauce and cut carrots: ticked from the stock check');
-  ok(await P.locator('.prep-qty').count() === 0 && !(await P.textContent('#morning-prep')).includes('tubs'), 'no amount fields, no amounts filled in');
-  ok(!(await P.isChecked(`${task('Cut radish for Harvest Hommus')} input[type=checkbox]`)), 'cut radish: entered then cleared, so not ticked');
-  await P.check(`${task('Portion defrosted pulled beef')} input[type=checkbox]`);
-  ok(await P.locator('#morning-prep .prep-note').count() === 0 && !(await P.textContent('#morning-prep')).includes('Note (optional)'), 'ticked: just the tick (no note box)');
-  await P.fill('#prep-other', 'Clean the slicer'); await P.click('.prep-add button');
-  ok(await sees(P, '.prep-sum', 'Cut carrots for Harvest Hommus') && await sees(P, '.prep-sum-g h5', 'Other'), 'handover summary, grouped');
-  ok(await P.waitForSelector('.dock button.good:not([disabled])', { timeout: 6000 }).then(() => true, () => false), 'answered: Finish is available');
-  // "No morning prep needed" is its own answer (and clears the ticks); tapped again, not answered.
-  await P.click('.prep-none'); ok(await sees(P, '.prep-sum', 'No morning prep needed') && (await P.locator('.prep-row.on').count()) === 0, '"No morning prep needed" clears the tasks');
-  await P.click('.prep-none'); ok(await sees(P, '.prep-sum', 'Not answered yet') && await P.waitForSelector('.dock button.good[disabled]', { timeout: 6000 }).then(() => true, () => false), 'not answered: Finish waits');
-  for (const t of ['Cut carrots for Harvest Hommus', 'Portion defrosted pulled beef', 'Make vodka sauce']) await P.check(`${task(t)} input[type=checkbox]`);
-  await P.fill('#prep-other', 'Clean the slicer'); await P.click('.prep-add button');
+  const list = await P.$$eval('#morning-prep .prep-list li', (e) => e.map((x) => x.dataset.prep));
+  ok(JSON.stringify(list) === JSON.stringify(['Cut carrots for Harvest Hommus', 'Portion defrosted pulled beef', 'Make vodka sauce']) && (await P.innerText('#morning-prep h3 .count')).trim() === '3',
+    'Finish → Morning prep 3: ' + list.join(' · '));
   await P.screenshot({ path: `${OUT}/p19-finish-prep.png`, fullPage: true });
-  const [{ n: itemsAfter }] = await sql`select count(*)::int as n from session_items`;
-  ok(itemsAfter === itemsBefore, 'choosing prep tasks only changes the handover (no restock items)');
+  ok(await collectable() === itemsBefore, 'choosing prep tasks puts nothing on Collect');
   await P.waitForSelector('.dock button.good:not([disabled])'); await P.click('.dock button.good'); await P.waitForSelector('.finish-hero');
-  ok(await sees(P, '.prep.done-view', 'Clean the slicer'), 'finished: the handover is shown');
+  ok(await sees(P, '.prep.done-view', 'Portion defrosted pulled beef'), 'finished: the handover is shown');
   const [h] = await waitDb(() => sql`select h.status, s.status as restock from prep_handovers h join restock_sessions s on s.id = h.session_id`, (r) => r[0]?.restock === 'finished');
-  const its = await waitDb(() => sql`select name, qty, note, task_id, done_at from prep_handover_items order by sort_order`, (r) => r.length === 4);
-  ok(h?.status === 'needed' && h.restock === 'finished' && its.length === 4, `saved: 4 tasks, restock finished (${its.map((i) => i.name).join(', ')})`);
-  ok(its.find((i) => i.name === 'Clean the slicer')?.taskId === null, 'typed task saved');
-  ok(its.every((i) => i.qty === null), 'no amounts saved');
+  const its = await waitDb(() => sql`select name, qty, note, task_id, done_at from prep_handover_items order by sort_order`, (r) => r.length === 3);
+  ok(h?.status === 'needed' && h.restock === 'finished' && its.length === 3, `saved: 3 tasks, restock finished (${its.map((i) => i.name).join(', ')})`);
+  ok(its.every((i) => i.qty === null && i.taskId), 'no amounts saved; each one a task');
 
   // 4. The morning team, on another device: the Kitchen screen, each task marked Done.
   const M = await (await b.newContext({ ...devices['iPad (gen 7)'] })).newPage(); M.on('pageerror', (e) => errs.push(e.message));
   await M.goto(B + '/'); await M.waitForSelector('.dcard2');
   await M.click('.who'); await M.fill('#staffname', 'Jo'); await M.click('.sheet .btn.primary');
   await M.click('.dcard2:has-text("Kitchen") >> nth=0'); await M.waitForSelector('.prep-card', { timeout: 15000 });
-  ok(await sees(M, '.prep-card .pc-n', '0 of 4 done') && await M.locator('.prep-card .pc-sec').count() === 0 && await M.getAttribute('.prep-card .pc-head', 'aria-expanded') === 'false',
-    'Kitchen screen: Morning prep starts folded: "Morning prep · 0 of 4 done"');
+  ok(await sees(M, '.prep-card .pc-n', '0 of 3 done') && await M.locator('.prep-card .pc-sec').count() === 0 && await M.getAttribute('.prep-card .pc-head', 'aria-expanded') === 'false',
+    'Kitchen screen: Morning prep starts folded: "Morning prep · 0 of 3 done"');
   await M.click('.prep-card .pc-head');
   ok(await sees(M, '.prep-card', 'Make vodka sauce'), 'tapped: opens');
   const kinds = await M.$$eval('.prep-card .pc-sec', (els) => els.map((e) => [e.dataset.prepKind, [...e.querySelectorAll('[data-prep]')].map((x) => x.dataset.prep)]));
-  ok(JSON.stringify(kinds) === JSON.stringify([['Portioning', ['Portion defrosted pulled beef']], ['Cutting', ['Cut carrots for Harvest Hommus']], ['Sauces', ['Make vodka sauce']], ['Other', ['Clean the slicer']]]),
-    'split by job: Portioning · Cutting · Sauces · Other: ' + JSON.stringify(kinds));
+  ok(JSON.stringify(kinds) === JSON.stringify([['Portioning', ['Portion defrosted pulled beef']], ['Cutting', ['Cut carrots for Harvest Hommus']], ['Sauces', ['Make vodka sauce']]]),
+    'split by job: Portioning · Cutting · Sauces: ' + JSON.stringify(kinds));
   await M.click('.prep-card [data-prep="Cut carrots for Harvest Hommus"] .pc-done');
-  ok(await sees(M, '.prep-card .pc-n', '1 of 4 done') && await sees(M, '.prep-card [data-prep="Cut carrots for Harvest Hommus"]', 'Done · Jo'), 'marked Done by Jo');
+  ok(await sees(M, '.prep-card .pc-n', '1 of 3 done') && await sees(M, '.prep-card [data-prep="Cut carrots for Harvest Hommus"]', 'Done · Jo'), 'marked Done by Jo');
   ok((await M.locator('.pc-sec[data-prep-kind="Cutting"] .pc-sec-n').innerText()).trim() === '1' && await M.locator('.pc-sec[data-prep-kind="Cutting"] .pc-sec-n .ic').count() === 1, 'Cutting: all done (tick)');
   await M.screenshot({ path: `${OUT}/p19-morning.png`, fullPage: true });
   // Fold a section, then the whole card: remembered on this device.
   await M.click('.pc-sec[data-prep-kind="Cutting"] .pc-sec-h');
   ok(await M.locator('.pc-sec[data-prep-kind="Cutting"] [data-prep]').count() === 0 && await M.locator('.pc-sec[data-prep-kind="Sauces"] [data-prep]').count() === 1, 'Cutting folded, the others still open');
   await M.click('.prep-card .pc-head');
-  ok(await M.locator('.prep-card .pc-sec').count() === 0 && await sees(M, '.prep-card .pc-n', '1 of 4 done'), 'card folded: just "Morning prep · 1 of 4 done"');
+  ok(await M.locator('.prep-card .pc-sec').count() === 0 && await sees(M, '.prep-card .pc-n', '1 of 3 done'), 'card folded: just "Morning prep · 1 of 3 done"');
   await M.screenshot({ path: `${OUT}/p19-morning-folded.png` });
   await M.click('.prep-card .pc-head'); // open again, then reload: it starts folded again
   await M.reload(); await M.waitForSelector('.prep-card');
@@ -207,7 +208,7 @@ const waitDb = async (q, check, ms = 20000) => { const end = Date.now() + ms; fo
   // The closing device sees it too, after a sync.
   await P.click('.dock button:has-text("Back to home")').catch(() => {});
   await P.goto(`${B}/d/${k.id}`); await P.waitForSelector('.prep-card');
-  ok(await sees(P, '.prep-card .pc-n', '1 of 4 done', 15000), 'the closing device sees "1 of 4 done"');
+  ok(await sees(P, '.prep-card .pc-n', '1 of 3 done', 15000), 'the closing device sees "1 of 3 done"');
 
   // 5. Admin: add a task to the checklist.
   await sql`insert into admins (email, display_name, password_hash) values ('admin@example.com', 'Admin', ${await bcrypt.hash('correct-horse-1', 10)}) on conflict do nothing`;
