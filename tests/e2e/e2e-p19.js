@@ -132,10 +132,11 @@ const waitDb = async (q, check, ms = 20000) => { const end = Date.now() + ms; fo
       on conflict do nothing`;
   }
 
-  // 3. The Prep step (before the restock prep script: grouped as the handover), then Finish → Morning prep.
-  await P.click('.dock .dock-acts button:text-matches("Review|All done")'); await P.waitForSelector('.ptk');
+  // 3. Finish → Morning prep → + Add prep (before the restock prep script: grouped as the handover).
+  await P.click('.dock .dock-acts button:text-matches("Review|All done")'); await P.waitForSelector('#morning-prep');
+  await P.click('#morning-prep .prep-add-btn'); await P.waitForSelector('#morning-prep .ptk');
   const groups = await P.$$eval('.ptk-g', (e) => e.map((g) => g.dataset.group));
-  ok(groups.join('|') === 'Vegetables|Proteins|Sauces|Other', `Prep step, grouped: ${groups.join(', ')}`);
+  ok(groups.join('|') === 'Vegetables|Proteins|Sauces|Other', `checklist, grouped: ${groups.join(', ')}`);
   ok((await P.locator('.ptk-row').count()) === 20, '20 tasks on the checklist (incl. Make GC seasoning, Portion chocolate sauce)');
   ok(await P.locator('.ptk-g[data-group="Proteins"] .ptk-row[data-task="Portion lamb"]').count() === 1 && await P.locator(`.ptk-g[data-group="Proteins"] .ptk-row[data-task="Portion Fisherman's Baskets"]`).count() === 1
     && await P.locator('.ptk-g[data-group="Vegetables"] .ptk-row[data-task="Portion cauliflower popcorn"]').count() === 1, 'portion tasks: lamb and Fisherman\'s Baskets (proteins), cauliflower popcorn (vegetables)');
@@ -148,11 +149,11 @@ const waitDb = async (q, check, ms = 20000) => { const end = Date.now() + ms; fo
   const collectable = async () => (await sql`select count(*)::int as n from session_items i join product_placements x on x.id = i.placement_id where x.prep_task_id is null`)[0].n;
   const itemsBefore = await collectable();
   await P.click(task('Portion defrosted pulled beef')); await P.waitForSelector(`${task('Portion defrosted pulled beef')}[aria-pressed="true"]`);
-  await P.click('.dock .btn.primary:has-text("Continue to Finish")'); await P.waitForSelector('#morning-prep');
-  // Still not prepped tonight (from the Prep checklist): offered, one tap to add; done or already ticked ones aren't.
+  await P.click('#morning-prep .prep-done'); await P.waitForSelector('#morning-prep .prep-list');
+  // Unfinished on tonight's Prep checklist: offered, one tap to add; done or already ticked ones aren't.
   await P.waitForSelector('.prep-carry', { timeout: 10000 });
   const carry = await P.$$eval('.prep-carry-btns button', (e) => e.map((x) => x.textContent.trim()));
-  ok(carry.length === 1 && /tartare/i.test(carry[0]), '"Still not prepped tonight": only Tartare (burger sauce was done; vodka sauce already ticked): ' + carry.join(', '));
+  ok(carry.length === 1 && /tartare/i.test(carry[0]), '"Unfinished on tonight\'s Prep checklist": only Tartare (burger sauce was done; vodka sauce already ticked): ' + carry.join(', '));
   await P.click('.prep-carry-btns button:has-text("artare")');
   await P.waitForSelector('#morning-prep .prep-list [data-prep="Make tartare"]');
   ok(await P.locator('.prep-carry').count() === 0, 'one tap: Make tartare on the morning list, the suggestion goes');
@@ -162,8 +163,8 @@ const waitDb = async (q, check, ms = 20000) => { const end = Date.now() + ms; fo
   await P.click('#morning-prep .prep-done'); await P.waitForSelector('#morning-prep .prep-list');
   ok(await P.locator('.prep-carry').count() === 1, 'unticked again: offered again');
   const list = await P.$$eval('#morning-prep .prep-list li', (e) => e.map((x) => x.dataset.prep));
-  ok(JSON.stringify(list) === JSON.stringify(['Cut carrots for Harvest Hommus', 'Portion defrosted pulled beef', 'Make vodka sauce']) && (await P.innerText('#morning-prep h3 .count')).trim() === '3',
-    'Finish → Morning prep 3: ' + list.join(' · '));
+  ok(JSON.stringify(list) === JSON.stringify(['Cut carrots for Harvest Hommus', 'Portion defrosted pulled beef', 'Make vodka sauce']) && await P.locator('#morning-prep h3 .count').count() === 0,
+    'Finish → Morning prep: ' + list.join(' · '));
   await P.screenshot({ path: `${OUT}/p19-finish-prep.png`, fullPage: true });
   ok(await collectable() === itemsBefore, 'choosing prep tasks puts nothing on Collect');
   await P.waitForSelector('.dock button.good:not([disabled])'); await P.click('.dock button.good'); await P.waitForSelector('.finish-hero');

@@ -1,8 +1,7 @@
 'use client';
-// Gold Class Kitchen restock: what needs prepping tomorrow.
-// * Prep step (between Collect and Finish): "Tap anything that needs prep tomorrow", one grouped checklist.
-// * Finish: Morning prep with a count and every flagged task, and + Add prep, which opens the same checklist in place.
-// One list behind both: the restock's morning handover (what the morning team sees), which the freezer checks
+// Gold Class Kitchen restock, Finish → Morning prep: what needs prepping tomorrow. Every flagged task, then + Add prep,
+// which opens the grouped checklist in place ("Tap anything that needs prep tomorrow").
+// One list behind it: the restock's morning handover (what the morning team sees), which the freezer checks
 // (Needs portioning) and the stock rows made in prep (Add prep) fill too. Ticking or unticking here updates those:
 // a flag is only ever given once, wherever it's given.
 import { useState } from 'react';
@@ -14,7 +13,6 @@ import { useLive } from '@/lib/client/hooks';
 import { tickPrep } from '@/lib/client/prep-store';
 import { setPrepCheck } from '@/lib/client/prep-check-store';
 import { setItems } from '@/lib/client/restock-store';
-import { Dock } from './shared';
 import type { RestockCtx } from './RestockApp';
 
 type Flagged = { key: string; taskId: string | null; name: string };
@@ -105,24 +103,7 @@ export function PrepFlagList({ groups, flaggedIds, onToggle, intro = false, fold
   );
 }
 
-/** The Prep step: the checklist, then on to Finish. */
-export function PrepStep({ ctx }: { ctx: RestockCtx }) {
-  const prep = useRestockPrep(ctx);
-  return (
-    <>
-      <main className="wrap restock-main prep-step">
-        {ctx.header}
-        <h2 className="prep-title">Morning prep</h2>
-        <PrepFlagList groups={prep.groups} flaggedIds={prep.flaggedIds} onToggle={(t, on) => void prep.toggle(t, on)} intro foldKey={`vr-ptk-${ctx.session.departmentId}`} />
-      </main>
-      <Dock icon="clock" title={prep.flagged.length ? `${prep.flagged.length} flagged for the morning` : 'Nothing flagged yet'}>
-        <button className="btn primary big" onClick={() => ctx.go('finish')}>Continue to Finish<Icon name="next" /></button>
-      </Dock>
-    </>
-  );
-}
-
-/** Finish: Morning prep (count) and each flagged task once; + Add prep opens the checklist in place. */
+/** Finish: Morning prep, each flagged task once; + Add prep opens the checklist in place. */
 export function MorningPrepReview({ ctx, notPrepped = [] }: { ctx: RestockCtx;
   /** Tonight's Prep checklist: marked Needs prep and not done yet, offered as one-tap adds. */
   notPrepped?: PrepTask[] }) {
@@ -131,10 +112,10 @@ export function MorningPrepReview({ ctx, notPrepped = [] }: { ctx: RestockCtx;
   const done = () => { setEditing(false); window.setTimeout(() => document.getElementById('morning-prep')?.scrollIntoView({ block: 'start' }), 30); };
   return (
     <section className="prep prep-review" id="morning-prep" aria-labelledby="prep-h">
-      <h3 id="prep-h"><Icon name="clock" />Morning prep{prep.flagged.length ? <span className="count">{prep.flagged.length}</span> : null}</h3>
+      <h3 id="prep-h"><Icon name="clock" />Morning prep</h3>
       {editing ? (
         <>
-          <PrepFlagList groups={prep.groups} flaggedIds={prep.flaggedIds} onToggle={(t, on) => void prep.toggle(t, on)} foldKey={`vr-ptk-${ctx.session.departmentId}`} />
+          <PrepFlagList groups={prep.groups} flaggedIds={prep.flaggedIds} onToggle={(t, on) => void prep.toggle(t, on)} intro foldKey={`vr-ptk-${ctx.session.departmentId}`} />
           <button type="button" className="btn primary prep-done" onClick={done}><Icon name="check" />Done</button>
         </>
       ) : (
@@ -144,8 +125,8 @@ export function MorningPrepReview({ ctx, notPrepped = [] }: { ctx: RestockCtx;
             : <p className="prep-empty">No morning prep flagged</p>}
           <button type="button" className="btn prep-add-btn" onClick={() => setEditing(true)}><Icon name="plus" />Add prep</button>
           {notPrepped.some((t) => !prep.flaggedIds.has(t.id)) ? (
-            <div className="prep-carry" role="group" aria-label="Still not prepped tonight">
-              <p><Icon name="warn" /><span><b>Still not prepped tonight</b> (from the Prep checklist). Add to the morning list?</span></p>
+            <div className="prep-carry" role="group" aria-label="Unfinished on tonight's Prep checklist">
+              <p><Icon name="info" /><span><b>Unfinished on tonight&rsquo;s Prep checklist.</b> Add to the morning list?</span></p>
               <div className="prep-carry-btns">
                 {notPrepped.filter((t) => !prep.flaggedIds.has(t.id)).map((t) => (
                   <button key={t.id} type="button" className="chip" onClick={() => void prep.toggle(t, true)} aria-label={`Add to morning prep: ${t.name}`}><Icon name="plus" />{t.checklistName?.trim() || t.name}</button>

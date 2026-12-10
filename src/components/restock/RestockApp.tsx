@@ -22,7 +22,6 @@ import { TypeStep } from './TypeStep';
 import { AreaPicker } from './AreaPicker';
 import { ResetSheet, type ResetScope } from './ResetControls';
 import { Stages, timeOf, type Step } from './shared';
-import { PrepStep } from './PrepStep';
 import type { RemoteSession } from '@/lib/sync-types';
 import type { PrepTask } from '@/lib/prep';
 
@@ -54,10 +53,6 @@ export interface RestockCtx {
   prepTasks: PrepTask[];
   /** Every prep task for the department (also those only on the Prep checklist). */
   allPrepTasks: PrepTask[];
-  /** Gold Class Kitchen full restocks: the Prep step (what needs prepping tomorrow) comes before Finish. */
-  prepStep: boolean;
-  /** Where the step before Finish sends staff: Prep (Kitchen full restocks) or straight to Finish. */
-  toFinish: Step;
 }
 
 type Mode = 'full' | 'quick' | 'area';
@@ -67,7 +62,7 @@ function readUrl(): { mode: Mode | null; step: Step; quickId: string | null; are
   const m = p.get('mode');
   const mode = m === 'full' || m === 'quick' || m === 'area' ? (m as Mode) : null;
   const s = p.get('step');
-  return { mode, step: s === 'fill' || s === 'collect' || s === 'prep' || s === 'finish' || s === 'refill' || s === 'boh' ? s : 'check', quickId: p.get('s'), areaId: p.get('a') };
+  return { mode, step: s === 'fill' || s === 'collect' || s === 'finish' || s === 'refill' || s === 'boh' ? s : 'check', quickId: p.get('s'), areaId: p.get('a') };
 }
 
 /**
@@ -126,7 +121,7 @@ export function RestockApp({ departmentId, isAdmin = false }: { departmentId: st
   }, []);
   // Keep the navigation checkpoint separate from stock data and sync operations.
   const rememberStep = (id: string, s: Step) => { try { localStorage.setItem(`vr-resume:${id}`, s); } catch { /* storage unavailable */ } };
-  const savedStep = (id: string): Step | null => { try { const s = localStorage.getItem(`vr-resume:${id}`); return s === 'check' || s === 'boh' || s === 'refill' || s === 'collect' || s === 'fill' || s === 'prep' || s === 'finish' ? s : null; } catch { return null; } };
+  const savedStep = (id: string): Step | null => { try { const s = localStorage.getItem(`vr-resume:${id}`); return s === 'check' || s === 'boh' || s === 'refill' || s === 'collect' || s === 'fill' || s === 'finish' ? s : null; } catch { return null; } };
   const go = useCallback((s: Step) => { if (session?.id) rememberStep(session.id, s); setStep(s); setUrl(mode, s, quickId, areaId); window.scrollTo({ top: 0 }); }, [mode, setUrl, quickId, areaId, session?.id]);
 
   /** `keep`: the step from the address after a refresh, so it doesn't jump back to the start. */
@@ -288,15 +283,13 @@ export function RestockApp({ departmentId, isAdmin = false }: { departmentId: st
   // Quick Restock: what's been given an amount (shared by every device on this restock), in the order it was added.
   const placements = session.kind === 'quick' ? quickPlacements(view, items, session.selected) : scoped.placements;
   const standFill = session.kind === 'area' && scoped.areas.some(a => a.sections.some(s => s.mode === 'side'));
-  const prepStep = session.kind === 'full' && prepTasks.length > 0;
-  const shownStep = flowStep === 'fill' && !standFill ? 'collect' : flowStep === 'prep' && !prepStep ? 'finish' : flowStep;
+  const shownStep = flowStep === 'fill' && !standFill ? 'collect' : flowStep;
   const byArea = session.kind === 'area';
 
   const ctx: RestockCtx = {
     view: scoped, session, placements, items, rawItems, suggested, refill, standFill, areaRecords, recorded, who, go, hasDefrost, prepTasks, allPrepTasks,
-    prepStep, toFinish: prepStep ? 'prep' : 'finish',
     // Restock screens: one slim step bar, no banner, so products start near the top of the screen.
-    header: <div className="rbar"><Stages kind={session.kind} current={shownStep} onGo={go} refill={refill} fill={standFill} prep={prepStep} /></div>,
+    header: <div className="rbar"><Stages kind={session.kind} current={shownStep} onGo={go} refill={refill} fill={standFill} /></div>,
     // Area restocks go back to choosing an area, where this one shows as saved (or done).
     done: byArea ? toChooser : () => router.push('/'),
     doneLabel: byArea ? `Back to ${view.department.shortName}` : 'Back to home',
@@ -311,7 +304,7 @@ export function RestockApp({ departmentId, isAdmin = false }: { departmentId: st
       {shownStep === 'check' ? (session.kind !== 'quick' ? <CheckStep key="foh" ctx={ctx} phase={refill ? 'foh' : 'all'} /> : <QuickStep ctx={ctx} />)
         : shownStep === 'boh' ? <CheckStep key="boh" ctx={ctx} phase="boh" />
         : shownStep === 'fill' ? <StandFillStep key={session.id} ctx={ctx} />
-        : shownStep === 'collect' ? <CollectStep ctx={ctx} /> : shownStep === 'prep' ? <PrepStep ctx={ctx} /> : <FinishStep ctx={ctx} />}
+        : shownStep === 'collect' ? <CollectStep ctx={ctx} /> : <FinishStep ctx={ctx} />}
     </div>
     </ProductPhotos.Provider>
   );

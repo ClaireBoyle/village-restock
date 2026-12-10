@@ -214,12 +214,13 @@ const waitDb = async (q, check, ms = 20000) => { const end = Date.now() + ms; fo
   for (const n of ['Grilled Chicken', 'Pulled Beef (Bao)', '9" Pizza Bases', 'Sticky Date', 'Arancini', 'Vegetarian Spring Rolls', 'Cauliflower Popcorn']) {
     for (let k = 0; k < 3 && await P.locator(`${line(n)} button.l-all`).count(); k++) { await P.locator(`${line(n)} button.l-all`).first().click(); await P.waitForTimeout(400); }
   }
-  await P.click('.dock .dock-acts button:text-matches("Review|All done")'); await P.waitForSelector('.ptk');
-  // The Prep step (between Collect and Finish): the freezer's portioning check already ticked; a stock amount isn't a flag.
+  await P.click('.dock .dock-acts button:text-matches("Review|All done")'); await P.waitForSelector('.finish-title');
+  // Finish → Morning prep → + Add prep: the freezer's portioning check already ticked; a stock amount isn't a flag.
+  await P.click('#morning-prep .prep-add-btn'); await P.waitForSelector('#morning-prep .ptk');
   ok(await P.locator('.ptk-row[data-task="Portion cauliflower popcorn"]').count() === 1 && await P.getAttribute('.ptk-row[data-task="Portion cauliflower popcorn"]', 'aria-pressed') === 'false',
     'Prep: "Portion cauliflower popcorn" on the checklist, not ticked by the stock amount');
   ok(await P.getAttribute('.ptk-row[data-task="Portion lamb"]', 'aria-pressed') === 'true', 'Prep: "Portion lamb" ticked (from the Freezer 2 portioning check)');
-  await P.click('.dock .btn.primary:has-text("Continue to Finish")'); await P.waitForSelector('.finish-title');
+  await P.click('#morning-prep .prep-done'); await P.waitForSelector('#morning-prep .prep-list');
   // Still to refill: shown before finishing, one tap.
   ok(await sees(P, '.rr-pending', 'Chicken tenders'), 'Finish: the tenders refill still shown');
   await P.click('.rr-pending [data-refill="Chicken tenders"] button');

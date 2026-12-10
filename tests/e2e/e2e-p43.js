@@ -1,12 +1,13 @@
 // Gold Class Kitchen restock: what needs prepping tomorrow, flagged once and reviewed on Finish.
-// * Prep step (between Collect and Finish): "Tap anything that needs prep tomorrow" once, 8 sections that fold
+// * On Finish (no separate step): Morning prep lists what's flagged; + Add prep opens the checklist in place:
+//   "Tap anything that needs prep tomorrow" once, 8 sections that fold
 //   (flagged count on the heading), compact text rows with Needs prep on the right; flagged = the whole row amber,
 //   ✓ Needs prep. Cut bao cucumber is its own task, apart from the Harvest Hummus cucumber.
 // * One flag, kept in sync everywhere: Freezer 2's Needs portioning (Fisherman's Basket) ticks Portion fisherman's
 //   basket here; unticking here clears it there; the vodka sauce's Add prep row on the walk-in follows too.
-// * Resumed: as left. Finish: Morning prep (count), each task once with its full name; + Add prep opens the same
-//   checklist in place with the ticks; Done goes back to the updated list. Nothing flagged: "No morning prep
-//   flagged" and + Add prep; Finish never waits for it.
+// * Resumed: as left. Morning prep (no count): each task once with its full name; + Add prep opens the checklist in
+//   place with the ticks; Done goes back to the updated list. Nothing flagged: "No morning prep flagged" and
+//   + Add prep; Finish never waits for it.
 // Before running: reset the test database. The test applies the Gold Class Kitchen update scripts.
 const { chromium, devices } = require('playwright');
 const postgres = require('postgres');
@@ -21,6 +22,11 @@ const pressed = async (P, label) => (await P.getAttribute(T(label), 'aria-presse
 const toggle = async (P, label, want) => { await P.click(T(label)); await P.waitForSelector(`${T(label)}[aria-pressed="${want}"]`); };
 const row = (n) => `article.prow:has(h3:text-is("${n}"))`;
 const portion = (P) => P.locator(`${row("Fisherman's Basket")} button.pc-tick`);
+// Finish → Morning prep → + Add prep: the checklist, in place.
+const openPrep = async (P) => {
+  if (!(await P.locator('#morning-prep').count())) { await P.click('.rbar .stage:has-text("Finish")'); await P.waitForSelector('#morning-prep'); }
+  if (!(await P.locator('#morning-prep .ptk').count())) { await P.click('#morning-prep .prep-add-btn'); await P.waitForSelector('#morning-prep .ptk'); }
+};
 
 (async () => {
   require('fs').mkdirSync(OUT, { recursive: true });
@@ -41,7 +47,7 @@ const portion = (P) => P.locator(`${row("Fisherman's Basket")} button.pc-tick`);
   await P.click('.who'); await P.fill('#staffname', 'Mia'); await P.click('.sheet .btn.primary');
   await P.click('.dcard2:has-text("Kitchen") >> nth=0'); await P.click('.type-full button.btn.primary'); await P.waitForSelector('article.drow2');
   const stages = (await P.locator('.rbar .stage .lg').allInnerTexts()).map((s) => s.trim());
-  ok(JSON.stringify(stages) === JSON.stringify(['Check stock', 'Collect', 'Prep', 'Finish']), 'steps: Check stock · Collect · Prep · Finish');
+  ok(JSON.stringify(stages) === JSON.stringify(['Check stock', 'Collect', 'Finish']), 'steps: Check stock · Collect · Finish (prep is on Finish)');
 
   // Finish before anything is flagged: "No morning prep flagged", + Add prep, and Finish doesn't wait for it.
   await P.click('.rbar .stage:has-text("Finish")'); await P.waitForSelector('#morning-prep');
@@ -58,8 +64,8 @@ const portion = (P) => P.locator(`${row("Fisherman's Basket")} button.pc-tick`);
   const vodka = 'article.prow:has(h3:text-matches("^vodka sauce$", "i"))';
   await P.locator(`${vodka} button.padd-prep`).first().click(); await P.waitForSelector(`${vodka} button.padd-prep.on`);
 
-  // The Prep step.
-  await P.click('.rbar .stage:has-text("Prep")'); await P.waitForSelector('.ptk');
+  // Finish → + Add prep.
+  await openPrep(P);
   ok(await P.locator('.ptk-intro').count() === 1 && (await P.innerText('.ptk-intro')).trim() === 'Tap anything that needs prep tomorrow', 'once above the checklist: "Tap anything that needs prep tomorrow"');
   const sections = await P.$$eval('.ptk-g', (e) => e.map((g) => [g.dataset.group, [...g.querySelectorAll('.ptk-t')].map((t) => t.textContent)]));
   ok(JSON.stringify(sections) === JSON.stringify([
@@ -106,28 +112,28 @@ const portion = (P) => P.locator(`${row("Fisherman's Basket")} button.pc-tick`);
   ok(await portion(P).getAttribute('aria-pressed') === 'false', 'unticked on the prep list: Fisherman\'s Basket\'s Needs portioning is cleared in Freezer 2');
   await portion(P).click(); await P.waitForSelector(`${row("Fisherman's Basket")} button.pc-tick[aria-pressed="true"]`);
   // And the vodka sauce's shelf row follows the list.
-  await P.click('.rbar .stage:has-text("Prep")'); await P.waitForSelector('.ptk');
+  await openPrep(P);
   ok(await pressed(P, "Portion fisherman's basket"), 'ticked again in the freezer check: ticked on the prep list (one flag)');
   await toggle(P, 'Make vodka sauce', false);
   await P.click('.rbar .stage:has-text("Check")'); await P.click('.area-btn:has-text("Walk in fridge")'); await P.waitForSelector('.area-btn.cur:has-text("Walk in fridge")');
   ok(await P.locator(`${vodka} button.padd-prep.on`).count() === 0, 'unticked on the list: the vodka sauce\'s Add prep row on its shelf is cleared too');
-  await P.click('.rbar .stage:has-text("Prep")'); await P.waitForSelector('.ptk');
+  await openPrep(P);
   await toggle(P, 'Make vodka sauce', true);
   await P.click('.rbar .stage:has-text("Check")'); await P.click('.area-btn:has-text("Walk in fridge")'); await P.waitForSelector('.area-btn.cur:has-text("Walk in fridge")');
   ok(await P.locator(`${vodka} button.padd-prep.on`).count() === 1, 'ticked on the list: its shelf row shows Needs prep');
 
   // Resume: as left.
-  await P.click('.rbar .stage:has-text("Prep")'); await P.waitForSelector('.ptk');
+  await openPrep(P);
   await waitDb(() => sql`select count(*)::int as n from prep_handover_items`, (r) => r[0].n === 5);
-  await P.reload(); await P.waitForSelector('.ptk', { timeout: 15000 });
+  await P.reload(); await P.waitForSelector('#morning-prep', { timeout: 15000 }); await openPrep(P);
   const on = await P.$$eval('.ptk-row[aria-pressed="true"] .ptk-t', (e) => e.map((x) => x.textContent));
-  ok(JSON.stringify(on) === JSON.stringify(['Dice tomato', 'Cut bao cucumber', 'Grate Smokey mozzarella', 'Make vodka sauce', "Portion fisherman's basket"]), 'resumed on the Prep step, as left: ' + on.join(', '));
+  ok(JSON.stringify(on) === JSON.stringify(['Dice tomato', 'Cut bao cucumber', 'Grate Smokey mozzarella', 'Make vodka sauce', "Portion fisherman's basket"]), 'resumed: as left: ' + on.join(', '));
 
-  // Finish: Morning prep (5), full names, each once, in checklist order.
-  await P.click('.dock .btn.primary:has-text("Continue to Finish")'); await P.waitForSelector('.finish-title');
+  // Done: Morning prep, full names, each once, in checklist order (no count beside the heading).
+  await P.click('#morning-prep .prep-done'); await P.waitForSelector('#morning-prep .prep-list');
   const list = await P.$$eval('#morning-prep .prep-list li', (e) => e.map((x) => x.dataset.prep));
-  ok((await P.innerText('#morning-prep h3 .count')).trim() === '5' && JSON.stringify(list) === JSON.stringify(['Dice tomato', 'Slice cucumber for bao buns', 'Grate smokey mozzarella', 'Make vodka sauce', "Portion Fisherman's Baskets"]),
-    'Finish → Morning prep 5, the full task names, once each: ' + list.join(' · '));
+  ok(await P.locator('#morning-prep h3 .count').count() === 0 && (await P.innerText('#morning-prep h3')).trim() === 'Morning prep' && JSON.stringify(list) === JSON.stringify(['Dice tomato', 'Slice cucumber for bao buns', 'Grate smokey mozzarella', 'Make vodka sauce', "Portion Fisherman's Baskets"]),
+    'Finish → Morning prep (no number), the full task names, once each: ' + list.join(' · '));
   ok(await P.locator('#morning-prep .ptk-row').count() === 0 && await P.locator('#morning-prep .prep-add-btn').count() === 1, 'expanded list, + Add prep below it (checklist closed)');
   const lb = await P.locator('#morning-prep .prep-list').boundingBox(), ab = await P.locator('#morning-prep .prep-add-btn').boundingBox();
   ok(ab.y > lb.y + lb.height - 1, '+ Add prep under the list');
@@ -140,7 +146,7 @@ const portion = (P) => P.locator(`${row("Fisherman's Basket")} button.pc-tick`);
   await P.locator('#morning-prep').screenshot({ path: `${OUT}/p43-finish-add.png` });
   await P.click('#morning-prep .prep-done'); await P.waitForSelector('#morning-prep .prep-list');
   const list2 = await P.$$eval('#morning-prep .prep-list li', (e) => e.map((x) => x.dataset.prep));
-  ok(JSON.stringify(list2) === JSON.stringify(['Dice tomato', 'Slice cucumber for bao buns', 'Make vodka sauce', 'Make tartare', "Portion Fisherman's Baskets"]) && (await P.innerText('#morning-prep h3 .count')).trim() === '5',
+  ok(JSON.stringify(list2) === JSON.stringify(['Dice tomato', 'Slice cucumber for bao buns', 'Make vodka sauce', 'Make tartare', "Portion Fisherman's Baskets"]),
     'Done: back to the updated list (tartare added, mozzarella gone): ' + list2.join(' · '));
   // The morning handover has the same five.
   const saved = await waitDb(() => sql`select name from prep_handover_items order by name`, (r) => r.length === 5 && r.some((x) => x.name === 'Make tartare'));
