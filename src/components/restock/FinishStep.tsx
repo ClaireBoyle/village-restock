@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Icon } from '@/components/Icon';
 import {
   EXCEPTION_REASONS, EMPTY_ITEM, SHORT_REASONS, activePlacements, areaStatus, collectPlacements, collectionLines, exceptions, isChecked, isRequired,
@@ -106,9 +106,14 @@ export function FinishStep({ ctx }: { ctx: RestockCtx }) {
   const { board, lastNight } = useBoard(view.department.id, session.id, session.status === 'open');
   // Gold Class Bar and Kitchen: what was short at the last full restock, by product (to say "Out last night too").
   const gold = view.department.theme === 'gold';
+  // Gold Class Kitchen: its own Finish layout (shortages as two-line rows, history behind a chevron).
+  const kitchen = view.department.name.trim().toLowerCase() === 'gold class kitchen' || (view.department.shortName ?? '').trim().toLowerCase() === 'kitchen';
+  // Collection lines nobody has recorded a result for yet (the same count as the "not fully collected" exception).
+  const leftToCollect = lines.filter((l) => { const st = lineState(l, items); return st === 'todo' || st === 'part'; });
   const lastShort = gold && lastNight?.items.length
     ? { label: isDayBefore(lastNight.date, session.tradingDate) ? 'last night' : 'last time', byName: new Map(lastNight.items.map((i) => [i.productName.toLowerCase(), i.status])) } : undefined;
-  const report = <StockReport outcomes={outcomes} displayRule={displayRule} onCorrect={correct} board={board} lastShort={lastShort} grouped={displayRule || gold} terse={gold}
+  const report = kitchen ? <KitchenShortages outcomes={outcomes} board={board} last={lastNight} lastLabel={lastShort?.label} onCorrect={correct}
+    empty={!finished ? 'No shortages flagged tonight' : undefined} /> : <StockReport outcomes={outcomes} displayRule={displayRule} onCorrect={correct} board={board} lastShort={lastShort} grouped={displayRule || gold} terse={gold}
     empty={gold && !finished ? 'No shortages flagged tonight' : undefined} />;
   // Gold Class Bar and Kitchen: what the last restock flagged that isn't flagged tonight, folded under one row.
   const lastNightList = gold && !finished ? <PreviousShortages last={lastNight} outcomes={outcomes} lines={lines} items={items} /> : null;
@@ -161,7 +166,12 @@ export function FinishStep({ ctx }: { ctx: RestockCtx }) {
             {/* Straight to what matters: anything still to do, then shortages, then comments. */}
             {ex.length === 0 ? null : (
               <section className="ready s-warn"><h2><Icon name="warn" />Still to do</h2>
-                <ul className="exlist compact">{ex.map((e) => (
+                <ul className="exlist compact">{ex.map((e) => kitchen && e.kind === 'collect' ? (
+                  // Kitchen: say exactly what's left on Collect, with a button straight there.
+                  <li key={e.text} className="ex-collect" id="ex-collect"><span><b>{plural(leftToCollect.length, 'item')} left to check in Collect</b>
+                    <small>{namesList(leftToCollect.map((l) => l.productName))}</small></span>
+                    <button className="btn primary" onClick={() => goTo(e)}>Review collection<Icon name="next" /></button></li>
+                ) : (
                   <li key={e.text}><span><b>{e.text}</b>{e.detail ? <small>{e.detail}</small> : null}</span>
                     <button className="linkbtn" onClick={() => goTo(e)}>Go there<Icon name="next" /></button></li>
                 ))}</ul>
@@ -313,6 +323,99 @@ function PreviousShortages({ last, outcomes, lines, items }: { last: LastNight |
               </div>
             );
           })}
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+/** "Lamb, Raspberries and 3 more": a short list of names that won't run on. */
+function namesList(names: string[], max = 3) {
+  const u = [...new Set(names)];
+  return u.length <= max ? u.join(', ') : `${u.slice(0, max).join(', ')} and ${u.length - max} more`;
+}
+
+/**
+ * Gold Class Kitchen: tonight's shortages, Out of stock (red) then Low stock (amber), one list each with a count.
+ * Two lines a product: its name, then how much is short and whether any is left upstairs. Anything more (short at
+ * the last restock too, already on the board, menu items to sell out) sits behind a chevron and opens in place.
+ * Collection that couldn't be finished (a reason recorded, not a shortage) follows under Not collected.
+ */
+function KitchenShortages({ outcomes, board, last, lastLabel, empty, onCorrect }: {
+  outcomes: StockOutcome[]; board?: Board; last: LastNight | null; lastLabel?: string; empty?: string;
+  /** While open: change a status worked out from the checks (only when none was collected). */
+  onCorrect?: (o: StockOutcome, status: NonNullable<ItemState['statusOverride']>) => void;
+}) {
+  const [open, setOpen] = useState<Set<string>>(() => new Set());
+  const short = outcomes.filter(isShortage);
+  const notCollected = outcomes.filter((o) => o.status === 'not_topped_up' && o.reason);
+  if (!short.length && !notCollected.length) return empty ? <p className="sr-none">{empty}</p> : null;
+  const q = (o: StockOutcome, n: number) => `${fmt(n)} ${n === 1 ? o.unitSingular : o.unitPlural}`;
+  const lastBy = new Map((last?.items ?? []).map((i) => [i.productName.toLowerCase(), i.status]));
+  const again = (o: StockOutcome) => (lastBy.has(o.productName.toLowerCase()) ? lastBy.get(o.productName.toLowerCase()) ?? null : undefined);
+  // Upstairs: from the checks (Some left / None left, a count) and what was brought up tonight.
+  // (A status changed on Finish says it: Out of stock = none left, Still available = some left.)
+  const upstairs = (o: StockOutcome) => (o.got > 0 ? 'Some left upstairs'
+    : o.upstairs ? (o.status === 'out' ? 'None left upstairs' : o.status === 'low' ? 'Some left upstairs' : 'Upstairs not confirmed')
+    : o.onShelf !== null ? (o.onShelf > 0 ? 'Some left upstairs' : 'None left upstairs') : null);
+  const CHOICES: [NonNullable<ItemState['statusOverride']>, string][] = [['out', 'Out of stock'], ['low', 'Still available'], ['unconfirmed', 'Not sure']];
+  const details = (o: StockOutcome) => {
+    const d: ReactNode[] = [];
+    const a = again(o), b = board?.get(o.productName.toLowerCase());
+    const when = (d: string) => dayLabel(d).replace(',', '');
+    if (a !== undefined && last) d.push(<>{a === 'out' ? 'Out' : a === 'low' ? 'Low' : 'Short'} {lastLabel ?? 'last time'} too &middot; {when(last.date)}</>);
+    // On the board since the last restock only: the line above already says it.
+    if (b && !(a !== undefined && b.since === b.last)) d.push(<>Already on the board &middot; short {b.since === b.last ? 'on' : 'since'} {when(b.since)}</>);
+    if (o.flagged) d.push(<>Flagged during the restock</>);
+    if (o.status === 'out' && o.affects.length) d.push(<>Set as sold out: <b>{o.affects.join(', ')}</b></>);
+    if (o.overridden) d.push(<>Status changed on Finish</>);
+    return d;
+  };
+  const toggle = (k: string) => setOpen((s) => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n; });
+  const row = (o: StockOutcome, kind: string, sub: ReactNode) => {
+    const more = kind === 'inc' ? [] : details(o), k = `${kind}:${o.productName}`, isOpen = open.has(k), id = `ks-${kind}-${o.productName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+    // Worked out from the checks with none collected: staff can change it (in the opened row).
+    const fix = kind !== 'inc' && !!onCorrect && !!o.upstairs && o.got === 0;
+    const body = <span className="ks-t"><b>{o.productName}</b><small>{sub}</small></span>;
+    return (
+      <li key={o.productName} className={`ks-row k-${kind}${isOpen ? ' open' : ''}`} data-outcome={o.productName}>
+        {more.length || fix ? (
+          <button type="button" className="ks-main" aria-expanded={isOpen} aria-controls={id} onClick={() => toggle(k)}>
+            {body}<Icon name={isOpen ? 'chevup' : 'chevdown'} /></button>
+        ) : <div className="ks-main">{body}</div>}
+        {(more.length || fix) && isOpen ? (
+          <div className="ks-more" id={id}>
+            {more.length ? <ul>{more.map((m, i) => <li key={i}>{m}</li>)}</ul> : null}
+            {fix ? (
+              <span className="chips ks-fix" role="group" aria-label={`Status of ${o.productName}`}>
+                {CHOICES.map(([v, label]) => (
+                  <button type="button" key={v} className={`chip ${o.status === v ? 'on' : ''}`} aria-pressed={o.status === v}
+                    onClick={() => { onCorrect!(o, v); setOpen((s) => { const n = new Set(s); n.delete(k); return n; }); }}>{label}</button>
+                ))}
+              </span>
+            ) : null}
+          </div>
+        ) : null}
+      </li>
+    );
+  };
+  const groups: [string, string, StockOutcome[]][] = [
+    ['out', 'Out of stock', short.filter((o) => o.status === 'out')],
+    ['low', 'Low stock', short.filter((o) => o.status === 'low')],
+    ['unc', 'Not sure', short.filter((o) => o.status === 'unconfirmed')],
+  ];
+  return (
+    <section className="kshort" id="sr-short" aria-label="Tonight’s shortages">
+      {groups.map(([kind, title, g]) => (g.length ? (
+        <div key={kind} className={`ks-group g-${kind}`}>
+          <h3>{title} <span className="count">{g.length}</span></h3>
+          <ul className="ks-list">{g.map((o) => row(o, kind, <>{q(o, o.short)} short{upstairs(o) ? <> &middot; {upstairs(o)}</> : null}</>))}</ul>
+        </div>
+      ) : null))}
+      {notCollected.length ? (
+        <div className="ks-group g-inc">
+          <h3>Not collected <span className="count">{notCollected.length}</span></h3>
+          <ul className="ks-list">{notCollected.map((o) => row(o, 'inc', <>{q(o, o.short)} not collected &middot; {SHORT_REASONS.find((r) => r[0] === o.reason)?.[1] ?? 'Not collected'}</>))}</ul>
         </div>
       ) : null}
     </section>

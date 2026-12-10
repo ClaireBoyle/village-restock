@@ -2122,3 +2122,36 @@ button.room-h,button.lgrp-h{scroll-margin-top:calc(env(safe-area-inset-top,0px) 
 .prows>.phead.dhead>.ic{width:17px;height:17px;flex:none;color:var(--d-accent, var(--ink-2))}
 .prows>.phead.dhead::after{content:none}
 .prows>.phead.dhead+.dgroup>.dlist{border-color:color-mix(in srgb,var(--d-accent, var(--hair)) 28%,var(--hair))}
+
+/* Gold Class Kitchen Finish: one list per stock status (Out red, Low amber), two lines a product, history behind a chevron. */
+.kshort{display:flex;flex-direction:column;gap:16px}
+.ks-group>h3{display:flex;align-items:center;gap:8px;margin:0 2px 8px;font-family:var(--f-body);font-size:13.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-2)}
+.ks-group>h3 .count{font-size:12px;letter-spacing:0;min-width:22px;height:22px;padding:0 7px;border-radius:999px;display:inline-grid;place-items:center;background:rgba(255,255,255,.12);color:var(--ink)}
+.ks-group.g-out>h3{color:#FF8A8D}
+.ks-group.g-out>h3 .count{background:rgba(229,72,77,.22);color:#FFB3B5}
+.ks-group.g-low>h3{color:#F6C26B}
+.ks-group.g-low>h3 .count{background:rgba(242,169,59,.22);color:#FFD9A0}
+.ks-list{list-style:none;margin:0;padding:0;border-radius:14px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.05);overflow:hidden}
+.ks-group.g-out .ks-list{border-color:rgba(229,72,77,.32);box-shadow:inset 3px 0 0 #E5484D}
+.ks-group.g-low .ks-list{border-color:rgba(242,169,59,.32);box-shadow:inset 3px 0 0 #F2A93B}
+.ks-row+.ks-row{border-top:1px solid rgba(255,255,255,.08)}
+.ks-main{width:100%;display:flex;align-items:center;gap:10px;min-height:58px;padding:10px 14px 10px 16px;border:0;background:none;color:var(--ink);text-align:left;font:inherit}
+button.ks-main{cursor:pointer;-webkit-tap-highlight-color:transparent}
+button.ks-main:active{background:rgba(255,255,255,.04)}
+.ks-main>.ic{flex:none;width:18px;height:18px;color:var(--ink-2)}
+.ks-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ks-t b{font-size:16px;font-weight:700;line-height:1.25;color:var(--ink);overflow-wrap:anywhere}
+.ks-t small{font-size:14px;line-height:1.35;color:var(--ink-2)}
+.ks-more{margin:-2px 0 0;padding:0 14px 12px 16px;display:flex;flex-direction:column;gap:8px}
+.ks-more ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
+.ks-fix{display:flex;flex-wrap:wrap;gap:6px}
+.ks-fix .chip{min-height:40px}
+.ks-more li{font-size:13.5px;line-height:1.4;color:var(--ink-2);padding-left:10px;border-left:2px solid rgba(255,255,255,.14)}
+.ks-more b{color:var(--ink);font-weight:600}
+.ks-row.k-out .ks-more li{border-left-color:rgba(229,72,77,.5)}
+.ks-row.k-low .ks-more li{border-left-color:rgba(242,169,59,.5)}
+/* Kitchen: what's left on Collect, with a button straight there. */
+.exlist li.ex-collect{flex-wrap:wrap;align-items:stretch;gap:10px;padding:12px}
+.exlist li.ex-collect>span{flex:1 1 100%}
+.exlist li.ex-collect b{font-size:17px}
+.exlist li.ex-collect .btn{flex:1 1 100%;min-height:48px;justify-content:center}
