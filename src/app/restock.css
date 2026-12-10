@@ -2056,3 +2056,22 @@ button.room-h,button.lgrp-h{scroll-margin-top:calc(env(safe-area-inset-top,0px) 
 .prev-short .ln-row .sr-dot{margin-top:0}
 .prev-short .ln-txt{display:block}
 .prev-short .ln-txt small{font-size:13.5px}
+/* Low and out, split by colour: red for out, amber for low (tonight's groups and Previous shortages). */
+.sreport.sr-flat .sr-group.g-out>h4{color:#FF8A8D}
+.sreport.sr-flat .sr-group.g-low>h4{color:#F6C26B}
+.sreport.sr-flat .sr-group.g-out>h4 .count{background:rgba(229,72,77,.22);color:#FFB3B5}
+.sreport.sr-flat .sr-group.g-low>h4 .count{background:rgba(242,169,59,.22);color:#FFD9A0}
+.prev-grp{margin:0 12px 8px;border-radius:12px;padding:8px 12px 2px;border:1px solid var(--hair)}
+.prev-grp h4{display:flex;align-items:center;gap:8px;margin:0 0 2px;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.prev-grp h4 .count{font-size:12px;letter-spacing:0;min-width:22px;height:22px;padding:0 7px;border-radius:999px;display:inline-grid;place-items:center}
+.prev-grp .ln-list{padding:0}
+.prev-grp .ln-row:first-child{border-top:0}
+.prev-grp.g-out{background:rgba(229,72,77,.1);border-color:rgba(229,72,77,.35)}
+.prev-grp.g-out h4{color:#FF8A8D}
+.prev-grp.g-out h4 .count{background:rgba(229,72,77,.22);color:#FFB3B5}
+.prev-grp.g-low{background:rgba(242,169,59,.1);border-color:rgba(242,169,59,.35)}
+.prev-grp.g-low h4{color:#F6C26B}
+.prev-grp.g-low h4 .count{background:rgba(242,169,59,.22);color:#FFD9A0}
+.prev-grp.g-short h4{color:var(--ink-2)}
+.prev-grp.g-short h4 .count{background:var(--surface-2);color:var(--ink)}
+.ln-row .sr-dot.short{background:#8D96AB}

@@ -82,6 +82,13 @@ const toFinish = async (P) => { await P.click('.dock .dock-acts .btn.primary'); 
   // Flagged low or out at the last full restock and not flagged tonight (on tonight's list or not; it doesn't say it's back).
   const rows = await P.$$eval('.ln-row', (e) => e.map((x) => x.innerText.replace(/\s+/g, ' ').trim()));
   ok(JSON.stringify(rows) === JSON.stringify(['Red Claw Shiraz — Previously out', 'Vanilla Syrup — Previously out', 'Patron Silver — Previously low']), 'out first, then low: ' + rows.join(' | '));
+  const pg = await P.$$eval('.prev-grp', (e) => e.map((g) => ({ h: g.querySelector('h4').textContent.replace(/\s+/g, ' ').trim(), c: getComputedStyle(g.querySelector('h4')).color, bg: getComputedStyle(g).backgroundColor,
+    rows: [...g.querySelectorAll('.ln-row')].map((r) => r.dataset.last) })));
+  ok(JSON.stringify(pg.map((g) => [g.h, g.rows])) === JSON.stringify([['Out 2', ['Red Claw Shiraz', 'Vanilla Syrup']], ['Low 1', ['Patron Silver']]]) && pg[0].c !== pg[1].c && pg[0].bg !== pg[1].bg,
+    'split by colour: Out (red) then Low (amber): ' + pg.map((g) => `${g.h} ${g.c}`).join(' | '));
+  const tc = await P.$eval('#sr-short .sr-group.g-out > h4', (h) => getComputedStyle(h).color);
+  ok(tc === pg[0].c, 'tonight\'s Out of stock heading in the same red: ' + tc);
+  await P.locator('.prev-short').screenshot({ path: `${OUT}/p35-previous.png` });
   ok(!rows.some((r) => /Heineken|Curatif|Grey Goose/.test(r)) && !/back in stock/i.test(await text(P, '.prev-short')), '"Not sure", older restocks and ones flagged tonight left out; no "back in stock" claim');
   await P.click('.prev-short .ln-h'); await P.waitForSelector('.ln-row', { state: 'detached' });
   ok(await P.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'phone: no sideways scrolling');

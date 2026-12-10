@@ -303,12 +303,22 @@ function PreviousShortages({ last, outcomes }: { last: LastNight | null; outcome
       {open ? (
         <div id="prev-short-list">
           <p className="prev-when">Last restock &middot; {dayLabel(last.date).replace(",", "")}</p>
-          <ul className="ln-list">{rows.map((r) => (
-            <li key={r.productName} className="ln-row" data-last={r.productName}>
-              <span className={`sr-dot ${r.status === 'out' ? 'out' : 'low'}`} aria-hidden="true" />
-              <span className="ln-txt"><b>{r.productName}</b> <small>&mdash; Previously {r.status === 'out' ? 'out' : r.status === 'low' ? 'low' : 'short'}</small></span>
-            </li>
-          ))}</ul>
+          {/* Split by colour: Out (red), then Low (amber); older records without a status under Short (grey). */}
+          {(['out', 'low', 'short'] as const).map((g) => {
+            const grp = rows.filter((r) => (r.status ?? 'short') === g);
+            if (!grp.length) return null;
+            return (
+              <div key={g} className={`prev-grp g-${g}`}>
+                <h4>{g === 'out' ? 'Out' : g === 'low' ? 'Low' : 'Short'} <span className="count">{grp.length}</span></h4>
+                <ul className="ln-list">{grp.map((r) => (
+                  <li key={r.productName} className="ln-row" data-last={r.productName}>
+                    <span className={`sr-dot ${g}`} aria-hidden="true" />
+                    <span className="ln-txt"><b>{r.productName}</b> <small>&mdash; Previously {g}</small></span>
+                  </li>
+                ))}</ul>
+              </div>
+            );
+          })}
         </div>
       ) : null}
     </section>
