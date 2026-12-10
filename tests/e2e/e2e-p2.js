@@ -135,7 +135,7 @@ const waitSynced = (p) => p.waitForSelector('.pill.ok[aria-label*="All changes s
   const shorts = await sql`select product_name, shortfall_qty, reason from shortages`;
   ok(shorts.length === 1 && shorts[0].productName === 'Tomatoes' && Number(shorts[0].shortfallQty) === 1 && shorts[0].reason === 'insufficient',
     'scenario 8: confirmed shortage recorded for supervisors: ' + JSON.stringify(shorts));
-  ok(await A.isVisible('.sr-group.g-low .sr-row.k-low:has-text("Tomatoes")') && await A.isVisible('.sr-group.g-low h4:has-text("Low stock")'), 'finished screen lists Tomatoes under Low stock');
+  ok(await A.isVisible('.ks-group.g-low .ks-row.k-low:has-text("Tomatoes")') && await A.isVisible('.ks-group.g-low h3:has-text("Low stock")'), 'finished screen lists Tomatoes under Low stock');
   ok(!(await A.isVisible('text=Copy for managers')), 'no copy section on the finished screen');
   const emails = await (async () => { for (let k = 0; k < 40; k++) { const r = await sql`select status, recipient, subject, body_text from email_outbox`; if (r.length && r[0].status === 'sent') return r; await new Promise((res) => setTimeout(res, 300)); } return sql`select status, recipient, subject, body_text from email_outbox`; })();
   ok(emails.length === 1 && emails[0].status === 'sent' && emails[0].recipient === 'managers@example.com', 'manager email sent automatically, once: ' + (emails[0] && emails[0].subject));
