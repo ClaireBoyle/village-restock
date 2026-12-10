@@ -8,7 +8,6 @@ import {
 import { useLive } from '@/lib/client/hooks';
 import { localDb } from '@/lib/client/local-db';
 import { setPrep } from '@/lib/client/prep-store';
-import { importRemotePrepChecks } from '@/lib/client/prep-check-store';
 import { PrepSummary } from './MorningPrep';
 import { MorningPrepReview } from './PrepStep';
 import { PendingRefills } from './KitchenRows';
@@ -64,14 +63,9 @@ export function FinishStep({ ctx }: { ctx: RestockCtx }) {
     }
   };
   const finished = session.status === 'finished' || session.status === 'finished_exceptions';
-  // Morning prep handover (Kitchen full restocks): its own record, answered before finishing.
+  // Morning prep handover (Kitchen full restocks): only what the closer flags during this restock.
   const prepOn = ctx.prepTasks.length > 0 && session.kind === 'full';
   const handover = useLive(async () => (prepOn ? localDb().prep.get(session.id) : undefined), [session.id, prepOn], undefined);
-  // Tonight's Prep checklist: jobs marked Needs prep and not ticked done yet, offered to the morning team in one tap.
-  const openChecks = useLive(async () => (prepOn ? (await localDb().prepChecks.where('[departmentId+tradingDate]').equals([session.departmentId, session.tradingDate]).toArray()).filter((c) => c.status === 'needs') : []),
-    [session.departmentId, session.tradingDate, prepOn], []);
-  useEffect(() => { if (prepOn && !finished) void importRemotePrepChecks(session.departmentId, session.tradingDate); }, [prepOn, finished, session.departmentId, session.tradingDate]);
-  const notPrepped = openChecks.map((c) => ctx.allPrepTasks.find((t) => t.id === c.taskId)).filter((t): t is NonNullable<typeof t> => !!t);
   const ex = finished ? [] : exceptions({ kind: session.kind, view, placements, recordedAreas: recorded, items });
   // Area restocks (e.g. Candy Bar's confection stand) are named after their area.
   const areaName = session.kind === 'area' ? view.areas[0]?.area.name ?? 'Area' : null;
@@ -195,7 +189,7 @@ export function FinishStep({ ctx }: { ctx: RestockCtx }) {
             {/* Kitchen: drawers still waiting for their refill (not a shortage). */}
             <PendingRefills list={pendingRefills(session.kind, placements, recorded, items)}
               onRefilled={(p) => void setItems(session.id, [{ placementId: p.placementId, fields: { refillStatus: 'refilled' } }], who)} />
-            {prepOn ? <MorningPrepReview ctx={ctx} notPrepped={notPrepped} /> : null}
+            {prepOn ? <MorningPrepReview ctx={ctx} /> : null}
 
             {/* Always shown (also when there are no shortages): who is signing this restock off. */}
             <section className="note-box by-box">

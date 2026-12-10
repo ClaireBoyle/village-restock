@@ -1769,13 +1769,6 @@ button.room-h,button.lgrp-h{scroll-margin-top:calc(env(safe-area-inset-top,0px) 
 .pcl-none p{margin:0}
 .step-prep .pcl-hint .linkbtn{display:inline;min-height:0;padding:0;font-size:inherit;text-decoration:underline;text-underline-offset:3px}
 /* Closing restock → Morning prep: tonight's checklist jobs still not prepped, one tap to add. */
-.prep-carry{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:14px;border:1px solid var(--warn-line, var(--warn-fill));background:color-mix(in srgb,var(--warn-fill) 12%,transparent)}
-.prep-carry p{margin:0;display:flex;gap:6px;align-items:flex-start;font-size:14px}
-.prep-carry p .ic{width:16px;height:16px;color:var(--warn);flex:none;margin-top:2px}
-.prep-carry-btns{display:flex;flex-wrap:wrap;gap:6px}
-.prep-carry-btns .chip{min-height:40px;display:inline-flex;align-items:center;gap:4px}
-.prep-carry-btns .chip .ic{width:14px;height:14px}
-.prep-carry-all{font-weight:700}
 .pcl-tr-sub{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;width:100%}
 .pcl-tr-sub .pcl-note-in{flex:1 1 100%}
 .pcl-tr{min-height:64px}

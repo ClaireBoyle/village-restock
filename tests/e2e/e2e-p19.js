@@ -123,12 +123,13 @@ const waitDb = async (q, check, ms = 20000) => { const end = Date.now() + ms; fo
   const settled = (await waitDb(() => sql`select count(*)::int as n from session_items i where i.collected_mode is not null`, (r) => r[0].n >= 4)).length
     && (await waitDb(async () => { const a = await sql`select count(*)::int as n from session_items`; await new Promise((r) => setTimeout(r, 1500)); const b = await sql`select count(*)::int as n from session_items`; return [a[0].n, b[0].n]; }, ([a, b]) => a === b))[1];
 
-  // Tonight's Prep checklist: tartare still to prep, burger sauce done, vodka sauce still to prep (already on the handover).
+  // Tonight's Prep checklist: tartare still to prep and left for morning there, burger sauce done, vodka sauce still to prep
+  // (already on the handover). Morning prep on Finish shows only what the closer flags during this restock: none of these.
   const [kd] = await sql`select s.department_id as d, s.trading_date::text as td from restock_sessions s join departments d on d.id = s.department_id
     where d.name = 'Gold Class Kitchen' and s.kind = 'full' order by s.started_at desc limit 1`;
-  for (const [n, st] of [['Make tartare', 'needs'], ['Make burger sauce', 'ready'], ['Make vodka sauce', 'needs']]) {
+  for (const [n, st, m] of [['Make tartare', 'needs', true], ['Make burger sauce', 'ready', false], ['Make vodka sauce', 'needs', false]]) {
     await sql`insert into prep_checks (department_id, trading_date, task_id, task_name, status, morning, updated_at)
-      select t.department_id, ${kd.td}, t.id, t.name, ${st}, false, now() from prep_tasks t where t.department_id = ${kd.d} and t.name = ${n}
+      select t.department_id, ${kd.td}, t.id, t.name, ${st}, ${m}, now() from prep_tasks t where t.department_id = ${kd.d} and t.name = ${n}
       on conflict do nothing`;
   }
 
@@ -144,24 +145,26 @@ const waitDb = async (q, check, ms = 20000) => { const end = Date.now() + ms; fo
   // Entered to prepare on the stock check: already ticked. Cleared again: not.
   ok(await isOn('Make vodka sauce') && await isOn('Cut carrots for Harvest Hommus'), 'vodka sauce and cut carrots: ticked from the stock check');
   ok(!(await isOn('Cut radish for Harvest Hommus')), 'cut radish: entered then cleared, so not ticked');
+  ok(!(await isOn('Make tartare')), 'tartare: left for morning on the Prep checklist, not flagged in this restock, so not ticked');
   ok(await P.locator('.prep-qty, .prep-note').count() === 0 && !(await P.textContent('.ptk')).includes('tubs'), 'no amounts or notes, just the tick');
   // Restock items that go on Collect, before choosing prep tasks.
   const collectable = async () => (await sql`select count(*)::int as n from session_items i join product_placements x on x.id = i.placement_id where x.prep_task_id is null`)[0].n;
   const itemsBefore = await collectable();
   await P.click(task('Portion defrosted pulled beef')); await P.waitForSelector(`${task('Portion defrosted pulled beef')}[aria-pressed="true"]`);
   await P.click('#morning-prep .prep-done'); await P.waitForSelector('#morning-prep .prep-list');
-  // Unfinished on tonight's Prep checklist: offered, one tap to add; done or already ticked ones aren't.
-  await P.waitForSelector('.prep-carry', { timeout: 10000 });
-  const carry = await P.$$eval('.prep-carry-btns button', (e) => e.map((x) => x.textContent.trim()));
-  ok(carry.length === 1 && /tartare/i.test(carry[0]), '"Unfinished on tonight\'s Prep checklist": only Tartare (burger sauce was done; vodka sauce already ticked): ' + carry.join(', '));
-  await P.click('.prep-carry-btns button:has-text("artare")');
-  await P.waitForSelector('#morning-prep .prep-list [data-prep="Make tartare"]');
-  ok(await P.locator('.prep-carry').count() === 0, 'one tap: Make tartare on the morning list, the suggestion goes');
-  // Added by mistake: + Add prep, untick, Done.
+  // Only what was flagged in this restock: nothing from the Prep checklist is listed or offered.
+  await P.waitForTimeout(1500);
+  ok(await P.locator('#morning-prep .prep-list [data-prep="Make tartare"]').count() === 0 && await P.locator('.prep-carry').count() === 0
+    && !(await P.textContent('#morning-prep')).includes('Unfinished'), 'Morning prep: not tartare (left on the Prep checklist), and no suggestions under the list');
+  // Missed one: + Add prep, tick, Done; then taken off again the same way.
+  await P.click('#morning-prep .prep-add-btn'); await P.waitForSelector(`#morning-prep ${task('Make tartare')}[aria-pressed="false"]`);
+  await P.click(task('Make tartare')); await P.waitForSelector(`${task('Make tartare')}[aria-pressed="true"]`);
+  await P.click('#morning-prep .prep-done'); await P.waitForSelector('#morning-prep .prep-list [data-prep="Make tartare"]');
+  ok(true, '+ Add prep: Make tartare ticked, on the morning list');
   await P.click('#morning-prep .prep-add-btn'); await P.waitForSelector(`#morning-prep ${task('Make tartare')}[aria-pressed="true"]`);
   await P.click(task('Make tartare')); await P.waitForSelector(`${task('Make tartare')}[aria-pressed="false"]`);
   await P.click('#morning-prep .prep-done'); await P.waitForSelector('#morning-prep .prep-list');
-  ok(await P.locator('.prep-carry').count() === 1, 'unticked again: offered again');
+  ok(await P.locator('#morning-prep .prep-list [data-prep="Make tartare"]').count() === 0, 'unticked: off the list again');
   const list = await P.$$eval('#morning-prep .prep-list li', (e) => e.map((x) => x.dataset.prep));
   ok(JSON.stringify(list) === JSON.stringify(['Cut carrots for Harvest Hommus', 'Portion defrosted pulled beef', 'Make vodka sauce']) && await P.locator('#morning-prep h3 .count').count() === 0,
     'Finish → Morning prep: ' + list.join(' · '));
@@ -174,6 +177,8 @@ const waitDb = async (q, check, ms = 20000) => { const end = Date.now() + ms; fo
   ok(h?.status === 'needed' && h.restock === 'finished' && its.length === 3, `saved: 3 tasks, restock finished (${its.map((i) => i.name).join(', ')})`);
   ok(its.every((i) => i.qty === null && i.taskId), 'no amounts saved; each one a task');
 
+  // The Prep checklist's own "left for morning" isn't part of this test's morning card.
+  await sql`update prep_checks set morning = false where department_id = ${kd.d} and trading_date = ${kd.td}`;
   // 4. The morning team, on another device: the Kitchen screen, each task marked Done.
   const M = await (await b.newContext({ ...devices['iPad (gen 7)'] })).newPage(); M.on('pageerror', (e) => errs.push(e.message));
   await M.goto(B + '/'); await M.waitForSelector('.dcard2');

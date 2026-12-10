@@ -41,6 +41,13 @@ const openPrep = async (P) => {
   await sql.file('db/updates/2026-12-gold-class-kitchen-restock-prep.sql');
   await sql.file('db/updates/2026-12-gold-class-kitchen-restock-prep.sql'); // twice: no change
 
+  // Left for morning on tonight's Prep checklist (not flagged in the restock): never on the restock's Morning prep.
+  for (const d of [0, 1]) {
+    await sql`insert into prep_checks (department_id, trading_date, task_id, task_name, status, morning, updated_at)
+      select t.department_id, current_date - ${d}::int, t.id, t.name, 'needs', true, now() from prep_tasks t where t.department_id = ${k.id} and t.name = 'Make tartare'
+      on conflict do nothing`;
+  }
+
   const b = await chromium.launch(); const errs = [];
   const P = await (await b.newContext({ ...devices['iPhone 13'] })).newPage(); P.on('pageerror', (e) => errs.push(e.message));
   await P.goto(B + '/'); await P.waitForSelector('.dcard2');
@@ -54,6 +61,9 @@ const openPrep = async (P) => {
   ok((await P.innerText('#morning-prep .prep-empty')).trim() === 'No morning prep flagged' && await P.locator('#morning-prep .prep-add-btn').count() === 1
     && await P.locator('#morning-prep .ptk-row').count() === 0 && await P.locator('#morning-prep h3 .count').count() === 0, 'nothing flagged: "No morning prep flagged" with + Add prep under it (checklist closed)');
   ok(!/morning prep/i.test(await P.innerText('.dock')), 'Finish doesn\'t ask for Morning prep first');
+  const leftOnDevice = await P.evaluate(() => new Promise((res) => { const r = indexedDB.open('village-restock'); r.onsuccess = () => { const q = r.result.transaction('prepChecks').objectStore('prepChecks').getAll(); q.onsuccess = () => res(q.result.filter((c) => c.morning).length); }; r.onerror = () => res(-1); }));
+  ok(leftOnDevice > 0 && await P.locator('#morning-prep .prep-list').count() === 0 && !(await P.innerText('#morning-prep')).includes('artare') && await P.locator('.prep-carry').count() === 0,
+    `a job left for morning on the Prep checklist (Make tartare, on this device: ${leftOnDevice}) isn't listed or offered: only what's flagged in this restock`);
 
   // Freezer 2: Fisherman's Basket needs portioning (flagged once, in the freezer check).
   await P.click('.rbar .stage:has-text("Check")'); await P.waitForSelector('.area-btn');
