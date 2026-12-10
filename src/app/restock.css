@@ -2108,10 +2108,17 @@ button.room-h,button.lgrp-h{scroll-margin-top:calc(env(safe-area-inset-top,0px) 
 .prep-add-btn{align-self:flex-start;min-height:44px}
 .prep-done{align-self:stretch;min-height:48px}
 .prep-list .sr-dot{margin-top:0}
-/* Defrost: the salad bar check, tinted a soft green so it reads as its own part, apart from the defrost rows below. */
-.salad-check{--salad:#6DBE7E;margin:2px 0 18px;padding:12px;border-radius:18px;border:1px solid color-mix(in srgb,var(--salad) 34%,transparent);background:color-mix(in srgb,var(--salad) 8%,transparent)}
+/* Defrost: the salad bar check, tinted a soft mauve (with the gold and brown; apart from amber flags) so it reads as its own part, apart from the defrost rows below. */
+.salad-check{--salad:#C49CBA;margin:2px 0 18px;padding:12px;border-radius:18px;border:1px solid color-mix(in srgb,var(--salad) 34%,transparent);background:color-mix(in srgb,var(--salad) 8%,transparent)}
 .salad-check .ptk-intro{font-size:14.5px}
 .salad-check .ptk{gap:8px}
 .salad-check .ptk-g{border-color:color-mix(in srgb,var(--salad) 30%,var(--hair));background:color-mix(in srgb,var(--salad) 7%,var(--surface))}
 .salad-check .ptk-h b{color:color-mix(in srgb,var(--salad) 55%,var(--ink))}
 .salad-check .ptk-g li+li .ptk-row{border-top-color:color-mix(in srgb,var(--salad) 18%,var(--hair))}
+/* Defrost: each area (e.g. Under salad bar fridge) a clear label: a pin and the name in the body colour, the list's
+   border tinted to match. Quiet: no rule after it, no boxes or fills on the heading itself. */
+.prows>.phead.dhead{margin:14px 2px 2px;gap:8px;font-size:13.5px;letter-spacing:.07em;color:var(--ink)}
+.prows>.phead.dhead:first-child{margin-top:2px}
+.prows>.phead.dhead>.ic{width:17px;height:17px;flex:none;color:var(--d-accent, var(--ink-2))}
+.prows>.phead.dhead::after{content:none}
+.prows>.phead.dhead+.dgroup>.dlist{border-color:color-mix(in srgb,var(--d-accent, var(--hair)) 28%,var(--hair))}

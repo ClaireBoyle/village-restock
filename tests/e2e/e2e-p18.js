@@ -23,6 +23,7 @@ const waitDb = async (q, check, ms = 20000) => { const end = Date.now() + ms; fo
   await sql`delete from check_areas where department_id = (select id from departments where name = 'Gold Class Kitchen')`;
   await sql`insert into storage_locations (name, sort_order) values ('Walk in freezer(Downstairs)', 3), ('Walk in fridge(Downstairs)', 2) on conflict do nothing`;
   for (const f of ['defrost', 'upstairs-areas', 'defrost-pulls', 'freezers', 'walk-in-and-prep', 'walk-in-shelves', 'refills', 'portion-prep', 'defrost-compact', 'defrost-pulls', 'freezers', 'refills', 'portion-prep', 'defrost-compact', 'freezer-1-first', 'refills', 'freezer-1-first', 'no-walk-in-desserts', 'no-walk-in-desserts', 'walk-in-shelves', 'refills', 'walk-in-third-shelf', 'walk-in-fresh-produce', 'bottom-sauce-shelf', 'dry-stock', 'defrost-checks', 'defrost-checks', 'portioning-in-drawers', 'defrost-walk-in', 'defrost-walk-in']) await sql.file(`db/updates/2026-11-gold-class-kitchen-${f}.sql`);
+  for (let i = 0; i < 2; i++) await sql.file('db/updates/2026-12-gold-class-kitchen-under-salad-bar-fridge.sql'); // twice: no change
   // Targets on two items (the rest have none: manual entry). Beef: 8 portions a 1 kg bag.
   await sql`update product_placements x set ready_targets = '[{"min":0,"max":150,"qty":24},{"min":151,"qty":36}]'::jsonb
     from products p, check_areas a where p.id = x.product_id and a.id = x.check_area_id and a.name = 'Defrost' and p.name = '9" Pizza Bases'`;
@@ -46,12 +47,12 @@ const waitDb = async (q, check, ms = 20000) => { const end = Date.now() + ms; fo
   ok(await P.locator('article.drow2 .pphoto.ph').count() === 0, 'no placeholder pictures');
   // Grouped by where ready stock is checked; one compact row each (name and the one instruction that matters).
   const heads = await P.$$eval('.area .phead', (e) => e.map((x) => x.textContent.trim()));
-  ok(JSON.stringify(heads.slice(0, 3)) === JSON.stringify(['Under-salad-bar bench fridge', 'Upstairs walk-in fridge', 'Upstairs walk-in fridge · Dessert shelf']), 'grouped by where it\'s checked: ' + heads.join(' | '));
-  ok(await P.locator(`.dgroup:has(.phead:text-is("Under-salad-bar bench fridge")) .dline h3, .dlist:has(${drow('Pulled Beef (Bao)')}) .dline h3`).allTextContents().then((t) => t.includes('Pulled Beef (Bao)') && t.includes('Beef Patties')), 'pulled beef and patties: under-salad-bar bench fridge');
-  ok(await sees(P, `${drow('Pulled Beef (Bao)')} .dr-check`, 'Check portioned beef first') && await sees(P, `${drow('Beef Patties')} .dr-check`, 'Check the right side'), 'kept in view: "Check portioned beef first", "Check the right side"');
-  ok(await P.locator('.dline').count() === 16 && await P.locator('.dlist .dline .dr-route').count() === 0, 'one compact row per product, no route on each row');
-  ok(await sees(P, `.dgroup:has(${drow('Sticky Date')}) > .dr-route`, 'Downstairs walk-in freezer→Upstairs walk-in fridge · dessert shelf') && await P.locator(`${drow('Sticky Date')} .dr-route`).count() === 0,
-    'desserts: one list, the route said once above it (downstairs walk-in freezer → dessert shelf)');
+  ok(JSON.stringify(heads.slice(0, 3)) === JSON.stringify(['Under salad bar fridge', 'Upstairs walk-in fridge', 'Upstairs walk-in fridge · Dessert shelf']), 'grouped by where it\'s checked (renamed: Under salad bar fridge): ' + heads.join(' | '));
+  ok(await P.locator(`.dlist:has(${drow('Pulled Beef (Bao)')}) .dline h3`).allTextContents().then((t) => t.includes('Pulled Beef (Bao)') && t.includes('Beef Patties')), 'pulled beef and patties: under the salad bar fridge');
+  ok(await P.locator('.dline .dr-check').count() === 0 && !(await P.innerText('.prows.drows')).match(/Check portioned beef|Check the right side/), 'no "Check …" lines on the rows');
+  ok(await P.locator('.dline').count() === 16 && await P.locator('.dlist .dline .dr-route').count() === 0 && await P.locator('.dgroup > .dr-route').count() === 0
+    && !(await P.innerText('.prows.drows')).includes('→'), 'one compact row per product: no route on the rows or under the headings (just the area\'s name)');
+  ok(await P.locator('.prows.drows > .phead.dhead').count() === 3 && await P.locator('.prows.drows > .phead.dhead .ic').count() === 3, 'each area heading marked (a pin and its name)');
   ok(await P.locator(`.dgroup:has(${drow('Sticky Date')}) .dline`).count() === 9, 'the 9 desserts in one list');
   ok(await P.locator(`${drow('Beef Patties')}`).filter({ hasText: 'containers' }).count() === 0, 'the "if empty" route is hidden until it\'s needed');
   ok(await sees(P, '.admits', 'Gold Class admits'), 'admits box (targets exist)');

@@ -196,13 +196,11 @@ export function DefrostRow({ p, item, rawQty, suggestion, admits, onChange, phot
   const pull = c ? null : <PullControls p={p} item={item} pickup={pickup} onChange={onChange} />;
 
   if (compact) {
-    // What to check here, said once (e.g. "Check portioned beef first"): the row's own instruction, or a check note.
-    const note = p.instructions?.trim() || (isCheckNote(p.grabNote) ? p.grabNote : null);
+    // The Defrost screen: just the name and the amount (no "Check … first" lines; the area heading says where).
     return (
       <article className={`drow2 dline s-${st} ${!v && !c ? 'quiet' : ''} ${v ? 'has-qty' : ''}`} data-placement={p.placementId}>
         <div className="dl-t">
           <h3>{p.productName}</h3>
-          {note ? <p className="dr-detail dr-check"><Icon name="warn" />{note}</p> : null}
           <p className="ps" id={`s-${p.placementId}`}>{status ?? <span className="sr-only">{srStatus}</span>}</p>
           {info.canSuggest ? (
             <div className="dr-ready">

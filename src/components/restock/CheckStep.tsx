@@ -5,11 +5,11 @@ import { Icon } from '@/components/Icon';
 import {
   areaReminders,
   EMPTY_ITEM, SKIP_REASONS, type ItemState, activePlacements, areaNotes, areaStatus, collectPlacements, collectionLines, isChecked, isRequired, needOf,
-  defrostSource, drawerShortRows, phaseAreas, refillLines, groupByStoreroom, lineState, usesAdmits, prepFromStock, prepNeedText, pullState, type CollectionLine,
+  drawerShortRows, phaseAreas, refillLines, groupByStoreroom, lineState, usesAdmits, prepFromStock, prepNeedText, pullState, type CollectionLine,
 } from '@/lib/restock-logic';
 import { applyStockPrep, tickPrep } from '@/lib/client/prep-store';
 import { defrostRowInfo } from '@/lib/defrost-rows';
-import { AdmitsBox, DefrostRouteLine, DefrostRow } from './DefrostParts';
+import { AdmitsBox, DefrostRow } from './DefrostParts';
 import { LinkedRow, PortionCheckRow, RefillRow } from './KitchenRows';
 import { PrepFlagList, useRestockPrep } from './PrepStep';
 import { useLive } from '@/lib/client/hooks';
@@ -406,17 +406,16 @@ export function CheckStep({ ctx, phase = 'all' }: { ctx: RestockCtx; phase?: 'fo
         out.push(foldable
           ? <button key={`h-${id}`} type="button" className="phead fold" onClick={() => toggleGroup(id)} aria-expanded={!closed}>
               <span>{head}</span><small>{closed ? `${group.length} products${entered ? ` · ${entered} to collect` : ''}` : ''}</small><Icon name={closed ? 'down' : 'up'} /></button>
-          : <h3 key={`h-${id}`} className="phead">{head}</h3>);
+          : isDefrost
+            // Defrost: each area is a clear (quiet) label, e.g. "Under salad bar fridge", with nothing under it.
+            ? <h3 key={`h-${id}`} className="phead dhead"><Icon name="pin" /><span>{head}</span></h3>
+            : <h3 key={`h-${id}`} className="phead">{head}</h3>);
         if (closed) { i = j; continue; }
       }
-      // Defrost: one compact row per product, grouped by where ready stock is checked. A group that all comes from
-      // and goes to the same place (e.g. the desserts) says so once, under its heading.
-      const route = (x: (typeof group)[number]) => `${defrostSource(x)}|${x.putNote ?? ''}`;
+      // Defrost: one compact row per product, grouped by where ready stock is checked; just the area's name above it.
       if (isDefrost && group.every((x) => x.defrost)) {
-        const shared = group.length >= 2 && new Set(group.map(route)).size === 1;
         out.push(
           <div key={`l-${group[0].placementId}`} className="dgroup">
-            {shared ? <DefrostRouteLine p={group[0]} /> : null}
             <div className="dlist">{group.map((x) => (items.get(x.placementId)?.conflict ? renderRow(x) : stockRow(x, false, true)))}</div>
           </div>);
       } else out.push(...group.map((x) => renderRow(x)));
