@@ -5,7 +5,7 @@
 -- Reuses the tasks already in the app (by any of their names) and adds the missing ones. Each section's tasks, in
 -- order, with the short label shown on the checklist; the Finish summary and the morning team see the full task name.
 --
---   Salad bar            Cut sova mix · Dice tomato · Dice white onion · Dice red onion · Shred lettuce
+--   Salad bar            Make sova mix · Dice tomato · Dice white onion · Dice red onion · Shred lettuce
 --   Harvest Hummus veg   Cut carrot · Cut cucumber · Cut celery · Cut radish
 --   Bao                  Cut bao cucumber (its own task, apart from the Harvest Hummus cucumber)
 --   Garnishes            Cut lemons · Cut limes
@@ -16,14 +16,15 @@
 --   Freezer portioning   Portion fisherman's basket · Portion lamb · every other freezer item the freezer checks flag
 --                        for portioning (Needs portioning), except burger buns and beef patties. Each is one task:
 --                        flagging it in the freezer check puts it on Morning prep (and ticks it here), once.
--- Overnight thawing stays in Defrost (not on this list). "Make sova mix" is renamed "Cut sova mix".
+-- Overnight thawing stays in Defrost (not on this list). It's "Make sova mix" (an earlier version renamed it "Cut sova mix":
+-- that's put back).
 do $$
 declare
   dept uuid := (select id from departments where lower(name) = 'gold class kitchen');
   i int; t uuid; n int := 0; seen uuid[] := '{}';
   -- section, label on the checklist, names to reuse (first found wins), name if it has to be added, handover group
   list text[][] := array[
-    ['Salad bar', 'Cut sova mix', 'cut sova mix|make sova mix|sova mix', 'Cut sova mix', 'vegetables'],
+    ['Salad bar', 'Make sova mix', 'make sova mix|cut sova mix|sova mix', 'Make sova mix', 'vegetables'],
     ['Salad bar', 'Dice tomato', 'dice tomato|diced tomato', 'Dice tomato', 'vegetables'],
     ['Salad bar', 'Dice white onion', 'dice white onion for burgers|dice white onion|diced white onion for burgers', 'Dice white onion for burgers', 'vegetables'],
     ['Salad bar', 'Dice red onion', 'dice red onion|diced red onion', 'Dice red onion', 'vegetables'],
@@ -57,9 +58,9 @@ begin
     raise exception 'Run db/migrations/028_restock_prep.sql first';
   end if;
 
-  -- The sova mix is cut, not made (only if there's no "Cut sova mix" already).
-  if not exists (select 1 from prep_tasks where department_id = dept and lower(name) = 'cut sova mix') then
-    update prep_tasks set name = 'Cut sova mix' where department_id = dept and lower(name) = 'make sova mix';
+  -- "Make sova mix" (put back if an earlier version renamed it "Cut sova mix").
+  if not exists (select 1 from prep_tasks where department_id = dept and lower(name) = 'make sova mix') then
+    update prep_tasks set name = 'Make sova mix' where department_id = dept and lower(name) = 'cut sova mix';
   end if;
 
   for i in 1 .. array_length(list, 1) loop

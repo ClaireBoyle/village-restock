@@ -232,7 +232,8 @@ export function CheckStep({ ctx, phase = 'all' }: { ctx: RestockCtx; phase?: 'fo
   // One of each (e.g. Gold Class Bar → Back shelves): each product a tap chip, needs 1 or not.
   const oneEach = !!cur?.area.oneEach;
   const backShelves = oneEach && whole.department.name === 'Gold Class Bar' && cur.area.name.toLowerCase() === 'back shelves';
-  const hasGuide = !!(cur.area.guideText || cur.area.guidePhotoPath || sharedNotes.length);
+  // Defrost (Kitchen): no area guide line at the top; it starts with the salad bar check.
+  const hasGuide = !isDefrost && !!(cur.area.guideText || cur.area.guidePhotoPath || sharedNotes.length);
   const guideShort = !cur.area.guidePhotoPath && !sharedNotes.length && cur.area.guideText.trim().length <= 110 && !cur.area.guideText.includes('\n');
 
   // Save a product. If that was the last unchecked product in the area, the

@@ -40,6 +40,13 @@ const openPrep = async (P) => {
   await sql.file('db/updates/2026-12-gold-class-kitchen-sova-mix-prep.sql');
   await sql.file('db/updates/2026-12-gold-class-kitchen-restock-prep.sql');
   await sql.file('db/updates/2026-12-gold-class-kitchen-restock-prep.sql'); // twice: no change
+  // Live ran an earlier version that renamed it "Cut sova mix": the fix puts it back (and the restock script keeps it).
+  await sql`update prep_tasks set name = 'Cut sova mix', restock_name = 'Cut sova mix' where name = 'Make sova mix'`;
+  await sql.file('db/updates/2026-12-gold-class-kitchen-make-sova-mix.sql');
+  await sql.file('db/updates/2026-12-gold-class-kitchen-make-sova-mix.sql');
+  const sova = await sql`select name, restock_name from prep_tasks where name ilike '%sova%'`;
+  await sql.file('db/updates/2026-12-gold-class-kitchen-restock-prep.sql');
+  const sova2 = await sql`select name, restock_name from prep_tasks where name ilike '%sova%'`;
 
   // Left for morning on tonight's Prep checklist (not flagged in the restock): never on the restock's Morning prep.
   for (const d of [0, 1]) {
@@ -53,6 +60,7 @@ const openPrep = async (P) => {
   await P.goto(B + '/'); await P.waitForSelector('.dcard2');
   await P.click('.who'); await P.fill('#staffname', 'Mia'); await P.click('.sheet .btn.primary');
   await P.click('.dcard2:has-text("Kitchen") >> nth=0'); await P.click('.type-full button.btn.primary'); await P.waitForSelector('article.drow2');
+  ok(JSON.stringify(sova) === JSON.stringify([{ name: 'Make sova mix', restockName: 'Make sova mix' }]) && JSON.stringify(sova2) === JSON.stringify(sova), 'sova mix: "Make sova mix" (put back; the restock script keeps it): ' + JSON.stringify(sova2));
   const stages = (await P.locator('.rbar .stage .lg').allInnerTexts()).map((s) => s.trim());
   ok(JSON.stringify(stages) === JSON.stringify(['Check stock', 'Collect', 'Finish']), 'steps: Check stock · Collect · Finish (prep is on Finish)');
 
@@ -75,9 +83,11 @@ const openPrep = async (P) => {
     return { admits: !a || before(s, a), hasAdmits: !!a, defrost: before(s, d), first: d?.querySelector('h3, .dr-n, b')?.textContent };
   });
   const salad = await P.$$eval('#salad-check .ptk-g', (e) => e.map((g) => [g.dataset.group, [...g.querySelectorAll('.ptk-t')].map((t) => t.textContent)]));
-  ok(order.admits && order.defrost && JSON.stringify(salad) === JSON.stringify([['Salad bar', ['Cut sova mix', 'Dice tomato', 'Dice white onion', 'Dice red onion', 'Shred lettuce']]])
-    && (await P.innerText('#salad-check .ptk-intro')).trim() === 'Tap anything that needs prep tomorrow' && await P.locator('#salad-check .ptk-row[aria-pressed="true"]').count() === 0,
-    `Defrost starts with the salad bar check (${salad[0]?.[1].length} tasks, all neutral), above Tomorrow's admits and the defrost rows (first: ${order.first}) ${JSON.stringify(order)}`);
+  ok(order.admits && order.defrost && JSON.stringify(salad) === JSON.stringify([['Salad bar', ['Make sova mix', 'Dice tomato', 'Dice white onion', 'Dice red onion', 'Shred lettuce']]])
+    && (await P.innerText('#salad-check .ptk-intro')).trim() === 'Tap anything that needs prep tomorrow' && await P.locator('#salad-check .ptk-row[aria-pressed="true"]').count() === 0
+    && await P.locator('.area .aguide-line, .area .aguide').count() === 0 && !(await P.innerText('.area')).includes('Defrost for tomorrow')
+    && !/flagged/.test(await P.innerText('#salad-check')),
+    `Defrost starts with the salad bar check (no guide line above it, no flagged count) (${salad[0]?.[1].length} tasks, all neutral), above Tomorrow's admits and the defrost rows (first: ${order.first}) ${JSON.stringify(order)}`);
   await P.locator('#salad-check').screenshot({ path: `${OUT}/p43-defrost-salad.png` });
   await P.click('#salad-check .ptk-row[data-task="Cut and shred lettuce"]'); await P.waitForSelector('#salad-check .ptk-row[data-task="Cut and shred lettuce"][aria-pressed="true"]');
   await P.screenshot({ path: `${OUT}/p43-defrost-top.png` });
@@ -103,7 +113,7 @@ const openPrep = async (P) => {
   ok(await P.locator('.ptk-intro').count() === 1 && (await P.innerText('.ptk-intro')).trim() === 'Tap anything that needs prep tomorrow', 'once above the checklist: "Tap anything that needs prep tomorrow"');
   const sections = await P.$$eval('.ptk-g', (e) => e.map((g) => [g.dataset.group, [...g.querySelectorAll('.ptk-t')].map((t) => t.textContent)]));
   ok(JSON.stringify(sections) === JSON.stringify([
-    ['Salad bar', ['Cut sova mix', 'Dice tomato', 'Dice white onion', 'Dice red onion', 'Shred lettuce']],
+    ['Salad bar', ['Make sova mix', 'Dice tomato', 'Dice white onion', 'Dice red onion', 'Shred lettuce']],
     ['Harvest Hummus veg', ['Cut carrot', 'Cut cucumber', 'Cut celery', 'Cut radish']],
     ['Bao', ['Cut bao cucumber']],
     ['Garnishes', ['Cut lemons', 'Cut limes']],
@@ -133,8 +143,8 @@ const openPrep = async (P) => {
   await P.screenshot({ path: `${OUT}/p43-prep-step.png`, fullPage: true });
   // Fold a section: its flagged count shows.
   await P.click(`${G('Salad bar')} .ptk-h`);
-  ok(await P.locator(`${G('Salad bar')} .ptk-row`).count() === 0 && (await P.innerText(`${G('Salad bar')} .ptk-n`)).trim() === '1 flagged'
-    && await P.getAttribute(`${G('Salad bar')} .ptk-h`, 'aria-expanded') === 'false', 'Salad bar folded: "1 flagged"');
+  ok(await P.locator(`${G('Salad bar')} .ptk-row`).count() === 0 && await P.locator(`${G('Salad bar')} .ptk-n`).count() === 0 && !/flagged|\d/.test(await P.innerText(`${G('Salad bar')} .ptk-h`))
+    && await P.getAttribute(`${G('Salad bar')} .ptk-h`, 'aria-expanded') === 'false', 'Salad bar folded: just its name, no count of flagged items');
   await P.locator(G('Salad bar')).screenshot({ path: `${OUT}/p43-folded.png` });
   await P.click(`${G('Salad bar')} .ptk-h`); await P.waitForSelector(T('Dice tomato'));
 

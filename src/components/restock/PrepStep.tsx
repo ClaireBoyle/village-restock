@@ -69,13 +69,11 @@ export function PrepFlagList({ groups, flaggedIds, onToggle, intro = false, fold
     <div className="ptk">
       {intro ? <p className="ptk-intro">Tap anything that needs prep tomorrow</p> : null}
       {groups.map((g) => {
-        const n = g.tasks.filter((t) => flaggedIds.has(t.id)).length;
         const open = !shut[g.name];
         return (
           <section key={g.name} className={`ptk-g ${open ? '' : 'folded'}`} data-group={g.name}>
             <button type="button" className="ptk-h" aria-expanded={open} onClick={() => fold(g.name)}>
               <b>{g.name}</b>
-              {n ? <span className="ptk-n">{n} flagged</span> : null}
               <Icon name={open ? 'chevup' : 'chevdown'} />
             </button>
             {open ? (

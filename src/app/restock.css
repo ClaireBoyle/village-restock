@@ -2082,7 +2082,6 @@ button.room-h,button.lgrp-h{scroll-margin-top:calc(env(safe-area-inset-top,0px) 
 .ptk-h b{flex:1;min-width:0;font-size:13.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
 .theme-navy .ptk-h b{color:rgba(255,255,255,.78)}
 .ptk-h>.ic{width:18px;height:18px;flex:none;color:var(--ink-2)}
-.ptk-n{flex:none;font-size:12.5px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--warn-fill);color:#1b1205}
 .ptk-g ul{list-style:none;margin:0;padding:0}
 .ptk-g li+li .ptk-row{border-top:1px solid var(--hair)}
 .theme-navy .ptk-g li+li .ptk-row{border-top-color:rgba(255,255,255,.07)}
