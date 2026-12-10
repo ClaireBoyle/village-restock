@@ -65,6 +65,30 @@ const openPrep = async (P) => {
   ok(leftOnDevice > 0 && await P.locator('#morning-prep .prep-list').count() === 0 && !(await P.innerText('#morning-prep')).includes('artare') && await P.locator('.prep-carry').count() === 0,
     `a job left for morning on the Prep checklist (Make tartare, on this device: ${leftOnDevice}) isn't listed or offered: only what's flagged in this restock`);
 
+  // Defrost, at the start: the salad bar first (what needs prep), then the bench fridge under it (bao, patties).
+  await P.click('.rbar .stage:has-text("Check")'); await P.waitForSelector('.area-btn');
+  if (!(await P.locator('.area-btn.cur:has-text("Defrost")').count())) await P.click('.area-btn:has-text("Defrost")');
+  await P.waitForSelector('#salad-check');
+  const order = await P.evaluate(() => {
+    const s = document.querySelector('#salad-check'), a = document.querySelector('section.admits'), d = document.querySelector('article.drow2');
+    const before = (x, y) => !!(x && y && (x.compareDocumentPosition(y) & Node.DOCUMENT_POSITION_FOLLOWING));
+    return { admits: !a || before(s, a), hasAdmits: !!a, defrost: before(s, d), first: d?.querySelector('h3, .dr-n, b')?.textContent };
+  });
+  const salad = await P.$$eval('#salad-check .ptk-g', (e) => e.map((g) => [g.dataset.group, [...g.querySelectorAll('.ptk-t')].map((t) => t.textContent)]));
+  ok(order.admits && order.defrost && JSON.stringify(salad) === JSON.stringify([['Salad bar', ['Cut sova mix', 'Dice tomato', 'Dice white onion', 'Dice red onion', 'Shred lettuce']]])
+    && (await P.innerText('#salad-check .ptk-intro')).trim() === 'Tap anything that needs prep tomorrow' && await P.locator('#salad-check .ptk-row[aria-pressed="true"]').count() === 0,
+    `Defrost starts with the salad bar check (${salad[0]?.[1].length} tasks, all neutral), above Tomorrow's admits and the defrost rows (first: ${order.first}) ${JSON.stringify(order)}`);
+  await P.locator('#salad-check').screenshot({ path: `${OUT}/p43-defrost-salad.png` });
+  await P.click('#salad-check .ptk-row[data-task="Cut and shred lettuce"]'); await P.waitForSelector('#salad-check .ptk-row[data-task="Cut and shred lettuce"][aria-pressed="true"]');
+  await P.screenshot({ path: `${OUT}/p43-defrost-top.png` });
+  await P.click('.rbar .stage:has-text("Finish")'); await P.waitForSelector('#morning-prep .prep-list [data-prep="Cut and shred lettuce"]');
+  ok(true, 'ticked at the salad bar: "Cut and shred lettuce" on Finish → Morning prep');
+  await P.click('.rbar .stage:has-text("Check")'); await P.waitForSelector('.area-btn');
+  if (!(await P.locator('.area-btn.cur:has-text("Defrost")').count())) await P.click('.area-btn:has-text("Defrost")');
+  await P.click('#salad-check .ptk-row[data-task="Cut and shred lettuce"]'); await P.waitForSelector('#salad-check .ptk-row[data-task="Cut and shred lettuce"][aria-pressed="false"]');
+  await P.click('.rbar .stage:has-text("Finish")'); await P.waitForSelector('#morning-prep .prep-empty');
+  ok(true, 'unticked there: off Morning prep again');
+
   // Freezer 2: Fisherman's Basket needs portioning (flagged once, in the freezer check).
   await P.click('.rbar .stage:has-text("Check")'); await P.waitForSelector('.area-btn');
   await P.click('.area-btn:has-text("Freezer 2")'); await P.waitForSelector(row("Fisherman's Basket"));

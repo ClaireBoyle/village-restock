@@ -2109,3 +2109,5 @@ button.room-h,button.lgrp-h{scroll-margin-top:calc(env(safe-area-inset-top,0px) 
 .prep-add-btn{align-self:flex-start;min-height:44px}
 .prep-done{align-self:stretch;min-height:48px}
 .prep-list .sr-dot{margin-top:0}
+.salad-check{margin:2px 0 16px}
+.salad-check .ptk-intro{font-size:14.5px}

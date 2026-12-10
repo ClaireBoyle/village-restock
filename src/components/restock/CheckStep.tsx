@@ -11,6 +11,7 @@ import { applyStockPrep, tickPrep } from '@/lib/client/prep-store';
 import { defrostRowInfo } from '@/lib/defrost-rows';
 import { AdmitsBox, DefrostRouteLine, DefrostRow } from './DefrostParts';
 import { LinkedRow, PortionCheckRow, RefillRow } from './KitchenRows';
+import { PrepFlagList, useRestockPrep } from './PrepStep';
 import { useLive } from '@/lib/client/hooks';
 import { Line } from './CollectStep';
 import { AreaMenu, StartOverSheet } from './StartOver';
@@ -94,6 +95,9 @@ export function CheckStep({ ctx, phase = 'all' }: { ctx: RestockCtx; phase?: 'fo
   const [guideOpen, setGuideOpen] = useGuideOpen(cur?.area.id ?? 'none');
   // Morning prep handover (Kitchen): portioning checks while refilling tick their task on it.
   const handover = useLive(async () => (ctx.prepTasks.length ? localDb().prep.get(session.id) : undefined), [session.id, ctx.prepTasks.length], undefined);
+  // Defrost (Kitchen): the salad bar first, ticking what needs prep tomorrow, then the bench fridge under it (bao, patties).
+  const restockPrep = useRestockPrep(ctx);
+  const saladBar = restockPrep.groups.find((g) => g.name.toLowerCase() === 'salad bar' && g.tasks.length);
 
   // "Start over" for this area: the confirmation sheet, then a few seconds to undo it.
   const [startOver, setStartOver] = useState(false);
@@ -542,6 +546,11 @@ export function CheckStep({ ctx, phase = 'all' }: { ctx: RestockCtx; phase?: 'fo
           ) : null}
           {noneLeftOn && !isDefrost && cur.placements.some((p) => !p.defrost && p.method === 'manual' && (needOf(p, items.get(p.placementId) ?? EMPTY_ITEM) ?? 0) > 0) ? (
             <p className="aguide-line nl-hint"><Icon name="info" /><span>Choose <b>Some left</b> if this spot has usable stock, or <b>None left</b> if it’s empty.</span></p>
+          ) : null}
+          {isDefrost && session.kind === 'full' && saladBar ? (
+            <section className="salad-check" id="salad-check" aria-label="Salad bar: what needs prep">
+              <PrepFlagList groups={[saladBar]} flaggedIds={restockPrep.flaggedIds} onToggle={(t, on) => void restockPrep.toggle(t, on)} intro foldKey={`vr-salad-${session.departmentId}`} />
+            </section>
           ) : null}
           {usesAdmits(cur.placements) ? (
             // Tomorrow's forecast admits: once per restock, for every suggested amount.
