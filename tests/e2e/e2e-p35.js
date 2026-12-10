@@ -71,17 +71,20 @@ const toFinish = async (P) => { await P.click('.dock .dock-acts .btn.primary'); 
   const gg = await P.$eval('.sr-row[data-outcome="Grey Goose"]', (r) => r.parentElement.firstElementChild === r);
   ok(gg, 'short again: first in its group');
   ok(await P.locator('.sr-row[data-outcome="Grey Goose"] small').first().innerText().then((t) => !/^Out of stock/.test(t)), 'no "Out of stock" repeated on the row (the group says it)');
-  // Patron (restocked tonight) and Red Claw (on tonight's list) aren't mentioned from last night.
-  ok(await P.locator('.sr-row[data-outcome="Patron Silver"]').count() === 0 && await P.locator('.ln-row[data-last="Patron Silver"]').count() === 0, 'Patron: restocked tonight, not mentioned');
-  ok(await P.locator('.ln-row[data-last="Red Claw Shiraz"]').count() === 0, 'Red Claw: on tonight\'s list, not in the last-night list');
-  // What was short last night and isn't on tonight's list at all: a short list to check.
-  const rows = await P.$$eval('.ln-row', (e) => e.map((x) => x.dataset.last));
-  ok(JSON.stringify(rows) === JSON.stringify(['Vanilla Syrup']) && /not on tonight’s list/.test(await text(P, '.ln-h')) && /back in stock/.test(await text(P, '.ln-h')),
-    'last night, not on tonight\'s list: just Vanilla Syrup ("check it\'s back in stock"): ' + rows.join(', ') + ' · ' + await text(P, '.ln-h'));
-  ok(!rows.some((r) => /Heineken|Curatif|Grey Goose/.test(r)), '"Not sure", older restocks and ones short again tonight left out');
-  ok(await P.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'phone: no sideways scrolling');
-  await P.locator('.sreport').first().scrollIntoViewIfNeeded();
+  ok(await P.locator('#sr-short h3').count() === 0 && !/Stock shortages/.test(await P.textContent('main')), 'no "Stock shortages" heading over the groups');
+  // Previous shortages: one folded row (the whole row opens it), not counted tonight.
+  ok((await text(P, '.prev-short .ln-h')).replace(/\s+/g, ' ') === 'Previous shortages 3' && await P.getAttribute('.prev-short .ln-h', 'aria-expanded') === 'false'
+    && await P.locator('.ln-row').count() === 0, 'one folded row: "Previous shortages 3" · ' + await text(P, '.prev-short .ln-h'));
+  ok(await P.locator('.sr-row[data-outcome="Patron Silver"]').count() === 0 && await P.locator('.sr-row[data-outcome="Vanilla Syrup"]').count() === 0, 'previous ones stay out of tonight\'s groups');
   await P.screenshot({ path: `${OUT}/p35-bar.png`, fullPage: true });
+  await P.click('.prev-short .ln-h .count'); await P.waitForSelector('.ln-row');
+  ok(await P.getAttribute('.prev-short .ln-h', 'aria-expanded') === 'true' && await P.locator('.prev-when').count() === 1 && /^Last restock · \w{3} \d{1,2} \w{3}$/.test(await text(P, '.prev-when')), 'opened: ' + await text(P, '.prev-when'));
+  // Flagged low or out at the last full restock and not flagged tonight (on tonight's list or not; it doesn't say it's back).
+  const rows = await P.$$eval('.ln-row', (e) => e.map((x) => x.innerText.replace(/\s+/g, ' ').trim()));
+  ok(JSON.stringify(rows) === JSON.stringify(['Red Claw Shiraz — Previously out', 'Vanilla Syrup — Previously out', 'Patron Silver — Previously low']), 'out first, then low: ' + rows.join(' | '));
+  ok(!rows.some((r) => /Heineken|Curatif|Grey Goose/.test(r)) && !/back in stock/i.test(await text(P, '.prev-short')), '"Not sure", older restocks and ones flagged tonight left out; no "back in stock" claim');
+  await P.click('.prev-short .ln-h'); await P.waitForSelector('.ln-row', { state: 'detached' });
+  ok(await P.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'phone: no sideways scrolling');
 
   // Candy Bar: not shown (even with shortages the night before).
   await P.waitForTimeout(500);

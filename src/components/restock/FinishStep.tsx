@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/Icon';
 import {
   EXCEPTION_REASONS, EMPTY_ITEM, SHORT_REASONS, activePlacements, areaStatus, collectPlacements, collectionLines, exceptions, isChecked, isRequired,
-  isShortage, lineGot, lineInfo, lineState, pendingRefills, restockOutcomes, type CollectionLine, type ItemState, type StockOutcome,
+  isShortage, lineGot, lineInfo, lineState, pendingRefills, restockOutcomes, type ItemState, type StockOutcome,
 } from '@/lib/restock-logic';
 import { useLive } from '@/lib/client/hooks';
 import { localDb } from '@/lib/client/local-db';
@@ -117,10 +117,10 @@ export function FinishStep({ ctx }: { ctx: RestockCtx }) {
   const gold = view.department.theme === 'gold';
   const lastShort = gold && lastNight?.items.length
     ? { label: isDayBefore(lastNight.date, session.tradingDate) ? 'last night' : 'last time', byName: new Map(lastNight.items.map((i) => [i.productName.toLowerCase(), i.status])) } : undefined;
-  const report = <StockReport outcomes={outcomes} displayRule={displayRule} onCorrect={correct} board={board} lastShort={lastShort} grouped={displayRule || gold} terse={gold} />;
-  // Gold Class Bar and Kitchen: what was short the night before, and where each stands tonight.
-  const lastNightList = view.department.theme === 'gold' && !finished
-    ? <LastNightList last={lastNight} tradingDate={session.tradingDate} outcomes={outcomes} lines={lines} items={items} /> : null;
+  const report = <StockReport outcomes={outcomes} displayRule={displayRule} onCorrect={correct} board={board} lastShort={lastShort} grouped={displayRule || gold} terse={gold}
+    empty={gold && !finished ? 'No shortages flagged tonight' : undefined} />;
+  // Gold Class Bar and Kitchen: what the last restock flagged that isn't flagged tonight, folded under one row.
+  const lastNightList = gold && !finished ? <PreviousShortages last={lastNight} outcomes={outcomes} /> : null;
 
   const details = (
     <div className="sum">
@@ -284,45 +284,33 @@ function useBoard(departmentId: string, sessionId: string, open: boolean): { boa
 type LastNight = { date: string; items: { productName: string; unitPlural: string; short: number; status: 'out' | 'low' | null }[] };
 
 /**
- * Gold Class Bar and Kitchen: what the previous full restock left out of stock or low and that isn't on tonight's list
- * at all (worth a check that it's back in stock). One short again tonight is marked in tonight's shortages instead
- * ("Out last night too"); one restocked tonight isn't mentioned.
+ * Gold Class Bar and Kitchen: items the last completed restock flagged low or out that aren't flagged tonight, as one
+ * folded row ("Previous shortages 6"); the whole row opens it. Not part of tonight's count, and staff can finish
+ * without opening it. Not being on tonight's list doesn't mean it's back in stock, so each just says what it was.
  */
-function LastNightList({ last, tradingDate, outcomes, lines, items }: {
-  last: LastNight | null; tradingDate: string; outcomes: StockOutcome[]; lines: CollectionLine[]; items: Map<string, ItemState>;
-}) {
-  if (!last || !last.items.length) return null;
-  const shortTonight = new Map(outcomes.filter(isShortage).map((o) => [o.productName.toLowerCase(), o.status]));
-  const lineOf = new Map<string, string>();
-  for (const l of lines) {
-    const k = l.productName.toLowerCase(), st = lineState(l, items);
-    // A product on several lines: collected in full only if all of them are.
-    lineOf.set(k, lineOf.get(k) === 'todo' || st !== 'done' ? 'todo' : 'done');
-  }
-  const yesterday = new Date(`${tradingDate}T12:00:00`); yesterday.setDate(yesterday.getDate() - 1);
-  const isLastNight = last.date === yesterday.toISOString().slice(0, 10);
-  const tonight = (name: string): { k: 'short' | 'none' | 'todo' | 'done'; text: string } => {
-    const k = name.toLowerCase(), sh = shortTonight.get(k);
-    if (sh === 'out') return { k: 'short', text: 'Still out tonight' };
-    if (sh) return { k: 'short', text: 'Still short tonight' };
-    if (lineOf.get(k) === 'done') return { k: 'done', text: 'Restocked tonight' };
-    if (lineOf.get(k) === 'todo') return { k: 'todo', text: 'On tonight’s list, not collected yet' };
-    return { k: 'none', text: 'Not on tonight’s list: check if it’s back in stock' };
-  };
-  const rows = last.items.map((i) => ({ ...i, t: tonight(i.productName) })).filter((r) => r.t.k === 'none')
+function PreviousShortages({ last, outcomes }: { last: LastNight | null; outcomes: StockOutcome[] }) {
+  const [open, setOpen] = useState(false);
+  const flagged = new Set(outcomes.filter(isShortage).map((o) => o.productName.toLowerCase()));
+  const rows = (last?.items ?? []).filter((i) => !flagged.has(i.productName.toLowerCase()))
     .sort((a, b) => (a.status === 'out' ? 0 : 1) - (b.status === 'out' ? 0 : 1) || a.productName.localeCompare(b.productName));
-  if (!rows.length) return null;
-  const when = isLastNight ? 'last night' : `at the last restock (${dayLabel(last.date)})`;
+  if (!last || !rows.length) return null;
   return (
-    <section className="lastnight open" aria-labelledby="ln-h">
-      <h3 id="ln-h" className="ln-h"><Icon name="clock" /><span className="ln-t"><b>Short {when}, not on tonight&rsquo;s list</b>
-        <small>Check {rows.length === 1 ? 'it’s' : 'they’re'} back in stock</small></span><span className="count">{rows.length}</span></h3>
-      <ul className="ln-list">{rows.map((r) => (
-        <li key={r.productName} className="ln-row t-none" data-last={r.productName}>
-          <span className={`sr-dot ${r.status === 'out' ? 'out' : 'low'}`} aria-hidden="true" />
-          <span className="ln-txt"><b>{r.productName}</b><small>{r.status === 'out' ? 'Out' : r.status === 'low' ? 'Low' : 'Short'} {isLastNight ? 'last night' : 'then'}</small></span>
-        </li>
-      ))}</ul>
+    <section className={`lastnight prev-short ${open ? 'open' : ''}`}>
+      <button type="button" className="ln-h" aria-expanded={open} aria-controls="prev-short-list" onClick={() => setOpen(!open)}>
+        <span className="ln-t"><b>Previous shortages</b></span><span className="count">{rows.length}</span>
+        <Icon name={open ? 'chevup' : 'chevdown'} />
+      </button>
+      {open ? (
+        <div id="prev-short-list">
+          <p className="prev-when">Last restock &middot; {dayLabel(last.date).replace(",", "")}</p>
+          <ul className="ln-list">{rows.map((r) => (
+            <li key={r.productName} className="ln-row" data-last={r.productName}>
+              <span className={`sr-dot ${r.status === 'out' ? 'out' : 'low'}`} aria-hidden="true" />
+              <span className="ln-txt"><b>{r.productName}</b> <small>&mdash; Previously {r.status === 'out' ? 'out' : r.status === 'low' ? 'low' : 'short'}</small></span>
+            </li>
+          ))}</ul>
+        </div>
+      ) : null}
     </section>
   );
 }
@@ -336,8 +324,10 @@ function isDayBefore(last: string, day: string) {
 /** "Sun 22 Nov" from a trading date. */
 const dayLabel = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' });
 
-function StockReport({ outcomes, displayRule = false, onCorrect, board, lastShort, grouped = displayRule, terse = false }: {
+function StockReport({ outcomes, displayRule = false, onCorrect, board, lastShort, grouped = displayRule, terse = false, empty }: {
   outcomes: StockOutcome[]; displayRule?: boolean;
+  /** Shown when nothing is flagged (Gold Class while open: "No shortages flagged tonight"). */
+  empty?: string;
   /** Gold Class: what was short at the last full restock (marked "Out last night too" when short again). */
   lastShort?: { label: string; byName: Map<string, 'out' | 'low' | null> };
   /** Grouped under Out of stock / Low stock / Not sure, each with a count. */
@@ -352,7 +342,7 @@ function StockReport({ outcomes, displayRule = false, onCorrect, board, lastShor
   const [changing, setChanging] = useState<string | null>(null);
   const short = outcomes.filter(isShortage);
   const incomplete = outcomes.filter((o) => o.status === 'not_topped_up' && o.reason);
-  if (!short.length && !incomplete.length) return displayRule ? <p className="meta">No stock shortages recorded.</p> : null;
+  if (!short.length && !incomplete.length) return empty ? <p className="sr-none">{empty}</p> : displayRule ? <p className="meta">No stock shortages recorded.</p> : null;
   const q = (o: StockOutcome, n: number) => `${fmt(n)} ${n === 1 ? o.unitSingular : o.unitPlural}`;
   const why = (o: StockOutcome) => SHORT_REASONS.find((r) => r[0] === o.reason)?.[1] ?? 'Not collected';
   const CHOICES: [NonNullable<ItemState['statusOverride']>, string][] = [['out', 'Out of stock'], ['low', 'Still available'], ['unconfirmed', 'Not sure']];
@@ -398,19 +388,22 @@ function StockReport({ outcomes, displayRule = false, onCorrect, board, lastShor
     </li>
   );
   const kindOf = (o: StockOutcome) => (o.status === 'out' ? 'out' : o.status === 'low' ? 'low' : 'unc');
+  const groups = (['out', 'low', 'unc'] as const).map(kind => {
+    // Short again since the last restock first, then the rest (as they were).
+    const group = short.filter(o => kindOf(o) === kind).sort((a, b) => (again(a) !== undefined ? 0 : 1) - (again(b) !== undefined ? 0 : 1));
+    if (!group.length) return null;
+    return <div key={kind} className={`sr-group g-${kind}`}><h4>{kind === 'out' ? 'Out of stock' : kind === 'low' ? 'Low stock' : displayRule ? 'Unconfirmed' : 'Not sure'} <span className="count">{group.length}</span></h4>
+      <ul>{group.map(o => row(o, kind))}</ul></div>;
+  });
   return (
     <>
-      {short.length ? (
+      {/* Gold Class: just the groups (Out of stock, Low stock), no heading over them. */}
+      {terse ? (short.length ? <section className="sreport sr-flat" id="sr-short" aria-label="Tonight’s shortages">{groups}</section> : empty ? <p className="sr-none">{empty}</p> : null) : null}
+      {!terse && short.length ? (
         <section className="sreport" aria-labelledby="sr-short"><h3 id="sr-short">Stock shortages <span className="count">{short.length}</span>
           {short.some(onBoard) ? <small className="sr-new">{short.filter((o) => !onBoard(o)).length} new &middot; {short.filter(onBoard).length} already on the board</small> : null}</h3>
           {/* Out of stock first: what the next shift can't serve. */}
-          {grouped ? (['out', 'low', 'unc'] as const).map(kind => {
-            // Short again since the last restock first, then the rest (as they were).
-            const group = short.filter(o => kindOf(o) === kind).sort((a, b) => (again(a) !== undefined ? 0 : 1) - (again(b) !== undefined ? 0 : 1));
-            if (!group.length) return null;
-            return <div key={kind} className={`sr-group g-${kind}`}><h4>{kind === 'out' ? 'Out of stock' : kind === 'low' ? 'Low stock' : displayRule ? 'Unconfirmed' : 'Not sure'} <span className="count">{group.length}</span></h4>
-              <ul>{group.map(o => row(o, kind))}</ul></div>;
-          }) : <ul>{short.map((o) => row(o, kindOf(o)))}</ul>}</section>
+          {grouped ? groups : <ul>{short.map((o) => row(o, kindOf(o)))}</ul>}</section>
       ) : null}
       {incomplete.length ? (
         <section className="sreport" aria-labelledby="sr-inc"><h3 id="sr-inc">Collection incomplete <span className="count">{incomplete.length}</span></h3>

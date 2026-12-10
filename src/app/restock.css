@@ -2041,3 +2041,18 @@ button.room-h,button.lgrp-h{scroll-margin-top:calc(env(safe-area-inset-top,0px) 
 .card.prow.rrow.rr2.s-ok .pt h3{color:var(--ink);font-weight:600}
 .theme-navy .card.prow.rrow.rr2.s-ok .pt h3{color:#fff}
 .rr2 .rr-tick.on,.theme-navy .rr2 .rr-tick.on{background:#22A060;border-color:#22A060;color:#fff;box-shadow:0 0 0 3px rgba(69,201,135,.28)}
+
+/* Gold Class Finish: tonight's groups with no heading over them; previous shortages folded into one row. */
+.sreport.sr-flat{gap:0}
+.sreport.sr-flat .sr-group h4{margin:0 0 6px;font-size:14px;color:var(--ink)}
+.sr-none{margin:0;padding:12px 14px;border-radius:12px;border:1px solid var(--hair);background:var(--surface);font-weight:600;color:var(--ink)}
+.theme-navy .sr-none{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.1)}
+.prev-short .ln-h{min-height:52px}
+.prev-short .ln-h .count{font-size:12px;font-weight:700;min-width:22px;height:22px;padding:0 7px;border-radius:999px;display:inline-grid;place-items:center;background:var(--surface-2);color:var(--ink)}
+.theme-navy .prev-short .ln-h .count{background:rgba(255,255,255,.12);color:#fff}
+.prev-short .ln-h>.ic:last-child{width:20px;height:20px}
+.prev-when{margin:0;padding:0 12px 6px;font-size:13px;font-weight:600;color:var(--ink-2)}
+.prev-short .ln-row{align-items:center;padding:7px 0}
+.prev-short .ln-row .sr-dot{margin-top:0}
+.prev-short .ln-txt{display:block}
+.prev-short .ln-txt small{font-size:13.5px}

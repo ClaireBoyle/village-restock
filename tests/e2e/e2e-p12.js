@@ -139,9 +139,12 @@ const contrast = (P, sel) => P.$eval(sel, (el) => {
   const groupOf = (n) => P.$eval(`.sr-row:has(b:text-is("${n}"))`, (r) => r.closest('.sr-group')?.querySelector('h4')?.textContent.replace(/\s+/g, ' ').trim() ?? '');
   ok((await rowTxt('James Squire Ginger Beer')).includes('Short 1 pack') && /^Out of stock \d+$/.test(await groupOf('James Squire Ginger Beer')), '11. James Squire Ginger Beer: under Out of stock, "Short 1 pack"');
   ok((await rowTxt('Kirin Ichiban')).includes('Collected 1 of 3 packs') && (await rowTxt('Kirin Ichiban')).includes('Flagged') && /^Low stock \d+$/.test(await groupOf('Kirin Ichiban')), '11. Kirin Ichiban: under Low stock, "Collected 1 of 3 packs" (flagged)');
-  ok(await has(P, '#sr-short', 'Stock shortages') && await has(P, '#sr-inc', 'Collection incomplete') && (await rowTxt('Guinness')).includes('Collection incomplete · Interrupted') && (await rowTxt('Heineken')).includes('2 packs not collected'),
+  ok(await P.locator('#sr-short h3').count() === 0 && !/Stock shortages/.test(main) && JSON.stringify(await P.$$eval('#sr-short .sr-group > h4', (e) => e.map((x) => x.textContent.replace(/\s+/g, ' ').trim()))) === '["Out of stock 1","Low stock 1"]',
+    '11. just "Out of stock 1" and "Low stock 1" under Finish restock (no Stock shortages heading)');
+  ok(await P.locator('.prev-short').count() === 0, 'no earlier restock: no Previous shortages row');
+  ok(await has(P, '#sr-inc', 'Collection incomplete') && (await rowTxt('Guinness')).includes('Collection incomplete · Interrupted') && (await rowTxt('Heineken')).includes('2 packs not collected'),
     '11. operational exceptions listed separately as Collection incomplete');
-  ok(!(await P.textContent('.sreport:has(#sr-short)')).includes('Guinness'), '11. Guinness is not called a stock shortage');
+  ok(!(await P.textContent('#sr-short')).includes('Guinness'), '11. Guinness is not called a stock shortage');
   for (const s of ['.sr-row.k-out .sr-t b', '.sr-row.k-out .sr-t small', '.sr-row.k-low .sr-t small', '.sr-row.k-inc .sr-t small']) {
     const r = await contrast(P, s); ok(r >= 4.5, `14. readable text (${s}): contrast ${r.toFixed(1)}:1`);
   }
@@ -162,7 +165,20 @@ const contrast = (P, sel) => P.$eval(sel, (el) => {
   await P.click('.dock button:has-text("Collect")'); await P.click(`${line('Orange Juice')} .l-all`);
   await P.click('.dock .dock-acts button:text-matches("Review|All done")'); await P.waitForSelector('.finish-title');
   ok(await P.locator('.sreport, .stock-panel, .ready').count() === 0 && !/nothing low|ready to finish/i.test(await P.textContent('main')), '12. no shortages: no success panel, nothing to fill space');
+  ok((await P.innerText('.sr-none')).trim() === 'No shortages flagged tonight', '12. "No shortages flagged tonight"');
+  // The last full restock's shortages: one folded row, not part of tonight's list.
+  await P.waitForSelector('.prev-short', { timeout: 8000 });
+  ok((await P.innerText('.prev-short .ln-h')).replace(/\s+/g, ' ').trim() === 'Previous shortages 2' && await P.getAttribute('.prev-short .ln-h', 'aria-expanded') === 'false'
+    && await P.locator('.prev-short .ln-row').count() === 0, '12. "Previous shortages 2", folded');
   await P.screenshot({ path: `${OUT}/p12-finish-clean.png` });
+  ok(await P.isEnabled('.dock button.good:has-text("Finish restock")') && await P.$eval('.dock', (d) => getComputedStyle(d).position) === 'fixed', '12. Finish restock fixed at the bottom, ready without opening the history');
+  await P.click('.prev-short .ln-t'); await P.waitForSelector('.prev-short .ln-row');
+  ok(await P.locator('.prev-short .prev-when').count() === 1 && /^Last restock · \w{3} \d{1,2} \w{3}$/.test((await P.innerText('.prev-short .prev-when')).trim()), '12. opened: "Last restock · <day>" once: ' + await P.innerText('.prev-short .prev-when'));
+  const prev = await P.$$eval('.prev-short .ln-row', (e) => e.map((x) => x.innerText.replace(/\s+/g, ' ').trim()));
+  // (This fixture's bar doesn't save out/low on each shortage, so they read "Previously short"; p35 covers out/low.)
+  ok(JSON.stringify(prev) === JSON.stringify(['James Squire Ginger Beer — Previously short', 'Kirin Ichiban — Previously short']), '12. ' + prev.join(' | '));
+  ok((await P.innerText('.sr-none')).trim() === 'No shortages flagged tonight', '12. still none tonight (previous ones not counted)');
+  await P.screenshot({ path: `${OUT}/p12-finish-previous.png` });
   await P.click('.dock button.good'); await P.waitForSelector('.finish-hero');
 
   ok(await P.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), '17. phone: no sideways scrolling');
