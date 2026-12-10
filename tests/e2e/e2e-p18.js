@@ -200,12 +200,14 @@ const waitDb = async (q, check, ms = 20000) => { const end = Date.now() + ms; fo
   await P.click('.rbar .stage:has-text("Collect")'); await P.waitForSelector('.line');
   const rooms = await P.locator('.room-h h3').allInnerTexts();
   ok(rooms.join('|') === 'Walk in freezer(Downstairs)', `collection list: downstairs only (${rooms.join(', ')})`);
+  ok(await P.locator(line('Sticky Date')).count() === 1 && await P.locator(`${line('Sticky Date')} .dr-route`).count() === 0 && await P.locator('.line .dr-route').count() === 0
+    && !/dessert shelf/i.test(await P.innerText(line('Sticky Date'))), 'Sticky Date on the list without "Downstairs walk-in freezer → Upstairs walk-in fridge · dessert shelf"');
   ok(await sees(P, line('9" Pizza Bases'), '26') && await sees(P, `${line('Grilled Chicken')} .l-qty`, '8') && await sees(P, `${line('Pulled Beef (Bao)')} .l-qty`, '8'), 'pizza 26, chicken 8, beef 8 from downstairs');
   const split = async (n) => (await P.locator(`${line(n)} .l-split small`).allInnerTexts()).map((t) => t.replace(/\s+/g, ' ').trim());
   const beef = await split('Pulled Beef (Bao)'), chick = await split('Grilled Chicken');
   ok(beef.join(' | ') === '4 to defrost → Upstairs walk-in fridge | 4 back into Freezer 1 · Lower left', 'beef, one line: ' + beef.join(' | '));
   ok(chick.length === 2 && chick[0] === '2 to defrost → Upstairs walk-in fridge' && chick[1] === '6 back into Freezer 2 spare stock', 'chicken, one line: ' + chick.join(' | '));
-  ok(await sees(P, line('Sticky Date'), '2') && await P.locator(line('Sticky Date')).count() === 1 && await sees(P, `${line('Sticky Date')} .dr-dest`, 'Upstairs walk-in fridge'), 'sticky date: one line of 2, from Defrost (not doubled)');
+  ok(await sees(P, line('Sticky Date'), '2') && await P.locator(line('Sticky Date')).count() === 1, 'sticky date: one line of 2, from Defrost (not doubled)');
   ok(await sees(P, `.room:has(h3:text-is("Walk in freezer(Downstairs)")) ${line('Cauliflower Popcorn')}`, '1'), 'cauliflower popcorn: on the downstairs list (walk-in freezer)');
   ok(await sees(P, line('Arancini'), '1') && await P.locator(line('Chicken tenders')).count() === 0 && await P.locator(line('Nuggets')).count() === 0, 'drawers add nothing: only the spare stock amount (arancini 1)');
   // The tenders drawer has its stock row in Freezer 2 (highlighted "Drawer short" there): no second entry on Collect.

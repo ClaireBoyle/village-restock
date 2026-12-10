@@ -84,25 +84,12 @@ export function AdmitsBox({ admits, onSave, missing }: { admits: number | null; 
 /** "Downstairs walk-in freezer" and "Downstairs walk in freezer" are the same place. */
 export const sameText = (a: string, b: string) => a.toLowerCase().replace(/[^a-z0-9]/g, '') === b.toLowerCase().replace(/[^a-z0-9]/g, '');
 
-/** Source → destination in one line (e.g. "Freezer 1 · Lower left → Upstairs walk-in fridge"). */
-export function DefrostRouteLine({ p, from }: { p: PlacementView; from?: string }) {
-  const src = from ?? defrostSource(p);
-  return <p className="dr-route"><span className="dr-src">{src}</span>{p.putNote ? <><span className="dr-arrow" aria-label="to">&rarr;</span><span className="dr-dest">{p.putNote}</span></> : null}</p>;
-}
-
 /** A "Check … first" note: said first, in bold, with a warning sign. */
 export const isCheckNote = (n: string | null | undefined) => !!n && /^check\b/i.test(n);
 
-/** Source → destination, with a "Check … first" note above it and any other detail below. */
-export function DefrostRoute({ p, from }: { p: PlacementView; from?: string }) {
-  const check = isCheckNote(p.grabNote);
-  return (
-    <>
-      {check ? <p className="dr-detail dr-check"><Icon name="warn" />{p.grabNote}</p> : null}
-      <DefrostRouteLine p={p} from={from} />
-      {p.grabNote && !check ? <p className="dr-detail">{p.grabNote}</p> : null}
-    </>
-  );
+/** Any detail on where to grab it (no "from → to" line and no "Check … first" line: the area heading says where). */
+export function DefrostRoute({ p }: { p: PlacementView }) {
+  return p.grabNote && !isCheckNote(p.grabNote) ? <p className="dr-detail">{p.grabNote}</p> : null;
 }
 
 /** The unit beside the number: "tubs", or "× 1 kg bag" for a unit with its size. */
@@ -226,7 +213,7 @@ export function DefrostRow({ p, item, rawQty, suggestion, admits, onChange, phot
           <p className="ps" id={`s-${p.placementId}`}>{status ?? <span className="sr-only">{srStatus}</span>}</p>
         </div>
       </div>
-      <div className="dr-info"><DefrostRoute p={p} /></div>
+      {p.grabNote && !isCheckNote(p.grabNote) ? <div className="dr-info"><DefrostRoute p={p} /></div> : null}
       {c ? null : <div className="dr-ctl"><span className="dr-lab">{amountLabel(p, pickup)}</span>{controls}</div>}
       {pull}
       {info.canSuggest ? (

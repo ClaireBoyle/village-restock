@@ -349,11 +349,11 @@ export function Line({ line, items, write, oneArea, tickOnly = false, displayRul
       ) : null}
       {st !== 'done' && split && line.grabNote && !sameText(line.grabNote, storeLabel(line.locationName)) ? (
         <div className="l-dnotes"><p className="dr-detail">{line.grabNote}</p></div>
-      ) : st !== 'done' && !split && (line.grabNote || line.putNote || line.fallbackNote) ? (
-        // Defrost: from → to in one line, then any detail (e.g. the downstairs route when upstairs ran short).
+      ) : st !== 'done' && !split && (line.key.startsWith('rest:') || line.grabNote) ? (
+        // Defrost: no "from → to" line (e.g. "Downstairs walk-in freezer → dessert shelf"); just any detail, such as
+        // the downstairs route when upstairs ran short.
         <div className="l-dnotes">
-          <p className="dr-route"><span className="dr-src">{storeLabel(line.locationName)}</span>{line.putNote ? <><span className="dr-arrow" aria-label="to">&rarr;</span><span className="dr-dest">{line.putNote}</span></> : null}</p>
-          {line.key.startsWith('rest:') ? <p className="dr-detail">Not enough upstairs{line.grabNote && !sameText(line.grabNote, storeLabel(line.locationName)) ? `: ${line.grabNote}` : ''}</p> : line.grabNote ? <p className="dr-detail">{line.grabNote}</p> : null}
+          {line.key.startsWith('rest:') ? <p className="dr-detail">Not enough upstairs{line.grabNote && !sameText(line.grabNote, storeLabel(line.locationName)) ? `: ${line.grabNote}` : ''}</p> : <p className="dr-detail">{line.grabNote}</p>}
         </div>
       ) : st !== 'done' && line.collectNote && !sameText(line.collectNote, storeLabel(line.locationName)) ? (
         // Where to reach in the storeroom (e.g. "Lower-right compartment, beside the zucchini wedges").
