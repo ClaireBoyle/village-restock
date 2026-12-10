@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/Icon';
 import {
   EXCEPTION_REASONS, EMPTY_ITEM, SHORT_REASONS, activePlacements, areaStatus, collectPlacements, collectionLines, exceptions, isChecked, isRequired,
-  isShortage, lineGot, lineInfo, lineState, pendingRefills, restockOutcomes, type ItemState, type StockOutcome,
+  isShortage, lineGot, lineInfo, lineState, pendingRefills, restockOutcomes, type CollectionLine, type ItemState, type StockOutcome,
 } from '@/lib/restock-logic';
 import { useLive } from '@/lib/client/hooks';
 import { localDb } from '@/lib/client/local-db';
@@ -120,7 +120,7 @@ export function FinishStep({ ctx }: { ctx: RestockCtx }) {
   const report = <StockReport outcomes={outcomes} displayRule={displayRule} onCorrect={correct} board={board} lastShort={lastShort} grouped={displayRule || gold} terse={gold}
     empty={gold && !finished ? 'No shortages flagged tonight' : undefined} />;
   // Gold Class Bar and Kitchen: what the last restock flagged that isn't flagged tonight, folded under one row.
-  const lastNightList = gold && !finished ? <PreviousShortages last={lastNight} outcomes={outcomes} /> : null;
+  const lastNightList = gold && !finished ? <PreviousShortages last={lastNight} outcomes={outcomes} lines={lines} items={items} /> : null;
 
   const details = (
     <div className="sum">
@@ -287,11 +287,15 @@ type LastNight = { date: string; items: { productName: string; unitPlural: strin
  * Gold Class Bar and Kitchen: items the last completed restock flagged low or out that aren't flagged tonight, as one
  * folded row ("Previous shortages 6"); the whole row opens it. Not part of tonight's count, and staff can finish
  * without opening it. Not being on tonight's list doesn't mean it's back in stock, so each just says what it was.
+ * Restocked tonight (every collection line for it collected in full): left off.
  */
-function PreviousShortages({ last, outcomes }: { last: LastNight | null; outcomes: StockOutcome[] }) {
+function PreviousShortages({ last, outcomes, lines, items }: { last: LastNight | null; outcomes: StockOutcome[]; lines: CollectionLine[]; items: Map<string, ItemState> }) {
   const [open, setOpen] = useState(false);
   const flagged = new Set(outcomes.filter(isShortage).map((o) => o.productName.toLowerCase()));
-  const rows = (last?.items ?? []).filter((i) => !flagged.has(i.productName.toLowerCase()))
+  // A product on several lines counts as restocked only if all of them are collected in full.
+  const lineOf = new Map<string, boolean>();
+  for (const l of lines) { const k = l.productName.toLowerCase(); lineOf.set(k, (lineOf.get(k) ?? true) && lineState(l, items) === 'done'); }
+  const rows = (last?.items ?? []).filter((i) => !flagged.has(i.productName.toLowerCase()) && !lineOf.get(i.productName.toLowerCase()))
     .sort((a, b) => (a.status === 'out' ? 0 : 1) - (b.status === 'out' ? 0 : 1) || a.productName.localeCompare(b.productName));
   if (!last || !rows.length) return null;
   return (

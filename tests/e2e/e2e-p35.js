@@ -1,9 +1,11 @@
 // Finish screen, Gold Class Bar and Kitchen: tonight's shortages grouped (Out of stock / Low stock), and what the
 // previous full restock finished short of (storeroom shortages, not "Not sure"):
+// Previous shortages: one folded row, split by colour into Out (red) and Low (amber), "— Previously out/low".
 //   Grey Goose     out last night, short again tonight   → "Out last night too" on its row, first in its group
-//   Vanilla Syrup  out last night, not entered tonight   → "Short last night, not on tonight's list · Check it's back in stock"
-//   Red Claw       out last night, entered, not collected → not in the last-night list (it's on tonight's)
-//   Patron Silver  low last night, collected tonight      → not mentioned
+//   Vanilla Syrup  out last night, not entered tonight   → Previous shortages, Out
+//   Red Claw       out last night, entered, not collected → Previous shortages, Out (not collected, so not restocked)
+//   Kirin Ichiban  low last night, not entered tonight   → Previous shortages, Low
+//   Patron Silver  low last night, collected tonight      → not mentioned (restocked tonight)
 //   Heineken       "Not sure" last night                  → left out
 //   Curatif        short at an older full restock only   → left out (only the most recent full restock counts)
 // Candy Bar: not shown. Phone.
@@ -46,7 +48,7 @@ const toFinish = async (P) => { await P.click('.dock .dock-acts .btn.primary'); 
     }
   };
   await prevFull(bar, 3, [['Curatif Negroni', 'out']]);
-  await prevFull(bar, 1, [['Grey Goose', 'out'], ['Patron Silver', 'low'], ['Red Claw Shiraz', 'out'], ['Vanilla Syrup', 'out'], ['Heineken', 'unconfirmed']]);
+  await prevFull(bar, 1, [['Grey Goose', 'out'], ['Patron Silver', 'low'], ['Red Claw Shiraz', 'out'], ['Vanilla Syrup', 'out'], ['Kirin Ichiban', 'low'], ['Heineken', 'unconfirmed']]);
   await prevFull(candy, 1, [['Maltesers', 'out']]);
 
   const b = await chromium.launch(); const errs = [];
@@ -74,17 +76,17 @@ const toFinish = async (P) => { await P.click('.dock .dock-acts .btn.primary'); 
   ok(await P.locator('#sr-short h3').count() === 0 && !/Stock shortages/.test(await P.textContent('main')), 'no "Stock shortages" heading over the groups');
   // Previous shortages: one folded row (the whole row opens it), not counted tonight.
   ok((await text(P, '.prev-short .ln-h')).replace(/\s+/g, ' ') === 'Previous shortages 3' && await P.getAttribute('.prev-short .ln-h', 'aria-expanded') === 'false'
-    && await P.locator('.ln-row').count() === 0, 'one folded row: "Previous shortages 3" · ' + await text(P, '.prev-short .ln-h'));
+    && await P.locator('.ln-row').count() === 0, 'one folded row: "Previous shortages 3" (Patron, restocked tonight, left off) · ' + await text(P, '.prev-short .ln-h'));
   ok(await P.locator('.sr-row[data-outcome="Patron Silver"]').count() === 0 && await P.locator('.sr-row[data-outcome="Vanilla Syrup"]').count() === 0, 'previous ones stay out of tonight\'s groups');
   await P.screenshot({ path: `${OUT}/p35-bar.png`, fullPage: true });
   await P.click('.prev-short .ln-h .count'); await P.waitForSelector('.ln-row');
   ok(await P.getAttribute('.prev-short .ln-h', 'aria-expanded') === 'true' && await P.locator('.prev-when').count() === 1 && /^Last restock · \w{3} \d{1,2} \w{3}$/.test(await text(P, '.prev-when')), 'opened: ' + await text(P, '.prev-when'));
   // Flagged low or out at the last full restock and not flagged tonight (on tonight's list or not; it doesn't say it's back).
   const rows = await P.$$eval('.ln-row', (e) => e.map((x) => x.innerText.replace(/\s+/g, ' ').trim()));
-  ok(JSON.stringify(rows) === JSON.stringify(['Red Claw Shiraz — Previously out', 'Vanilla Syrup — Previously out', 'Patron Silver — Previously low']), 'out first, then low: ' + rows.join(' | '));
+  ok(JSON.stringify(rows) === JSON.stringify(['Red Claw Shiraz — Previously out', 'Vanilla Syrup — Previously out', 'Kirin Ichiban — Previously low']), 'Red Claw (on tonight\'s list, not collected), Vanilla Syrup, Kirin; Patron (restocked tonight) left off: ' + rows.join(' | '));
   const pg = await P.$$eval('.prev-grp', (e) => e.map((g) => ({ h: g.querySelector('h4').textContent.replace(/\s+/g, ' ').trim(), c: getComputedStyle(g.querySelector('h4')).color, bg: getComputedStyle(g).backgroundColor,
     rows: [...g.querySelectorAll('.ln-row')].map((r) => r.dataset.last) })));
-  ok(JSON.stringify(pg.map((g) => [g.h, g.rows])) === JSON.stringify([['Out 2', ['Red Claw Shiraz', 'Vanilla Syrup']], ['Low 1', ['Patron Silver']]]) && pg[0].c !== pg[1].c && pg[0].bg !== pg[1].bg,
+  ok(JSON.stringify(pg.map((g) => [g.h, g.rows])) === JSON.stringify([['Out 2', ['Red Claw Shiraz', 'Vanilla Syrup']], ['Low 1', ['Kirin Ichiban']]]) && pg[0].c !== pg[1].c && pg[0].bg !== pg[1].bg,
     'split by colour: Out (red) then Low (amber): ' + pg.map((g) => `${g.h} ${g.c}`).join(' | '));
   const tc = await P.$eval('#sr-short .sr-group.g-out > h4', (h) => getComputedStyle(h).color);
   ok(tc === pg[0].c, 'tonight\'s Out of stock heading in the same red: ' + tc);
