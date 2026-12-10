@@ -44,13 +44,18 @@ const openPrep = async (P) => {
   await sql`update prep_tasks set name = 'Cut sova mix', restock_name = 'Cut sova mix' where name = 'Make sova mix'`;
   await sql.file('db/updates/2026-12-gold-class-kitchen-make-sova-mix.sql');
   await sql.file('db/updates/2026-12-gold-class-kitchen-make-sova-mix.sql');
-  // Live has the mozzarella under Cheese (sort 13, after the salad bar): the fix moves it into the Salad bar, last.
-  await sql`update prep_tasks set restock_group = 'Cheese', restock_sort = 13 where name = 'Grate smokey mozzarella'`;
+  // Live's earlier layout: sauerkraut aioli under Sauces to make, the bao cucumber under Bao, red onion in Salad bar,
+  // the mozzarella under Cheese. The fix (with or without the mozzarella one first) splits the salad bar check.
+  const lay = async (n, g, sort) => sql`update prep_tasks set restock_group = ${g}, restock_sort = ${sort} where name = ${n}`;
+  await lay('Make smoky sauerkraut aioli', 'Sauces to make', 17); await lay('Slice cucumber for bao buns', 'Bao', 10);
+  await lay('Dice red onion', 'Salad bar', 4); await lay('Grate smokey mozzarella', 'Cheese', 13);
   await sql.file('db/updates/2026-12-gold-class-kitchen-mozzarella-salad-bar.sql');
-  await sql.file('db/updates/2026-12-gold-class-kitchen-mozzarella-salad-bar.sql');
-  const moz = (await sql`select restock_group from prep_tasks where restock_group is not null group by restock_group order by min(restock_sort)`).map((r) => r.restockGroup);
-  const salad1 = (await sql`select restock_name from prep_tasks where restock_group = 'Salad bar' order by restock_sort`).map((r) => r.restockName);
-  await sql.file('db/updates/2026-12-gold-class-kitchen-restock-prep.sql'); // and the restock script keeps it there
+  await sql.file('db/updates/2026-12-gold-class-kitchen-salad-bar-split.sql');
+  await sql.file('db/updates/2026-12-gold-class-kitchen-salad-bar-split.sql');
+  const layout = async () => (await sql`select restock_group as g, restock_name as n from prep_tasks where restock_group is not null order by restock_sort`).map((r) => `${r.g}: ${r.n}`);
+  const split = await layout();
+  await sql.file('db/updates/2026-12-gold-class-kitchen-restock-prep.sql'); // and the restock script gives the same
+  const split2 = await layout();
   const sova = await sql`select name, restock_name from prep_tasks where name ilike '%sova%'`;
   await sql.file('db/updates/2026-12-gold-class-kitchen-restock-prep.sql');
   const sova2 = await sql`select name, restock_name from prep_tasks where name ilike '%sova%'`;
@@ -67,7 +72,9 @@ const openPrep = async (P) => {
   await P.goto(B + '/'); await P.waitForSelector('.dcard2');
   await P.click('.who'); await P.fill('#staffname', 'Mia'); await P.click('.sheet .btn.primary');
   await P.click('.dcard2:has-text("Kitchen") >> nth=0'); await P.click('.type-full button.btn.primary'); await P.waitForSelector('article.drow2');
-  ok(!moz.includes('Cheese') && salad1.at(-1) === 'Grate Smokey mozzarella' && salad1.length === 6, 'live fix: the mozzarella moves to the end of the Salad bar, no Cheese section: ' + salad1.join(' · ') + ' | ' + moz.join(', '));
+  const want = ['Salad bar: Make sova mix', 'Salad bar: Make sauerkraut aioli', 'Salad bar: Dice tomato', 'Salad bar: Dice white onion', 'Salad bar: Shred lettuce', 'Salad bar: Grate Smokey mozzarella', 'Under salad bar: Dice red onion', 'Under salad bar: Cut bao cucumber'];
+  ok(JSON.stringify(split.slice(0, 8)) === JSON.stringify(want) && !split.some((x) => /^(Bao|Cheese):|^Sauces to make: Make sauerkraut/.test(x)) && JSON.stringify(split2) === JSON.stringify(split),
+    'live fix: Salad bar (sova mix, sauerkraut aioli under it …), then Under salad bar (red onion, bao cucumber); no Bao or Cheese section; the restock script gives the same: ' + split.slice(0, 8).join(' · '));
   ok(JSON.stringify(sova) === JSON.stringify([{ name: 'Make sova mix', restockName: 'Make sova mix' }]) && JSON.stringify(sova2) === JSON.stringify(sova), 'sova mix: "Make sova mix" (put back; the restock script keeps it): ' + JSON.stringify(sova2));
   const stages = (await P.locator('.rbar .stage .lg').allInnerTexts()).map((s) => s.trim());
   ok(JSON.stringify(stages) === JSON.stringify(['Check stock', 'Collect', 'Finish']), 'steps: Check stock · Collect · Finish (prep is on Finish)');
@@ -91,11 +98,11 @@ const openPrep = async (P) => {
     return { admits: !a || before(s, a), hasAdmits: !!a, defrost: before(s, d), first: d?.querySelector('h3, .dr-n, b')?.textContent };
   });
   const salad = await P.$$eval('#salad-check .ptk-g', (e) => e.map((g) => [g.dataset.group, [...g.querySelectorAll('.ptk-t')].map((t) => t.textContent)]));
-  ok(order.admits && order.defrost && JSON.stringify(salad) === JSON.stringify([['Salad bar', ['Make sova mix', 'Dice tomato', 'Dice white onion', 'Dice red onion', 'Shred lettuce', 'Grate Smokey mozzarella']]])
+  ok(order.admits && order.defrost && JSON.stringify(salad) === JSON.stringify([['Salad bar', ['Make sova mix', 'Make sauerkraut aioli', 'Dice tomato', 'Dice white onion', 'Shred lettuce', 'Grate Smokey mozzarella']], ['Under salad bar', ['Dice red onion', 'Cut bao cucumber']]])
     && (await P.innerText('#salad-check .ptk-intro')).trim() === 'Tap anything that needs prep tomorrow' && await P.locator('#salad-check .ptk-row[aria-pressed="true"]').count() === 0
     && await P.locator('.area .aguide-line, .area .aguide').count() === 0 && !(await P.innerText('.area')).includes('Defrost for tomorrow')
     && !/flagged/.test(await P.innerText('#salad-check')),
-    `Defrost starts with the salad bar check (no guide line above it, no flagged count) (${salad[0]?.[1].length} tasks, all neutral), above Tomorrow's admits and the defrost rows (first: ${order.first}) ${JSON.stringify(order)}`);
+    `Defrost starts with the salad bar check (no guide line above it, no flagged count) (Salad bar, then Under salad bar: ${salad.map((g) => g[1].length).join(' + ')} tasks, all neutral), above Tomorrow's admits and the defrost rows (first: ${order.first}) ${JSON.stringify(order)}`);
   await P.locator('#salad-check').screenshot({ path: `${OUT}/p43-defrost-salad.png` });
   await P.click('#salad-check .ptk-row[data-task="Cut and shred lettuce"]'); await P.waitForSelector('#salad-check .ptk-row[data-task="Cut and shred lettuce"][aria-pressed="true"]');
   await P.screenshot({ path: `${OUT}/p43-defrost-top.png` });
@@ -121,14 +128,14 @@ const openPrep = async (P) => {
   ok(await P.locator('.ptk-intro').count() === 1 && (await P.innerText('.ptk-intro')).trim() === 'Tap anything that needs prep tomorrow', 'once above the checklist: "Tap anything that needs prep tomorrow"');
   const sections = await P.$$eval('.ptk-g', (e) => e.map((g) => [g.dataset.group, [...g.querySelectorAll('.ptk-t')].map((t) => t.textContent)]));
   ok(JSON.stringify(sections) === JSON.stringify([
-    ['Salad bar', ['Make sova mix', 'Dice tomato', 'Dice white onion', 'Dice red onion', 'Shred lettuce', 'Grate Smokey mozzarella']],
+    ['Salad bar', ['Make sova mix', 'Make sauerkraut aioli', 'Dice tomato', 'Dice white onion', 'Shred lettuce', 'Grate Smokey mozzarella']],
+    ['Under salad bar', ['Dice red onion', 'Cut bao cucumber']],
     ['Harvest Hummus veg', ['Cut carrot', 'Cut cucumber', 'Cut celery', 'Cut radish']],
-    ['Bao', ['Cut bao cucumber']],
     ['Garnishes', ['Cut lemons', 'Cut limes']],
     ['Sauces to portion', ['Portion BBQ sauce', 'Portion sweet chilli sauce', 'Portion tomato sauce']],
-    ['Sauces to make', ['Make sauerkraut aioli', 'Make vodka sauce', 'Make sriracha mayo', 'Make burger sauce', 'Make hollandaise', 'Make tartare', 'Make maple aioli', 'Make sesame mayo']],
+    ['Sauces to make', ['Make vodka sauce', 'Make sriracha mayo', 'Make burger sauce', 'Make hollandaise', 'Make tartare', 'Make maple aioli', 'Make sesame mayo']],
     ['Freezer portioning', ["Portion fisherman's basket", 'Portion lamb', 'Portion cauliflower popcorn', 'Portion zucchini wedges']],
-  ]), '7 sections (the mozzarella in Salad bar, no Cheese section), each task its own row: ' + sections.map((s) => `${s[0]} (${s[1].length})`).join(', '));
+  ]), '7 sections (Salad bar, then Under salad bar; no Bao or Cheese section), each task its own row: ' + sections.map((s) => `${s[0]} (${s[1].length})`).join(', '));
   ok(!JSON.stringify(sections).match(/burger bun|beef patt|defrost|thaw/i), 'no burger buns, beef patties or thawing jobs');
   ok(await pressed(P, "Portion fisherman's basket") && await pressed(P, 'Make vodka sauce') && await P.locator('.ptk-row[aria-pressed="true"]').count() === 2,
     'already ticked: Portion fisherman\'s basket (freezer check) and Make vodka sauce (its shelf); everything else starts neutral');

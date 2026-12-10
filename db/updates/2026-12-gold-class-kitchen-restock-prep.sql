@@ -5,13 +5,14 @@
 -- Reuses the tasks already in the app (by any of their names) and adds the missing ones. Each section's tasks, in
 -- order, with the short label shown on the checklist; the Finish summary and the morning team see the full task name.
 --
---   Salad bar            Make sova mix · Dice tomato · Dice white onion · Dice red onion · Shred lettuce ·
+--   Salad bar            Make sova mix · Make sauerkraut aioli · Dice tomato · Dice white onion · Shred lettuce ·
 --                        Grate Smokey mozzarella
+--   Under salad bar      Dice red onion · Cut bao cucumber (its own task, apart from the Harvest Hummus cucumber)
+--   (These two are also the Defrost screen's salad bar check, before the bench fridge's bao and patties.)
 --   Harvest Hummus veg   Cut carrot · Cut cucumber · Cut celery · Cut radish
---   Bao                  Cut bao cucumber (its own task, apart from the Harvest Hummus cucumber)
 --   Garnishes            Cut lemons · Cut limes
 --   Sauces to portion    Portion BBQ sauce · Portion sweet chilli sauce · Portion tomato sauce
---   Sauces to make       Make sauerkraut aioli · vodka sauce · sriracha mayo · burger sauce · hollandaise · tartare ·
+--   Sauces to make       Make vodka sauce · sriracha mayo · burger sauce · hollandaise · tartare ·
 --                        maple aioli · sesame mayo
 --   Freezer portioning   Portion fisherman's basket · Portion lamb · every other freezer item the freezer checks flag
 --                        for portioning (Needs portioning), except burger buns and beef patties. Each is one task:
@@ -25,22 +26,22 @@ declare
   -- section, label on the checklist, names to reuse (first found wins), name if it has to be added, handover group
   list text[][] := array[
     ['Salad bar', 'Make sova mix', 'make sova mix|cut sova mix|sova mix', 'Make sova mix', 'vegetables'],
+    ['Salad bar', 'Make sauerkraut aioli', 'make smoky sauerkraut aioli|make sauerkraut aioli|make smokey sauerkraut aioli', 'Make smoky sauerkraut aioli', 'sauces'],
     ['Salad bar', 'Dice tomato', 'dice tomato|diced tomato', 'Dice tomato', 'vegetables'],
     ['Salad bar', 'Dice white onion', 'dice white onion for burgers|dice white onion|diced white onion for burgers', 'Dice white onion for burgers', 'vegetables'],
-    ['Salad bar', 'Dice red onion', 'dice red onion|diced red onion', 'Dice red onion', 'vegetables'],
     ['Salad bar', 'Shred lettuce', 'cut and shred lettuce|shred lettuce|cut and shredded lettuce', 'Cut and shred lettuce', 'vegetables'],
     ['Salad bar', 'Grate Smokey mozzarella', 'grate smokey mozzarella|grate smoky mozzarella', 'Grate smokey mozzarella', 'other'],
+    ['Under salad bar', 'Dice red onion', 'dice red onion|diced red onion', 'Dice red onion', 'vegetables'],
+    ['Under salad bar', 'Cut bao cucumber', 'slice cucumber for bao buns|cut bao cucumber|cut cucumber for bao buns|sliced cucumber for bao buns', 'Slice cucumber for bao buns', 'vegetables'],
     ['Harvest Hummus veg', 'Cut carrot', 'cut carrots for harvest hommus|cut carrots for harvest hummus|cut carrot', 'Cut carrots for Harvest Hommus', 'vegetables'],
     ['Harvest Hummus veg', 'Cut cucumber', 'cut cucumber for harvest hommus|cut cucumber for harvest hummus|cut cucumber', 'Cut cucumber for Harvest Hommus', 'vegetables'],
     ['Harvest Hummus veg', 'Cut celery', 'cut celery for harvest hommus|cut celery for harvest hummus|cut celery', 'Cut celery for Harvest Hommus', 'vegetables'],
     ['Harvest Hummus veg', 'Cut radish', 'cut radish for harvest hommus|cut radish for harvest hummus|cut radish', 'Cut radish for Harvest Hommus', 'vegetables'],
-    ['Bao', 'Cut bao cucumber', 'slice cucumber for bao buns|cut bao cucumber|cut cucumber for bao buns|sliced cucumber for bao buns', 'Slice cucumber for bao buns', 'vegetables'],
     ['Garnishes', 'Cut lemons', 'cut lemon wedges|cut lemons', 'Cut lemon wedges', 'other'],
     ['Garnishes', 'Cut limes', 'cut lime wedges|cut limes', 'Cut lime wedges', 'other'],
     ['Sauces to portion', 'Portion BBQ sauce', 'portion bbq sauce', 'Portion BBQ sauce', 'sauces'],
     ['Sauces to portion', 'Portion sweet chilli sauce', 'portion sweet chilli sauce', 'Portion sweet chilli sauce', 'sauces'],
     ['Sauces to portion', 'Portion tomato sauce', 'portion tomato sauce', 'Portion tomato sauce', 'sauces'],
-    ['Sauces to make', 'Make sauerkraut aioli', 'make smoky sauerkraut aioli|make sauerkraut aioli|make smokey sauerkraut aioli', 'Make smoky sauerkraut aioli', 'sauces'],
     ['Sauces to make', 'Make vodka sauce', 'make vodka sauce', 'Make vodka sauce', 'sauces'],
     ['Sauces to make', 'Make sriracha mayo', 'make sriracha mayo', 'Make sriracha mayo', 'sauces'],
     ['Sauces to make', 'Make burger sauce', 'make burger sauce', 'Make burger sauce', 'sauces'],

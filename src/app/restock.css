@@ -2108,5 +2108,10 @@ button.room-h,button.lgrp-h{scroll-margin-top:calc(env(safe-area-inset-top,0px) 
 .prep-add-btn{align-self:flex-start;min-height:44px}
 .prep-done{align-self:stretch;min-height:48px}
 .prep-list .sr-dot{margin-top:0}
-.salad-check{margin:2px 0 16px}
+/* Defrost: the salad bar check, tinted a soft green so it reads as its own part, apart from the defrost rows below. */
+.salad-check{--salad:#6DBE7E;margin:2px 0 18px;padding:12px;border-radius:18px;border:1px solid color-mix(in srgb,var(--salad) 34%,transparent);background:color-mix(in srgb,var(--salad) 8%,transparent)}
 .salad-check .ptk-intro{font-size:14.5px}
+.salad-check .ptk{gap:8px}
+.salad-check .ptk-g{border-color:color-mix(in srgb,var(--salad) 30%,var(--hair));background:color-mix(in srgb,var(--salad) 7%,var(--surface))}
+.salad-check .ptk-h b{color:color-mix(in srgb,var(--salad) 55%,var(--ink))}
+.salad-check .ptk-g li+li .ptk-row{border-top-color:color-mix(in srgb,var(--salad) 18%,var(--hair))}
