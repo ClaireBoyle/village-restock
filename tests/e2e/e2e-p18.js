@@ -156,8 +156,9 @@ const waitDb = async (q, check, ms = 20000) => { const end = Date.now() + ms; fo
     && drawerOrder[0] === 'Portioned Lamb' && drawerOrder.indexOf("Fisherman's Basket") === drawerOrder.indexOf('Prawn Twisters') + 1
     && drawerOrder.indexOf('Cauliflower Popcorn') === drawerOrder.indexOf('Fish') + 1
     && await P.locator(S('Portioned Lamb')).count() === 0, 'Freezer 2: the 3 portioning checks in drawer order (no separate group), no stock rows for them: ' + drawerOrder.join(', '));
-  await P.click(`${R('Portioned Lamb')} .pc-tick`);
-  ok(await sees(P, `${R('Portioned Lamb')} .ps`, 'On the prep checklist') && await sees(P, `${R('Portioned Lamb')} .ps`, 'Portion lamb'), 'portioning selection acknowledged');
+  await P.click(`${R('Portioned Lamb')} .pc-tick`); await P.waitForSelector(`${R('Portioned Lamb')} .pc-tick[aria-pressed="true"]`);
+  ok(await P.getAttribute(`${R('Portioned Lamb')} .pc-tick`, 'aria-pressed') === 'true' && await P.locator(`${R('Portioned Lamb')} .ps`).count() === 0
+    && !(await P.innerText(R('Portioned Lamb'))).includes('morning'), 'portioning ticked: just the name and the ticked Needs portioning, no text under the name');
   const checklist = await P.context().newPage();
   const [kitchen] = await sql`select id from departments where name = 'Gold Class Kitchen'`;
   // The prep checklist's To prep step lists the restock's portioning ("From last night's restock").

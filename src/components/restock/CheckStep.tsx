@@ -326,7 +326,7 @@ export function CheckStep({ ctx, phase = 'all' }: { ctx: RestockCtx; phase?: 'fo
   const portionTask = (p: (typeof cur.placements)[number]) => (p.refillSource && p.prepTaskId && session.kind === 'full' ? ctx.prepTasks.find((t) => t.id === p.prepTaskId) : undefined);
   const stockRow = (p: (typeof cur.placements)[number], showArea = false, compact = false, extra?: React.ReactNode) => portionTask(p) ? (
     // Portioning check while refilling: one tick puts its task on tomorrow's morning prep (nothing in the restock).
-    <PortionCheckRow key={p.placementId} p={p} taskName={portionTask(p)!.name} photo={photoOf(p)}
+    <PortionCheckRow key={p.placementId} p={p} photo={photoOf(p)}
       on={handover?.status === 'needed' && handover.items.some((i) => i.taskId === p.prepTaskId)}
       onToggle={() => void tickPrep(session, portionTask(p)!, !(handover?.status === 'needed' && handover.items.some((i) => i.taskId === p.prepTaskId)), who)} />
   ) : p.refillSource ? (

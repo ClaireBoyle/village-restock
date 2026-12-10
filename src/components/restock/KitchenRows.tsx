@@ -87,14 +87,14 @@ export function PendingRefills({ list, onRefilled, title = 'Refills still to do'
 
 /**
  * A portioning check while refilling (e.g. portioned lamb in Freezer 2): one tick, "Needs portioning",
- * puts its task on tomorrow's morning prep handover. It changes nothing in the restock.
+ * puts its task on tomorrow's morning prep handover. It changes nothing in the restock. Just the name and the tick
+ * (the tick's amber shows it's on); no line under the name.
  */
-export function PortionCheckRow({ p, taskName, on, onToggle, photo }: { p: PlacementView; taskName: string; on: boolean; onToggle: () => void; photo: React.ReactNode }) {
+export function PortionCheckRow({ p, on, onToggle, photo }: { p: PlacementView; on: boolean; onToggle: () => void; photo: React.ReactNode }) {
   return (
     <article className={`prow card pcrow s-${on ? 'warn' : 'none'} ${on ? '' : 'quiet'}`} data-placement={p.placementId}>
       {photo}
-      <div className="pt"><h3>{p.productName}</h3>
-        <p className="ps" id={`s-${p.placementId}`}>{on ? <><Icon name="clock" />On the prep checklist and morning handover: {taskName}</> : <span className="sr-only">Not ticked</span>}</p></div>
+      <div className="pt"><h3>{p.productName}</h3></div>
       <div className="pc">
         <button type="button" className={`pnn pc-tick ${on ? 'on' : ''}`} aria-pressed={on} onClick={onToggle}
           aria-label={`${p.productName}: needs portioning`}>{on ? <Icon name="check" /> : null}Needs portioning</button>
