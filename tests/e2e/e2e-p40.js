@@ -18,6 +18,11 @@ const SPARE = '.psec:has(.psec-t b:text-is("Check remaining spare stock"))';
 const D = (n) => `${DRAWERS} ${row(n)}`;
 const S = (n) => `${SPARE} ${rowStarting(n)}`;
 const box = (P, sel) => P.locator(sel).first().boundingBox();
+// A drawer row's look: background, border, name and tick colours (rgb), and its height.
+const rgb = (c) => (c.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
+const look = (P, nm) => P.$eval(D(nm), (r) => { const cs = getComputedStyle(r), h = getComputedStyle(r.querySelector('h3')), t = getComputedStyle(r.querySelector('.rr-tick'));
+  return { bg: cs.backgroundColor, border: cs.borderTopColor, name: h.color, weight: +h.fontWeight, tick: t.backgroundColor, h: r.getBoundingClientRect().height }; });
+const greenish = (c) => { const [r, g, b] = rgb(c); return g > r + 25 && g > b + 10; };
 
 (async () => {
   require('fs').mkdirSync(OUT, { recursive: true });
@@ -72,6 +77,8 @@ const box = (P, sel) => P.locator(sel).first().boundingBox();
   const nameLefts = await P.$$eval(`${DRAWERS} article.rrow h3, ${SPARE} article.prow h3`, (e) => e.map((x) => Math.round(x.getBoundingClientRect().left)));
   ok(vsr.fits && vsr.right <= vsrTick.x && new Set(nameLefts).size <= 2, 'Vegetarian Spring Rolls: fully readable, clear of the controls; names on one left edge');
   await P.locator(D('Vegetarian Spring Rolls')).screenshot({ path: `${OUT}/p40-spring-rolls.png` });
+  const neutral = await look(P, 'Chicken tenders');
+  ok(!greenish(neutral.bg) && !greenish(neutral.border) && !greenish(neutral.tick), `unchecked rows stay neutral (${neutral.bg})`);
 
   // Chicken tenders: used what's upstairs, the drawer is still short → Need stock. The screen doesn't move.
   await P.locator(D('Chicken tenders')).scrollIntoViewIfNeeded();
@@ -85,6 +92,8 @@ const box = (P, sel) => P.locator(sel).first().boundingBox();
   ok((await P.innerText(`${DRAWERS} .psec-h small`)).trim() === `1 of ${n} checked`, 'Need stock counts the drawer as checked');
   const amber = await P.$eval(`${D('Chicken tenders')} .rr-ns`, (x) => getComputedStyle(x).backgroundColor);
   ok(amber !== 'rgba(0, 0, 0, 0)' && await P.locator(`${D('Chicken tenders')} .rr-tick.on`).count() === 0, `Need stock selected (amber: ${amber})`);
+  const ns = await look(P, 'Chicken tenders');
+  ok(!greenish(ns.bg) && !greenish(ns.border) && /s-warn/.test(await P.getAttribute(D('Chicken tenders'), 'class')), 'Need stock: amber row, no green');
   await P.screenshot({ path: `${OUT}/p40-drawers.png`, fullPage: false });
   // Its stock row further down: highlighted, "Drawer short". No other row is.
   ok(await P.locator(`${S('Chicken tenders')}.drawer-short .dshort-tag:text-is("Drawer short")`).count() === 1 && await P.locator(`${SPARE} article.drawer-short`).count() === 1,
@@ -119,9 +128,19 @@ const box = (P, sel) => P.locator(sel).first().boundingBox();
   if (!(await P.locator('.area-btn.cur:has-text("Freezer 2")').count())) { await P.click('.area-btn:has-text("Freezer 2")'); await P.waitForSelector(D('Chicken tenders')); }
   await P.click(`${D('Chicken tenders')} .rr-tick`); await P.waitForSelector(`${D('Chicken tenders')} .rr-tick.on`); await P.waitForTimeout(400);
   ok(await P.locator(`${D('Chicken tenders')} .rr-ns.on`).count() === 0 && await P.locator(`${SPARE} article.drawer-short`).count() === 0, 'switched to ✓: Need stock off, no Drawer short label');
+  const yTick = (await box(P, D('Chicken tenders'))).y;
+  await P.waitForTimeout(250); const g = await look(P, 'Chicken tenders');
+  const [nr, ng, nb] = rgb(g.name);
+  ok(greenish(g.bg) && greenish(g.border) && greenish(g.tick) && g.bg !== neutral.bg && g.border !== neutral.border,
+    `Refilled: whole row green (background ${g.bg}, border ${g.border}, solid tick ${g.tick})`);
+  ok(Math.abs(g.h - neutral.h) < 1 && Math.abs((await box(P, D('Chicken tenders'))).y - yTick) < 1, 'the row keeps its size and place');
+  ok(g.weight >= 600 && (Math.min(nr, ng, nb) > 200 || Math.max(nr, ng, nb) < 60), `name stays readable (${g.name}, ${g.weight})`);
+  await P.locator(D('Chicken tenders')).screenshot({ path: `${OUT}/p40-refilled-row.png` });
   ok(await P.locator(`${S('Chicken tenders')} .qty-input`).inputValue() === '2' && (await P.innerText(`${DRAWERS} .psec-h small`)).trim() === `1 of ${n} checked`, 'the 2 entered is kept; still "1 of N checked"');
   // Back to Need stock, then resume the restock: both kept.
-  await P.click(`${D('Chicken tenders')} .rr-ns`); await P.waitForSelector(`${D('Chicken tenders')} .rr-ns.on`);
+  await P.click(`${D('Chicken tenders')} .rr-ns`); await P.waitForSelector(`${D('Chicken tenders')} .rr-ns.on`); await P.waitForTimeout(250);
+  const back = await look(P, 'Chicken tenders');
+  ok(!greenish(back.bg) && !greenish(back.border) && !greenish(back.tick) && back.bg === ns.bg, 'back to Need stock: green cleared, amber again');
   await waitDb(() => sql`select refill_status from session_items where refill_status = 'needs_stock'`, (r) => r.length === 1);
   await P.reload(); await P.waitForSelector('.area-btn');
   if (!(await P.locator('.area-btn.cur:has-text("Freezer 2")').count())) await P.click('.area-btn:has-text("Freezer 2")');
@@ -148,6 +167,11 @@ const box = (P, sel) => P.locator(sel).first().boundingBox();
   if (!(await P.locator('.area-btn.cur:has-text("Freezer 2")').count())) await P.click('.area-btn:has-text("Freezer 2")');
   await P.waitForSelector(`${DRAWERS} .psec-h`);
   ok(await P.locator(`${DRAWERS} .psec-h[aria-expanded="false"]`).count() === 1, 'resumed with every drawer answered: the section starts folded');
+  await P.click(`${DRAWERS} .psec-h`); await P.waitForSelector(D('Chicken tenders')); await P.waitForTimeout(300);
+  const states = await Promise.all((await P.$$eval(`${DRAWERS} article.rrow h3`, (e) => e.map((x) => x.textContent))).map(async (nm) => ({ nm, l: await look(P, nm) })));
+  const wrong = states.filter(({ nm, l }) => (nm === 'Chicken tenders') === greenish(l.bg));
+  ok(!wrong.length && !greenish(states.find((x) => x.nm === 'Chicken tenders').l.border), 'resumed: refilled drawers green, Chicken tenders (Need stock) amber ' + wrong.map((x) => x.nm).join(', '));
+  await P.locator(DRAWERS).screenshot({ path: `${OUT}/p40-drawers-resumed.png` });
 
   // Candy Bar still shows its photos.
   await P.goto(B + '/'); await P.click('.dcard2:has-text("Candy Bar")');

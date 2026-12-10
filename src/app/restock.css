@@ -2032,3 +2032,12 @@ button.room-h,button.lgrp-h{scroll-margin-top:calc(env(safe-area-inset-top,0px) 
 .card.prow.lit.has-need,.theme-navy .card.prow.lit.has-need,.theme-navy .stand-sides .card.prow.lit.has-need{background:color-mix(in srgb,var(--side,#4588F4) 38%,#101B47);border-color:color-mix(in srgb,var(--side,#4588F4) 90%,#fff 10%)}
 .card.prow.lit.has-need .pstep .qty-input,.card.prow.lit.has-need .pstep .qty-input:focus{border:3px solid #fff;background:var(--side,#4588F4);color:#fff;font-weight:800}
 .card.prow.lit.has-need .pt h3{font-weight:700}
+
+/* Kitchen working drawers: a refilled drawer's whole row goes green (soft fill, brighter border, solid tick) so the
+   closer sees at a glance which drawers are done. Need stock keeps the amber row; unanswered rows stay neutral.
+   Same border width as before, so nothing moves. */
+.card.prow.rrow.rr2.s-ok{background:color-mix(in srgb,var(--ok) 13%,var(--surface));border-color:color-mix(in srgb,var(--ok) 75%,#fff);box-shadow:inset 4px 0 0 var(--ok)}
+.theme-navy .card.prow.rrow.rr2.s-ok{background:rgba(52,181,116,.2);border-color:#45C987;box-shadow:inset 4px 0 0 #45C987}
+.card.prow.rrow.rr2.s-ok .pt h3{color:var(--ink);font-weight:600}
+.theme-navy .card.prow.rrow.rr2.s-ok .pt h3{color:#fff}
+.rr2 .rr-tick.on,.theme-navy .rr2 .rr-tick.on{background:#22A060;border-color:#22A060;color:#fff;box-shadow:0 0 0 3px rgba(69,201,135,.28)}
