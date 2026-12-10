@@ -296,7 +296,7 @@ export function Line({ line, items, write, oneArea, tickOnly = false, displayRul
     ? line.parts[0].areaName.slice(groupArea.length + 3) : null;
   const sub = line.kind === 'task' ? (line.instructions || forTxt)
     : oneArea && line.parts.length === 1 ? null : inGroup !== null ? (inGroup || null) : `For ${forTxt}`;
-  // Kitchen: part to defrost, part back into its freezer (e.g. "2 to defrost → Upstairs walk-in fridge · 2 back into Freezer 1").
+  // Kitchen: part to defrost, part back into its freezer: just the total, no breakdown under the name.
   const split = line.kind === 'qty' && line.parts.some((p) => p.label);
   // Going to one place only: the "For …" line stays out of the way (tap the name to see it). Split between places
   // (e.g. "For Confection stand 3, FOH drinks fridge 5"), it's always shown.
@@ -335,9 +335,8 @@ export function Line({ line, items, write, oneArea, tickOnly = false, displayRul
               <button type="button" className="linkbtn l-link" onClick={openEditor}>Change</button></small>
           ) : st === 'done' ? (
             <small className="l-ok">{line.kind === 'task' ? 'Done' : tickOnly ? verb : 'Collected'}<button type="button" className="linkbtn l-link" onClick={undo}>Undo</button></small>
-          ) : split ? (
-            <span className="l-split">{line.parts.map((p) => <small key={p.placementId}><b>{round2(p.need)}</b> {p.label}</small>)}</span>
-          ) : sub && (!tapFor || showFor) ? <small className={tapFor ? 'l-for' : undefined}><span>{sub}</span></small> : null}
+          ) : split ? null /* Kitchen: defrost + back into the freezer, one total; no breakdown under the name. */
+          : sub && (!tapFor || showFor) ? <small className={tapFor ? 'l-for' : undefined}><span>{sub}</span></small> : null}
         </div>
         {act}
       </div>
@@ -347,9 +346,7 @@ export function Line({ line, items, write, oneArea, tickOnly = false, displayRul
           <span key={s.placementId} className="l-side">{s.side} &middot; <b>{round2(s.requested)}</b></span>
         ))}</small>
       ) : null}
-      {st !== 'done' && split && line.grabNote && !sameText(line.grabNote, storeLabel(line.locationName)) ? (
-        <div className="l-dnotes"><p className="dr-detail">{line.grabNote}</p></div>
-      ) : st !== 'done' && !split && (line.key.startsWith('rest:') || line.grabNote) ? (
+      {split ? null : st !== 'done' && !split && (line.key.startsWith('rest:') || line.grabNote) ? (
         // Defrost: no "from → to" line (e.g. "Downstairs walk-in freezer → dessert shelf"); just any detail, such as
         // the downstairs route when upstairs ran short.
         <div className="l-dnotes">
